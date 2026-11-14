@@ -2,7 +2,7 @@
 
 A calm new-tab dashboard: your own wallpaper, a big clock, search, quick links, a focus timer, the weather and a small music player — with themes that stay out of the way.
 
-Version 1.3.0 · Chrome / Edge (Manifest V3)
+Version {{version}} · Chrome / Edge (Manifest V3)
 
 ## Install
 

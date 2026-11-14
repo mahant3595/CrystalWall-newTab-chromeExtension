@@ -1,0 +1,15 @@
+{
+  "name": "crystal-wall",
+  "version": "1.3.0",
+  "private": true,
+  "description": "Build tooling for the Crystal Wall new-tab extension.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/watch.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "html-minifier-terser": "^7.2.0",
+    "javascript-obfuscator": "^5.10.1"
+  }
+}

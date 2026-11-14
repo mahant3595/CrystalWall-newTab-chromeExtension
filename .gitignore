@@ -1,0 +1,15 @@
+# Build output. crystalWall-release/ is published from its own public repo, so
+# the private source repo never stores it.
+crystalWall-release/
+
+# Installed dependencies (package.json + package-lock.json are tracked)
+node_modules/
+
+# Local scratch and old snapshots
+backups/
+*.log
+
+# Tooling metadata
+.freebuff/
+.DS_Store
+Thumbs.db

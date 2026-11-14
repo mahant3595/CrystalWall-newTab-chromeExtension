@@ -86,6 +86,12 @@ const timeWeatherSettingsTab = document.querySelector("#time-weather-settings-ta
 const timeWeatherLibrary = document.querySelector("#time-weather-library");
 const widgetsSettingsTab = document.querySelector("#widgets-settings-tab");
 const widgetsLibrary = document.querySelector("#widgets-library");
+const themesSettingsTab = document.querySelector("#themes-settings-tab");
+const themesLibrary = document.querySelector("#themes-library");
+const zenToggle = document.querySelector("#zen-toggle");
+const zenSettingsTab = document.querySelector("#zen-settings-tab");
+const zenLibrary = document.querySelector("#zen-library");
+const zenKeepList = document.querySelector("#zen-keep-list");
 const quoteDefaults = {
   welcome: "Take a breath. You're right where you need to be.",
   title: "Make today yours",
@@ -123,15 +129,478 @@ const temperatureUnitStorageKey = "stillroom-temperature-unit";
 const timeFormatStorageKey = "stillroom-time-format";
 const dateWeekdayStorageKey = "stillroom-date-weekday";
 
-let themeMode = "dark";
+/* Themes. "default" is the original transparent-glass look; the rest are
+   recoloured by the [data-theme="…"] blocks in styles.css. The colours here
+   are the glass JavaScript paints inline on the widgets and on the settings
+   card, since those surfaces are styled from code rather than CSS. */
+const themePresets = {
+  default: {
+    label: "Default",
+    light: false,
+    fontColor: "#ffffff",
+    widget: [15, 27, 32], widgetAlpha: 0.42,
+    mediaAlpha: 0.14,
+    search: [219, 237, 238], searchAlpha: 0.2,
+    shortcut: [226, 241, 242], shortcutAlpha: 0.12,
+    dialog: [19, 35, 40], dialogAlpha: 0.96
+  },
+  contrast: {
+    label: "Dark contrast",
+    light: false,
+    fontColor: "#ffffff",
+    widget: [0, 0, 0], widgetAlpha: 0.94,
+    mediaAlpha: 0.2,
+    search: [0, 0, 0], searchAlpha: 0.92,
+    shortcut: [8, 8, 8], shortcutAlpha: 0.86,
+    dialog: [0, 0, 0], dialogAlpha: 1
+  },
+  "neon-red": {
+    label: "Dark neon red",
+    light: false,
+    fontColor: "#ffffff",
+    widget: [24, 3, 9], widgetAlpha: 0.86,
+    mediaAlpha: 0.18,
+    search: [26, 3, 10], searchAlpha: 0.86,
+    shortcut: [32, 4, 12], shortcutAlpha: 0.82,
+    dialog: [14, 2, 6], dialogAlpha: 0.97
+  },
+  neon: {
+    label: "Dark neon",
+    light: false,
+    fontColor: "#ffffff",
+    widget: [8, 12, 18], widgetAlpha: 0.86,
+    mediaAlpha: 0.18,
+    search: [10, 15, 21], searchAlpha: 0.86,
+    shortcut: [13, 19, 26], shortcutAlpha: 0.82,
+    dialog: [6, 9, 13], dialogAlpha: 0.97
+  },
+  ios: {
+    label: "iOS",
+    light: true,
+    fontColor: "#0b1c22",
+    widget: [255, 255, 255], widgetAlpha: 0.88,
+    mediaAlpha: 0.58,
+    search: [255, 255, 255], searchAlpha: 0.9,
+    shortcut: [255, 255, 255], shortcutAlpha: 0.82,
+    dialog: [246, 247, 250], dialogAlpha: 0.97
+  },
+  "ios-dark": {
+    label: "iOS Dark",
+    light: false,
+    fontColor: "#f5f9ff",
+    widget: [14, 14, 17], widgetAlpha: 0.9,
+    mediaAlpha: 0.28,
+    search: [22, 22, 26], searchAlpha: 0.94,
+    shortcut: [24, 24, 28], shortcutAlpha: 0.9,
+    dialog: [28, 28, 30], dialogAlpha: 0.97
+  },
+  "ios-glass": {
+    label: "iOS Glass",
+    light: false,
+    fontColor: "#f2f7ff",
+    widget: [255, 255, 255], widgetAlpha: 0.13,
+    mediaAlpha: 0.3,
+    search: [255, 255, 255], searchAlpha: 0.16,
+    shortcut: [255, 255, 255], shortcutAlpha: 0.12,
+    dialog: [16, 22, 32], dialogAlpha: 0.55, glass: true
+  },
+  dracula: {
+    label: "Dracula",
+    light: false,
+    fontColor: "#f8f8f2",
+    widget: [33, 34, 45], widgetAlpha: 0.84,
+    mediaAlpha: 0.26,
+    search: [33, 34, 45], searchAlpha: 0.86,
+    shortcut: [40, 42, 54], shortcutAlpha: 0.74,
+    dialog: [33, 34, 44], dialogAlpha: 0.97
+  },
+  nord: {
+    label: "Nord",
+    light: false,
+    fontColor: "#eceff4",
+    widget: [59, 66, 82], widgetAlpha: 0.9,
+    mediaAlpha: 0.34,
+    search: [59, 66, 82], searchAlpha: 0.94,
+    shortcut: [67, 76, 94], shortcutAlpha: 0.9,
+    dialog: [36, 41, 51], dialogAlpha: 0.97
+  },
+  material: {
+    label: "Material You",
+    light: false,
+    fontColor: "#e6e1e5",
+    widget: [43, 41, 48], widgetAlpha: 0.96,
+    mediaAlpha: 0.3,
+    search: [43, 41, 48], searchAlpha: 0.98,
+    shortcut: [49, 47, 55], shortcutAlpha: 0.94,
+    dialog: [28, 27, 31], dialogAlpha: 0.97
+  },
+  gruvbox: {
+    label: "Gruvbox",
+    light: false,
+    fontColor: "#ebdbb2",
+    widget: [40, 40, 40], widgetAlpha: 0.94,
+    mediaAlpha: 0.3,
+    search: [50, 48, 47], searchAlpha: 0.95,
+    shortcut: [60, 56, 54], shortcutAlpha: 0.92,
+    dialog: [29, 32, 33], dialogAlpha: 0.98
+  },
+  solarized: {
+    label: "Solarized",
+    light: false,
+    fontColor: "#eee8d5",
+    widget: [7, 54, 66], widgetAlpha: 0.9,
+    mediaAlpha: 0.26,
+    search: [7, 54, 66], searchAlpha: 0.92,
+    shortcut: [7, 54, 66], shortcutAlpha: 0.88,
+    dialog: [0, 43, 54], dialogAlpha: 0.98
+  },
+  tokyo: {
+    label: "Tokyo Night",
+    light: false,
+    fontColor: "#c0caf5",
+    widget: [36, 40, 59], widgetAlpha: 0.84,
+    mediaAlpha: 0.3,
+    search: [30, 32, 46], searchAlpha: 0.88,
+    shortcut: [36, 40, 59], shortcutAlpha: 0.82,
+    dialog: [22, 22, 30], dialogAlpha: 0.97
+  },
+  glassmorphism: {
+    label: "Glassmorphism",
+    light: false,
+    fontColor: "#f7f9fc",
+    widget: [255, 255, 255], widgetAlpha: 0.16,
+    mediaAlpha: 0.34,
+    search: [255, 255, 255], searchAlpha: 0.2,
+    shortcut: [255, 255, 255], shortcutAlpha: 0.15,
+    dialog: [24, 27, 33], dialogAlpha: 0.58, glass: true
+  }
+};
+
+let themeId = "default";
 let temperatureUnit = "c"; // "c" | "f"
 let timeFormat = "24h";    // "24h" | "12h"
 let dateWeekday = true;    // show the weekday in the date line
 
 try {
-  if (localStorage.getItem(themeStorageKey) === "light") themeMode = "light";
+  const storedTheme = localStorage.getItem(themeStorageKey);
+  if (storedTheme === "light") themeId = "ios"; // legacy full-page light theme
+  else if (themePresets[storedTheme]) themeId = storedTheme;
 } catch (error) {
   console.error("Couldn't read the theme preference:", error);
+}
+
+function themePreset() {
+  return themePresets[themeId] || themePresets.default;
+}
+
+/* Per-theme customizations. Each theme keeps its own optional font colour,
+   widget colour and widget shadow; the theme editor edits the theme it was
+   opened from and every change paints immediately. */
+const themeOverridesStorageKey = "stillroom-theme-overrides";
+
+/* ---------- user themes: JSON palettes you can import ---------- */
+
+const userThemesStorageKey = "stillroom-user-themes";
+const userThemeLimit = 24;
+const userThemeFonts = {
+  system: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+  serif: 'Georgia, "Times New Roman", serif',
+  mono: '"JetBrains Mono", "SFMono-Regular", Consolas, monospace',
+  rounded: '"SF Pro Rounded", "Nunito", "Segoe UI", sans-serif'
+};
+let userThemes = [];
+
+function normalizeUserHex(value) {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(trimmed)) return trimmed;
+  if (/^#[0-9a-f]{3}$/.test(trimmed)) {
+    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`;
+  }
+  return "";
+}
+
+function mixHex(from, to, amount) {
+  const a = hexToRgb(from);
+  const b = hexToRgb(to);
+  if (!a || !b) return from;
+  return rgbToHex(a.map((value, index) => Math.round(value + (b[index] - value) * amount)));
+}
+
+function userThemeLuminance(hex) {
+  const rgb = hexToRgb(hex);
+  if (!rgb) return 0;
+  const [r, g, b] = rgb.map((value) => {
+    const channel = value / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/* A theme file only ever contributes validated colours, numbers and one of
+   four font keywords, so nothing from it can reach the page as raw CSS. */
+function normalizeUserTheme(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const name = typeof raw.name === "string" ? raw.name.trim().slice(0, 40) : "";
+  const background = normalizeUserHex(raw.background);
+  const surface = normalizeUserHex(raw.surface);
+  const text = normalizeUserHex(raw.text);
+  const accent = normalizeUserHex(raw.accent);
+  if (!name || !background || !surface || !text || !accent) return null;
+  const style = raw.style === "glass" ? "glass" : "solid";
+  const font = Object.prototype.hasOwnProperty.call(userThemeFonts, raw.font) ? raw.font : "system";
+  const radius = Number(raw.radius);
+  const blur = Number(raw.blur);
+  const id = typeof raw.id === "string" && /^user-[a-z0-9-]{4,40}$/.test(raw.id)
+    ? raw.id
+    : `user-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  return {
+    id,
+    name,
+    background,
+    surface,
+    text,
+    accent,
+    border: normalizeUserHex(raw.border) || mixHex(surface, text, 0.22),
+    radius: Number.isFinite(radius) ? clampVal(Math.round(radius), 0, 40) : 14,
+    blur: Number.isFinite(blur) ? clampVal(Math.round(blur), 0, 40) : (style === "glass" ? 10 : 0),
+    style,
+    font
+  };
+}
+
+function registerUserTheme(theme) {
+  const surfaceRgb = hexToRgb(theme.surface);
+  const glassy = theme.style === "glass";
+  themePresets[theme.id] = {
+    label: theme.name,
+    light: userThemeLuminance(theme.background) > 0.55,
+    fontColor: theme.text,
+    widget: surfaceRgb, widgetAlpha: glassy ? 0.5 : 0.9,
+    mediaAlpha: glassy ? 0.22 : 0.28,
+    search: surfaceRgb, searchAlpha: glassy ? 0.5 : 0.92,
+    shortcut: surfaceRgb, shortcutAlpha: glassy ? 0.45 : 0.86,
+    dialog: hexToRgb(mixHex(theme.surface, glassy ? "#ffffff" : "#000000", glassy ? 0.12 : 0.4)),
+    dialogAlpha: glassy ? 0.6 : 0.97,
+    glass: glassy,
+    user: true
+  };
+}
+
+function userThemeCss() {
+  return userThemes.map((theme) => {
+    const sel = `[data-theme="${theme.id}"]`;
+    const surface = hexToRgb(theme.surface).join(", ");
+    const accent = hexToRgb(theme.accent).join(", ");
+    const bg = hexToRgb(theme.background).join(", ");
+    const accentText = mixHex(theme.accent, "#ffffff", 0.58);
+    const accentBright = mixHex(theme.accent, "#ffffff", 0.28);
+    const accentInk = userThemeLuminance(theme.accent) > 0.5 ? "#0b0f14" : "#ffffff";
+    const muted = mixHex(theme.text, theme.background, 0.34);
+    const glassy = theme.style === "glass";
+    const miniRadius = Math.max(2, Math.round(theme.radius * 0.5));
+    const glassRule = glassy
+      ? `${sel} .search, ${sel} .shortcut, ${sel} .app-widget, ${sel} .glass-icon, ${sel} .timer-ring { backdrop-filter: blur(${theme.blur}px) saturate(150%); }`
+      : "";
+    return [
+      `${sel} { color-scheme: ${userThemeLuminance(theme.background) > 0.55 ? "light" : "dark"}; --white: ${theme.text}; --glass: rgba(${surface}, ${glassy ? 0.42 : 0.92}); --glass-border: ${theme.border}; --accent-rgb: ${accent}; --accent-bright: ${accentBright}; --accent-ink: ${accentInk}; --accent-text: ${accentText}; --theme-font-color: ${theme.text}; }`,
+      `${sel} .new-tab { background: ${theme.background}; font-family: ${userThemeFonts[theme.font]}; }`,
+      `${sel} .shade { background: linear-gradient(180deg, rgba(${bg}, .38), rgba(${bg}, .1) 42%, rgba(${bg}, .62)); }`,
+      `${sel} .date { color: ${accentText}; letter-spacing: .18em; }`,
+      `${sel} .welcome h1 { color: ${accentText}; }`,
+      `${sel} .welcome p { color: ${muted}; }`,
+      `${sel} .weather-copy span { color: ${muted}; }`,
+      `${sel} .search { border-radius: ${theme.radius}px; border-color: ${theme.border}; }`,
+      `${sel} .search:focus-within { border-color: ${theme.accent}; box-shadow: 0 0 0 3px rgba(${accent}, .24); }`,
+      `${sel} .search input::placeholder { color: ${muted}; }`,
+      `${sel} .shortcut { border-radius: ${theme.radius}px; border-color: ${theme.border}; }`,
+      `${sel} .shortcut:hover { border-color: ${theme.accent}; }`,
+      `${sel} .app-widget { border-radius: ${theme.radius}px; --w-border: ${theme.border}; --w-text: ${theme.text}; --w-muted: ${muted}; --w-surface: rgba(${accent}, .12); }`,
+      `${sel} .glass-icon { border-color: ${theme.border}; }`,
+      `${sel} .timer-track { stroke: ${theme.border}; }`,
+      `${sel} .timer-progress { stroke: ${theme.accent}; }`,
+      `${sel} .timer-label { color: ${muted}; }`,
+      `${sel} .timer-button { border-color: transparent; background: ${theme.accent}; color: ${accentInk}; }`,
+      `${sel} .reset-button, ${sel} .timer-edit-button { border-color: ${theme.border}; }`,
+      `${sel} .settings-nav-item.is-active { border-color: ${theme.accent}; background: rgba(${accent}, .18); color: ${accentText}; }`,
+      `${sel} .toggle-switch input:checked { border-color: ${theme.accent}; background: ${theme.accent}; }`,
+      `${sel} .wallpaper-action.primary, ${sel} .timer-editor > button, ${sel} .widget-edit-popup-actions .is-primary, ${sel} .widget-segmented .option-setting-button.is-active { border-color: transparent; background: ${theme.accent}; color: ${accentInk}; }`,
+      `${sel} input[type="range"] { accent-color: ${theme.accent}; }`,
+      `${sel} .theme-choice.is-active { border-color: ${theme.accent}; box-shadow: inset 0 0 0 1px rgba(${accent}, .5); }`,
+      `${sel} .theme-choice-check { color: ${theme.accent}; }`,
+      `${sel} .mini-search { border-color: ${theme.border}; border-radius: ${miniRadius}px; background: rgba(${surface}, ${glassy ? 0.42 : 0.8}); }`,
+      `${sel} .mini-tiles i { border-color: ${theme.border}; border-radius: ${miniRadius}px; background: rgba(${surface}, ${glassy ? 0.52 : 0.86}); }`,
+      `${sel} .mini-widget { border-color: ${theme.border}; background: rgba(${surface}, .88); }`,
+      glassRule
+    ].filter(Boolean).join("\n");
+  }).join("\n");
+}
+
+function syncUserThemeStyles() {
+  let style = document.querySelector("#user-theme-styles");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "user-theme-styles";
+    document.head.append(style);
+  }
+  style.textContent = userThemeCss();
+}
+
+function saveUserThemes() {
+  try {
+    localStorage.setItem(userThemesStorageKey, JSON.stringify(userThemes));
+  } catch (error) {
+    console.error("Couldn't save your themes:", error);
+  }
+}
+
+try {
+  const storedUserThemes = JSON.parse(localStorage.getItem(userThemesStorageKey) || "[]");
+  if (Array.isArray(storedUserThemes)) {
+    for (const raw of storedUserThemes.slice(0, userThemeLimit)) {
+      const theme = normalizeUserTheme(raw);
+      if (!theme || themePresets[theme.id]) continue;
+      userThemes.push(theme);
+      registerUserTheme(theme);
+    }
+  }
+} catch (error) {
+  console.error("Couldn't read your themes:", error);
+}
+syncUserThemeStyles();
+
+const themeOverrideKeys = ["fontColor", "widgetColor", "shadow", "scrim", "scrimStrength", "widgetTransparency", "widgetBlur", "outlineStrength", "haloStrength", "glassTint", "glassBlur", "glassLight", "neonColor"];
+let themeOverrides = {};
+/* The glass themes throw their rim light in one of three temperatures. */
+const glassLightModes = {
+  normal: "255, 255, 255",
+  warm: "255, 186, 120",
+  cool: "120, 190, 255"
+};
+let themeEditorTheme = null;
+let themeMockClock = null;
+
+try {
+  const storedOverrides = JSON.parse(localStorage.getItem(themeOverridesStorageKey) || "{}");
+  if (storedOverrides && typeof storedOverrides === "object") {
+    for (const theme of Object.keys(themePresets)) {
+      const values = storedOverrides[theme];
+      if (!values || typeof values !== "object") continue;
+      const entry = {};
+      if (/^#[0-9a-f]{6}$/i.test(values.fontColor)) entry.fontColor = values.fontColor.toLowerCase();
+      if (/^#[0-9a-f]{6}$/i.test(values.widgetColor)) entry.widgetColor = values.widgetColor.toLowerCase();
+      if (Number.isFinite(values.shadow)) entry.shadow = Math.min(100, Math.max(0, Math.round(values.shadow)));
+      if (values.scrim === true) entry.scrim = true;
+      if (Number.isFinite(values.scrimStrength)) entry.scrimStrength = Math.min(100, Math.max(0, Math.round(values.scrimStrength)));
+      if (Number.isFinite(values.widgetTransparency)) entry.widgetTransparency = Math.min(100, Math.max(0, Math.round(values.widgetTransparency)));
+      if (Number.isFinite(values.widgetBlur)) entry.widgetBlur = Math.min(100, Math.max(0, Math.round(values.widgetBlur)));
+      if (Number.isFinite(values.outlineStrength)) entry.outlineStrength = Math.min(100, Math.max(0, Math.round(values.outlineStrength)));
+      if (Number.isFinite(values.haloStrength)) entry.haloStrength = Math.min(100, Math.max(0, Math.round(values.haloStrength)));
+      if (/^#[0-9a-f]{6}$/i.test(values.glassTint)) entry.glassTint = values.glassTint.toLowerCase();
+      if (Number.isFinite(values.glassBlur)) entry.glassBlur = Math.min(60, Math.max(0, Math.round(values.glassBlur)));
+      if (values.glassLight === "warm" || values.glassLight === "cool") entry.glassLight = values.glassLight;
+      if (/^#[0-9a-f]{6}$/i.test(values.neonColor)) entry.neonColor = values.neonColor.toLowerCase();
+      if (Object.keys(entry).length) themeOverrides[theme] = entry;
+    }
+  }
+} catch (error) {
+  console.error("Couldn't read the theme customizations:", error);
+}
+
+function themeOverride(theme) {
+  return themeOverrides[theme || themeId] || {};
+}
+
+function hasThemeOverrides(theme) {
+  return themeOverrideKeys.some((key) => themeOverride(theme)[key] !== undefined);
+}
+
+function saveThemeOverrides() {
+  try {
+    localStorage.setItem(themeOverridesStorageKey, JSON.stringify(themeOverrides));
+  } catch (error) {
+    console.error("Couldn't save the theme customizations:", error);
+  }
+}
+
+function hexToRgb(hex) {
+  const match = typeof hex === "string" ? /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim()) : null;
+  return match ? [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)] : null;
+}
+
+function rgbToHex(rgb) {
+  return `#${rgb.map((value) => clampVal(Math.round(value), 0, 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/* The Dark neon theme takes one colour and derives everything from it: the
+   raw neon, a brighter version for emphasis, a pale tint that stays legible
+   as text, and a muted tone for labels. */
+const neonDefaultColour = "#00d9ff";
+function neonPalette(hex) {
+  const rgb = hexToRgb(hex) || hexToRgb(neonDefaultColour);
+  const lift = (amount) => rgbToHex(rgb.map((value) => Math.round(value + (255 - value) * amount)));
+  return {
+    rgb: rgb.join(", "),
+    bright: lift(0.3),
+    text: lift(0.62),
+    muted: lift(0.45)
+  };
+}
+
+function applyNeonPalette(style, hex) {
+  const palette = neonPalette(hex);
+  style.setProperty("--neon-rgb", palette.rgb);
+  style.setProperty("--neon-bright", palette.bright);
+  style.setProperty("--neon-text", palette.text);
+  style.setProperty("--neon-muted", palette.muted);
+  style.setProperty("--accent-rgb", palette.rgb);
+  style.setProperty("--accent-bright", palette.bright);
+  style.setProperty("--accent-text", palette.text);
+}
+
+/* 0-100 shadow strength, easing all the way out to nothing at 0. */
+function themeShadowCss(strength) {
+  const value = Number(strength);
+  if (!Number.isFinite(value)) return "";
+  const amount = clampVal(value, 0, 100);
+  const offset = 4 + amount * 0.28;
+  const blur = 10 + amount * 0.62;
+  const alpha = 0.05 + amount * 0.0044;
+  return `0 ${offset.toFixed(1)}px ${blur.toFixed(1)}px rgba(0, 0, 0, ${alpha.toFixed(3)})`;
+}
+
+function applyThemeCustomization() {
+  const override = themeOverride(themeId);
+  const root = document.documentElement.style;
+  if (override.fontColor) root.setProperty("--theme-font-color", override.fontColor);
+  else root.removeProperty("--theme-font-color");
+  document.documentElement.toggleAttribute("data-font-custom", Boolean(override.fontColor));
+  // Glass themes read their tint and blur depth from these two variables, so
+  // one slider retints every glass surface at once.
+  const tint = hexToRgb(override.glassTint);
+  if (tint) root.setProperty("--glass-tint", tint.join(", "));
+  else root.removeProperty("--glass-tint");
+  if (themeId === "neon") applyNeonPalette(root, override.neonColor);
+  else {
+    ["--neon-rgb", "--neon-bright", "--neon-text", "--neon-muted", "--accent-rgb", "--accent-bright", "--accent-text"].forEach((name) => root.removeProperty(name));
+  }
+  // "Normal" is the default light: white glass, no warm or cool cast.
+  const lightMode = glassLightModes[override.glassLight] ? override.glassLight : "normal";
+  root.setProperty("--glass-light-rgb", glassLightModes[lightMode]);
+  document.documentElement.dataset.glassLight = lightMode;
+  if (Number.isFinite(override.glassBlur)) root.setProperty("--glass-blur", `${override.glassBlur}px`);
+  else root.removeProperty("--glass-blur");
+  // The soft scrim is opt-in per theme; its strength fades the shared layer.
+  const scrimOn = override.scrim === true;
+  const scrimStrength = Number.isFinite(override.scrimStrength) ? override.scrimStrength : 100;
+  root.setProperty(
+    "--scrim-opacity",
+    scrimOn ? String(Number((clampVal(scrimStrength, 0, 100) / 100).toFixed(2))) : "0"
+  );
+  // Widget colour + shadow are painted by applyWidgetBackgrounds().
+  applyWidgetBackgrounds();
+  // The widget outline sliders show the theme's value until one is set.
+  if (widgetState) syncWidgetsSettingsUI();
 }
 try {
   if (localStorage.getItem(temperatureUnitStorageKey) === "f") temperatureUnit = "f";
@@ -1338,6 +1807,10 @@ timerEditButton.addEventListener("click", () => {
   }
 });
 
+document.querySelector("#timer-editor-cancel").addEventListener("click", () => {
+  timerEditor.hidden = true;
+});
+
 timerEditor.addEventListener("submit", (event) => {
   event.preventDefault();
   const minutes = Number(timerMinutesInput.value);
@@ -1516,13 +1989,6 @@ async function copyMediaAddress(input, label) {
   }
 }
 
-const saveToggle = document.querySelector(".save-toggle");
-saveToggle.addEventListener("click", () => {
-  const isSaved = saveToggle.getAttribute("aria-pressed") !== "true";
-  saveToggle.setAttribute("aria-pressed", String(isSaved));
-  showToast(isSaved ? "Scene saved for this visit" : "Scene removed from saved");
-});
-
 const wallpaperDatabaseName = "stillroom-wallpapers";
 const builtinWallpaperId = "builtin-default";
 const systemWallpaperPresets = [
@@ -1534,7 +2000,10 @@ const systemWallpaperPresets = [
   { id: "builtin-ghost-rider", name: "Ghost Rider", imageUrl: "assets/ghostRider.jpg" },
   { id: "builtin-doom", name: "Doom", imageUrl: "assets/doom.jpg" },
   { id: "builtin-anime-girl-rain", name: "Anime Girl Rain", imageUrl: "assets/animeGirl-rain.jpg" },
-  { id: "builtin-anime-boy-bus", name: "Anime Boy Bus", imageUrl: "assets/animeBoy-bus.jpg" }
+  { id: "builtin-anime-boy-bus", name: "Anime Boy Bus", imageUrl: "assets/animeBoy-bus.jpg" },
+  { id: "builtin-loki", name: "Loki", imageUrl: "assets/loki.jpg" },
+  { id: "builtin-black-hole", name: "Black Hole", imageUrl: "assets/black-hole.jpg" },
+  { id: "builtin-dark-crown", name: "Dark Crown", imageUrl: "assets/dark-crown.jpg" }
 ].map((wallpaper) => ({
   ...wallpaper,
   zoom: 1.015,
@@ -2074,12 +2543,19 @@ function normalizeRotation(value) {
 function normalizeWallpaper(wallpaper) {
   const zoom = Number(wallpaper.zoom);
   const brightness = Number(wallpaper.brightness);
+  const panX = Number(wallpaper.panX);
+  const panY = Number(wallpaper.panY);
   return {
     ...wallpaper,
     type: wallpaper.type || (wallpaper.dataUrl && wallpaper.dataUrl.startsWith('data:video') ? 'video' : 'image'),
     zoom: Number.isFinite(zoom) ? Math.min(2.5, Math.max(1, zoom)) : 1.015,
     rotation: normalizeRotation(wallpaper.rotation),
-    brightness: Number.isFinite(brightness) ? Math.min(160, Math.max(40, brightness)) : 100
+    brightness: Number.isFinite(brightness) ? Math.min(160, Math.max(40, brightness)) : 100,
+    // Which part of a cropped image sits in the frame, in background-position
+    // percentages (50 = centred). CSS clamps the range, so the image can
+    // never be slid out of coverage.
+    panX: Number.isFinite(panX) ? Math.min(100, Math.max(0, panX)) : 50,
+    panY: Number.isFinite(panY) ? Math.min(100, Math.max(0, panY)) : 50
   };
 }
 
@@ -2163,18 +2639,50 @@ document.addEventListener("pointerdown", (event) => {
 
 wallpaperDialog.addEventListener("scroll", closeWallpaperContextMenu, true);
 
+/* A video wallpaper has no still picture of its own, so anything that wants one
+   (the theme cards, the editor mock) gets a frame grabbed from the video the
+   first time it can actually be drawn. */
+const videoPosterCache = { src: "", url: "" };
+
+function captureVideoWallpaperPoster(video) {
+  if (!video || video.readyState < 2 || !video.videoWidth) return "";
+  if (videoPosterCache.src === video.src && videoPosterCache.url) return videoPosterCache.url;
+  const width = Math.min(480, video.videoWidth);
+  const height = Math.max(1, Math.round(width * (video.videoHeight / video.videoWidth)));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  try {
+    canvas.getContext("2d").drawImage(video, 0, 0, width, height);
+    videoPosterCache.src = video.src;
+    videoPosterCache.url = canvas.toDataURL("image/jpeg", 0.72);
+  } catch (error) {
+    console.error("Couldn't capture a frame of the wallpaper:", error);
+    return "";
+  }
+  return videoPosterCache.url;
+}
+
+function videoWallpaperPosterUrl(wallpaper) {
+  if (!wallpaper || wallpaper.type !== "video" || !wallpaper.dataUrl) return "";
+  const video = document.querySelector("#wallpaper-video");
+  if (!video || video.hidden || video.src !== wallpaper.dataUrl) return "";
+  return captureVideoWallpaperPoster(video);
+}
+
+function wallpaperImageRawUrl(wallpaper) {
+  if (!wallpaper || wallpaper.type === 'video') return null;
+  if (wallpaper.isBuiltin) return wallpaper.imageUrl || builtinWallpaper.imageUrl;
+  if (!wallpaper.dataUrl) return builtinWallpaper.imageUrl;
+  return wallpaper.dataUrl.startsWith('data:')
+    ? wallpaper.dataUrl
+    : `data:image/png;base64,${wallpaper.dataUrl}`;
+}
+
 function wallpaperImageUrl(wallpaper) {
   if (!wallpaper) return `url("${builtinWallpaper.imageUrl}")`;
   if (wallpaper.type === 'video') return '';
-  if (wallpaper.isBuiltin) return `url("${wallpaper.imageUrl || builtinWallpaper.imageUrl}")`;
-  if (!wallpaper.dataUrl) return `url("${builtinWallpaper.imageUrl}")`;
-
-  // Ensure the dataUrl starts with data: and is properly quoted
-  const url = wallpaper.dataUrl.startsWith('data:')
-    ? wallpaper.dataUrl
-    : `data:image/png;base64,${wallpaper.dataUrl}`;
-
-  return `url("${url}")`;
+  return `url("${wallpaperImageRawUrl(wallpaper)}")`;
 }
 
 function setWallpaperImage(element, wallpaper, propertyName = "background-image") {
@@ -2189,28 +2697,193 @@ function setWallpaperImage(element, wallpaper, propertyName = "background-image"
   element.style.backgroundRepeat = "no-repeat";
 }
 
+const wallpaperImageSizeCache = new Map(); // raw url -> { w, h } or a pending promise
+
+function getWallpaperImageSize(url) {
+  const cached = wallpaperImageSizeCache.get(url);
+  if (cached) return typeof cached.then === "function" ? cached : Promise.resolve(cached);
+  const promise = new Promise((resolve) => {
+    const probe = new Image();
+    probe.onload = () => {
+      const size = { w: probe.naturalWidth, h: probe.naturalHeight };
+      wallpaperImageSizeCache.set(url, size);
+      resolve(size);
+    };
+    probe.onerror = () => {
+      wallpaperImageSizeCache.delete(url); // transient — retry next time
+      resolve(null);
+    };
+    probe.src = url;
+  });
+  wallpaperImageSizeCache.set(url, promise);
+  return promise;
+}
+
+function cachedWallpaperImageSize(wallpaper) {
+  const raw = wallpaperImageRawUrl(wallpaper);
+  if (!raw) return null;
+  const entry = wallpaperImageSizeCache.get(raw);
+  return entry && typeof entry.then !== "function" ? entry : null;
+}
+
+/* Pan moves your view across the whole image, like a photo editor. The
+   frame sees only surface/zoom of the surface once you zoom in, so the
+   image may slide by the leftover on each axis and still cover the frame:
+
+   - at minimum zoom the axis where cover fits the image exactly has no
+     room (the whole image is already visible there) while the cropped
+     axis spans its full hidden range;
+   - the further you zoom, the more BOTH axes open up — at any zoom the
+     extremes reach the image's actual edges, so every part of the image
+     is reachable in every direction. */
+
+function wallpaperPanRanges(wallpaper, surfaceBox) {
+  if (!wallpaper || wallpaper.type === "video" || !surfaceBox || !surfaceBox.width || !surfaceBox.height) return { x: 0, y: 0 };
+  const natural = cachedWallpaperImageSize(wallpaper);
+  if (!natural) return { x: 0, y: 0 };
+  const zoom = Number(wallpaper.zoom) || 1;
+  const scale = Math.max(surfaceBox.width / natural.w, surfaceBox.height / natural.h);
+  // Half of how far the image may slide on each axis (surface px).
+  return {
+    x: Math.max(0, (natural.w * scale - surfaceBox.width / zoom) / 2),
+    y: Math.max(0, (natural.h * scale - surfaceBox.height / zoom) / 2)
+  };
+}
+
+function panValue(wallpaper, key) {
+  const value = Number(wallpaper[key]);
+  return Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 50;
+}
+
+function applyWallpaperPan(element, wallpaper, surfaceBox) {
+  if (!element || !wallpaper || wallpaper.type === "video") return;
+  const box = surfaceBox || { width: element.offsetWidth, height: element.offsetHeight };
+  const natural = cachedWallpaperImageSize(wallpaper);
+  if (!natural || !box.width || !box.height) return;
+  const scale = Math.max(box.width / natural.w, box.height / natural.h);
+  const ranges = wallpaperPanRanges(wallpaper, box);
+  const dx = (panValue(wallpaper, "panX") - 50) / 50 * ranges.x;
+  const dy = (panValue(wallpaper, "panY") - 50) / 50 * ranges.y;
+  // Pixel offsets: the centred position plus the pan slide. Percentages
+  // can't be used — they divide by (box - image), which is zero on the
+  // axis where cover fits exactly.
+  element.style.backgroundPosition =
+    `${(box.width - natural.w * scale) / 2 + dx}px ${(box.height - natural.h * scale) / 2 + dy}px`;
+}
+
+/* The surface carries the wallpaper image. It is sized to the *rotated*
+   screen's bounding box (swapped at a quarter turn) and centred on the
+   clipper, so the cover-fitted image reaches every screen corner after
+   rotation — photo-editor behaviour instead of a cropped slice spun in
+   place. At 0° the surface is exactly the clipper, i.e. nothing changes.
+   The video element gets the same geometry so zoom/rotation stay parity. */
+function fitWallpaperSurface(surface, clipper, wallpaper) {
+  if (!surface || !clipper || !wallpaper) return;
+  const rotation = normalizeRotation(wallpaper.rotation);
+  const zoom = Number(wallpaper.zoom) || 1;
+  const radians = rotation * Math.PI / 180;
+  const cos = Math.abs(Math.cos(radians));
+  const sin = Math.abs(Math.sin(radians));
+  const boxWidth = clipper.offsetWidth;
+  const boxHeight = clipper.offsetHeight;
+  const width = boxWidth * cos + boxHeight * sin;
+  const height = boxWidth * sin + boxHeight * cos;
+  surface.style.width = `${Math.ceil(width) || boxWidth}px`;
+  surface.style.height = `${Math.ceil(height) || boxHeight}px`;
+  surface.style.left = "50%";
+  surface.style.top = "50%";
+  surface.style.transform = `translate(-50%, -50%) scale(${zoom}) rotate(${rotation}deg)`;
+  applyWallpaperPan(surface, wallpaper, { width, height });
+}
+
+let appliedWallpaper = null; // the wallpaper currently on the scene
+
+/* Window resizes change the surface's bounding box; re-fit without
+   touching the media. */
+function reapplyWallpaperTransforms() {
+  if (appliedWallpaper) {
+    const scene = document.querySelector(".scene");
+    const surface = document.querySelector("#wallpaper-surface");
+    const video = document.querySelector("#wallpaper-video");
+    if (scene && surface) {
+      if (appliedWallpaper.type === "video" && video) fitWallpaperSurface(video, scene, appliedWallpaper);
+      else fitWallpaperSurface(surface, scene, appliedWallpaper);
+    }
+  }
+  if (editingWallpaper && wallpaperEditor && !wallpaperEditor.hidden) updateWallpaperPreview();
+}
+
 function applyWallpaperToPage(wallpaper) {
   const scene = document.querySelector(".scene");
+  const surface = document.querySelector("#wallpaper-surface");
   const video = document.querySelector("#wallpaper-video");
+  appliedWallpaper = wallpaper;
 
   if (wallpaper.type === 'video') {
-    scene.style.backgroundImage = 'none';
+    surface.style.backgroundImage = 'none';
     if (video.src !== wallpaper.dataUrl) {
       video.src = wallpaper.dataUrl;
       video.hidden = false;
-      video.play().catch(e => console.error("Video autoplay failed:", e));
+      if (document.visibilityState === "hidden") video.pause();
+      else video.play().catch(e => console.error("Video autoplay failed:", e));
+      /* The first frame that actually plays is the still image the theme
+         previews show — a paused video on frame zero has nothing to draw yet. */
+      const grabPoster = () => {
+        if (videoPosterCache.src === video.src && videoPosterCache.url) return;
+        if (video.currentTime < 0.05) return;
+        if (captureVideoWallpaperPoster(video)) syncThemePreviews();
+      };
+      video.addEventListener("timeupdate", grabPoster);
+      video.addEventListener("seeked", grabPoster);
+      /* Autoplay can be held back (a background tab, a power-saving pause), but
+         a paused video still decodes a frame when it is seeked, so stepping a
+         fraction into the clip gives the previews something to draw straight
+         away rather than waiting for playback. */
+      const nudgeForPoster = () => {
+        if (video.currentTime >= 0.05) return;
+        try {
+          video.currentTime = Number.isFinite(video.duration) && video.duration > 0
+            ? Math.min(0.2, video.duration / 2)
+            : 0.2;
+        } catch (error) {
+          console.error("Couldn't step into the wallpaper video:", error);
+        }
+      };
+      if (video.readyState >= 2) nudgeForPoster();
+      else video.addEventListener("loadeddata", nudgeForPoster, { once: true });
     }
+    fitWallpaperSurface(video, scene, wallpaper);
   } else {
     video.hidden = true;
     video.pause();
     video.src = "";
-    const imageUrl = wallpaperImageUrl(wallpaper);
-    scene.style.backgroundImage = imageUrl;
+    surface.style.backgroundImage = wallpaperImageUrl(wallpaper);
+    fitWallpaperSurface(surface, scene, wallpaper);
   }
 
-  scene.style.transform = `scale(${wallpaper.zoom}) rotate(${wallpaper.rotation}deg)`;
   scene.style.filter = `brightness(${wallpaper.brightness / 100})`;
 }
+
+/* A live wallpaper has no business decoding while nobody can see it: the video
+   pauses when the tab is switched away from or the window is minimised, and
+   picks up again when the new tab comes back. */
+function syncWallpaperVideoPlayback() {
+  const hidden = document.visibilityState === "hidden";
+  for (const element of [document.querySelector("#wallpaper-video"), document.querySelector("#wallpaper-preview-video")]) {
+    if (!element || element.hidden || !element.src) continue;
+    if (hidden) {
+      if (!element.paused) element.pause();
+    } else if (element.paused) {
+      element.play().catch(() => {});
+    }
+  }
+}
+
+document.addEventListener("visibilitychange", syncWallpaperVideoPlayback);
+/* Windows that sit behind another app but are still painted do not always
+   report themselves hidden, so a minimised window is caught here too. */
+document.addEventListener("resume", syncWallpaperVideoPlayback);
+window.addEventListener("focus", syncWallpaperVideoPlayback);
 
 function renderWallpaperGrid() {
   if (!systemWallpaperGrid || !userWallpaperGrid) return;
@@ -2701,6 +3374,30 @@ async function moveWallpaper(id, group, targetIndex) {
   }
 }
 
+/* The preview frame must have the same shape as the screen, or the crop you
+   pick here — and which direction you can pan — won't match what applies on
+   the new tab. Match the window's aspect ratio (height-capped so the dialog
+   stays usable); a narrower preview centres itself. */
+function sizeWallpaperPreview() {
+  const preview = document.querySelector("#wallpaper-preview");
+  if (!preview) return;
+  const previousWidth = preview.style.width;
+  preview.style.width = ""; // measure the full dialog width first
+  const available = preview.offsetWidth;
+  preview.style.width = previousWidth;
+  if (!available) return;
+  const ratio = Math.max(0.2, (window.innerWidth || 16) / Math.max(1, window.innerHeight || 9));
+  let width = available;
+  let height = Math.round(width / ratio);
+  const maxHeight = Math.min(380, Math.round((window.innerHeight || 900) * 0.44));
+  if (height > maxHeight) {
+    height = maxHeight;
+    width = Math.round(height * ratio);
+  }
+  preview.style.width = `${width}px`;
+  preview.style.height = `${height}px`;
+}
+
 function updateWallpaperPreview() {
   const previewInner = document.querySelector("#wallpaper-preview-inner");
   const previewVideo = document.querySelector("#wallpaper-preview-video");
@@ -2724,8 +3421,20 @@ function updateWallpaperPreview() {
     previewInner.style.backgroundImage = imageUrl;
   }
 
-  previewInner.style.transform = `scale(${editingWallpaper.zoom}) rotate(${editingWallpaper.rotation}deg)`;
+  // The preview frame mirrors the screen's shape before we measure it.
+  sizeWallpaperPreview();
+
+  // The preview clips like the screen does: size the inner surface to the
+  // *rotated* preview box so rotation re-lays-out instead of spinning a
+  // cropped slice (bands on the sides).
+  fitWallpaperSurface(previewInner, document.querySelector("#wallpaper-preview"), editingWallpaper);
   previewInner.style.filter = `brightness(${editingWallpaper.brightness / 100})`;
+
+  // Warm the size cache so drag-to-position can map pointer movement to the
+  // image's crop before the user grabs it.
+  const rawPreviewUrl = wallpaperImageRawUrl(editingWallpaper);
+  if (rawPreviewUrl && editingWallpaper.type !== "video") getWallpaperImageSize(rawPreviewUrl);
+  updateWallpaperPositionReadout();
 
   wallpaperZoom.value = String(editingWallpaper.zoom);
   wallpaperBrightness.value = String(editingWallpaper.brightness);
@@ -2770,6 +3479,7 @@ function showWallpaperLibrary() {
   quotesLibrary.hidden = true;
   timeWeatherLibrary.hidden = true;
   widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
   wallpaperSettingsTab.classList.add("is-active");
   wallpaperSettingsTab.setAttribute("aria-current", "page");
   musicSettingsTab.classList.remove("is-active");
@@ -2780,7 +3490,12 @@ function showWallpaperLibrary() {
   timeWeatherSettingsTab.removeAttribute("aria-current");
   widgetsSettingsTab.classList.remove("is-active");
   widgetsSettingsTab.removeAttribute("aria-current");
+  themesSettingsTab.classList.remove("is-active");
+  themesSettingsTab.removeAttribute("aria-current");
   wallpaperDialog.style.display = 'grid';
+  zenLibrary.hidden = true;
+  zenSettingsTab.classList.remove("is-active");
+  zenSettingsTab.removeAttribute("aria-current");
   animateSettingsPanel(wallpaperLibrary);
 }
 
@@ -2792,6 +3507,7 @@ function showMusicLibrary() {
   quotesLibrary.hidden = true;
   timeWeatherLibrary.hidden = true;
   widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
   wallpaperSettingsTab.classList.remove("is-active");
   wallpaperSettingsTab.removeAttribute("aria-current");
   musicSettingsTab.classList.add("is-active");
@@ -2802,7 +3518,12 @@ function showMusicLibrary() {
   timeWeatherSettingsTab.removeAttribute("aria-current");
   widgetsSettingsTab.classList.remove("is-active");
   widgetsSettingsTab.removeAttribute("aria-current");
+  themesSettingsTab.classList.remove("is-active");
+  themesSettingsTab.removeAttribute("aria-current");
   wallpaperDialog.style.display = "grid";
+  zenLibrary.hidden = true;
+  zenSettingsTab.classList.remove("is-active");
+  zenSettingsTab.removeAttribute("aria-current");
   animateSettingsPanel(musicLibrary);
 }
 
@@ -2813,6 +3534,7 @@ function showQuotesLibrary() {
   musicLibrary.hidden = true;
   timeWeatherLibrary.hidden = true;
   widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
   quotesLibrary.hidden = false;
   wallpaperSettingsTab.classList.remove("is-active");
   wallpaperSettingsTab.removeAttribute("aria-current");
@@ -2824,7 +3546,12 @@ function showQuotesLibrary() {
   widgetsSettingsTab.removeAttribute("aria-current");
   quotesSettingsTab.classList.add("is-active");
   quotesSettingsTab.setAttribute("aria-current", "page");
+  themesSettingsTab.classList.remove("is-active");
+  themesSettingsTab.removeAttribute("aria-current");
   wallpaperDialog.style.display = "grid";
+  zenLibrary.hidden = true;
+  zenSettingsTab.classList.remove("is-active");
+  zenSettingsTab.removeAttribute("aria-current");
   animateSettingsPanel(quotesLibrary);
 }
 
@@ -2836,6 +3563,7 @@ function showTimeWeatherLibrary() {
   quotesLibrary.hidden = true;
   timeWeatherLibrary.hidden = false;
   widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
   wallpaperSettingsTab.classList.remove("is-active");
   wallpaperSettingsTab.removeAttribute("aria-current");
   musicSettingsTab.classList.remove("is-active");
@@ -2846,7 +3574,12 @@ function showTimeWeatherLibrary() {
   widgetsSettingsTab.removeAttribute("aria-current");
   timeWeatherSettingsTab.classList.add("is-active");
   timeWeatherSettingsTab.setAttribute("aria-current", "page");
+  themesSettingsTab.classList.remove("is-active");
+  themesSettingsTab.removeAttribute("aria-current");
   wallpaperDialog.style.display = "grid";
+  zenLibrary.hidden = true;
+  zenSettingsTab.classList.remove("is-active");
+  zenSettingsTab.removeAttribute("aria-current");
   animateSettingsPanel(timeWeatherLibrary);
 }
 
@@ -2857,6 +3590,7 @@ function showWidgetsLibrary() {
   musicLibrary.hidden = true;
   quotesLibrary.hidden = true;
   timeWeatherLibrary.hidden = true;
+  themesLibrary.hidden = true;
   widgetsLibrary.hidden = false;
   wallpaperSettingsTab.classList.remove("is-active");
   wallpaperSettingsTab.removeAttribute("aria-current");
@@ -2866,11 +3600,392 @@ function showWidgetsLibrary() {
   quotesSettingsTab.removeAttribute("aria-current");
   timeWeatherSettingsTab.classList.remove("is-active");
   timeWeatherSettingsTab.removeAttribute("aria-current");
+  themesSettingsTab.classList.remove("is-active");
+  themesSettingsTab.removeAttribute("aria-current");
   widgetsSettingsTab.classList.add("is-active");
   widgetsSettingsTab.setAttribute("aria-current", "page");
   wallpaperDialog.style.display = "grid";
   syncWidgetsSettingsUI();
+  zenLibrary.hidden = true;
+  zenSettingsTab.classList.remove("is-active");
+  zenSettingsTab.removeAttribute("aria-current");
   animateSettingsPanel(widgetsLibrary);
+}
+
+/* ---------------------------------------------------------------------------
+   Zen view
+   The eye button hides everything except what the user chooses to keep. The
+   choices persist; whether Zen is on does not — a new tab always starts calm.
+--------------------------------------------------------------------------- */
+const zenStorageKey = "stillroom-zen";
+const zenItems = [
+  { id: "clock", label: "Clock and date", detail: "The time and the date beneath it." },
+  { id: "search", label: "Search", detail: "The search bar and its suggestions." },
+  { id: "shortcuts", label: "Quick links", detail: "The row of shortcut tiles." },
+  { id: "weather-note", label: "Weather note", detail: "The little forecast line above the search bar." },
+  { id: "greeting", label: "Greeting", detail: "The welcome message in the corner." },
+  { id: "focus", label: "Focus timer", detail: "The round focus timer." },
+  { id: "header", label: "Sound and settings buttons", detail: "The two header buttons; the eye always stays." }
+];
+const zenDefaultKeep = {
+  clock: true,
+  search: true,
+  shortcuts: false,
+  "weather-note": false,
+  greeting: false,
+  focus: false,
+  header: false
+};
+let zenKeep = { ...zenDefaultKeep };
+let zenActive = false;
+/* Floating widgets are switched off in Zen until the user keeps one. */
+let zenWidgetKeepDefault = false;
+
+function loadZen() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(zenStorageKey) || "null");
+    if (saved && typeof saved === "object" && saved.keep && typeof saved.keep === "object") {
+      for (const item of zenItems) {
+        if (typeof saved.keep[item.id] === "boolean") zenKeep[item.id] = saved.keep[item.id];
+      }
+      /* Before per-widget rows existed there was one "Floating widgets"
+         switch; carry its answer over to the widgets that are on now. */
+      if (typeof saved.keep.widgets === "boolean") zenWidgetKeepDefault = saved.keep.widgets;
+    }
+  } catch (error) {
+    console.error("Couldn't load Zen view settings:", error);
+  }
+}
+
+function saveZen() {
+  try {
+    localStorage.setItem(zenStorageKey, JSON.stringify({ keep: zenKeep }));
+  } catch (error) {
+    console.error("Couldn't save Zen view settings:", error);
+  }
+}
+
+/* Floating widgets come and go — a photo widget added today should be
+   selectable here tomorrow — so their rows are read from the live widget
+   registry instead of living in the static list above. */
+function zenWidgetItems() {
+  const items = [];
+  for (const def of WIDGET_DEFS) {
+    const state = widgetState && widgetState[def.id];
+    if (!state || state.visible === false) continue;
+    const element = widgetElements[def.id] || document.querySelector(def.selector);
+    // Only the floating cards: the clock, search bar and friends are already
+    // listed above as page chrome, so they must not appear twice.
+    if (!element || !element.classList.contains("app-widget")) continue;
+    items.push({
+      id: `widget:${def.id}`,
+      label: def.label || def.id,
+      detail: def.managed
+        ? "A photo or video widget you added."
+        : "A floating widget you switched on."
+    });
+  }
+  return items;
+}
+
+function zenItemsAll() {
+  return [...zenItems, ...zenWidgetItems()];
+}
+
+function zenWidgetKept(id) {
+  const key = `widget:${id}`;
+  return typeof zenKeep[key] === "boolean" ? zenKeep[key] : zenWidgetKeepDefault;
+}
+
+/* Widgets change from the Widgets panel, so the Zen rows and the hiding flag
+   are refreshed from the one place every widget change already passes
+   through. The rows are rebuilt only while that panel is on screen. */
+function refreshZenSettings() {
+  if (zenLibrary && !zenLibrary.hidden) {
+    renderZenList();
+    syncZenList();
+  }
+  applyZen();
+}
+
+function renderZenList() {
+  if (!zenKeepList) return;
+  zenKeepList.replaceChildren();
+  for (const item of zenItemsAll()) {
+    const row = document.createElement("div");
+    row.className = "location-weather-setting zen-keep-row";
+    const copy = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = item.label;
+    const detail = document.createElement("p");
+    detail.textContent = item.detail;
+    copy.append(name, detail);
+    const label = document.createElement("label");
+    label.className = "toggle-switch";
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("role", "switch");
+    input.dataset.zenKeep = item.id;
+    input.setAttribute("aria-label", `Keep ${item.label} visible in Zen view`);
+    input.addEventListener("change", () => {
+      zenKeep[item.id] = input.checked;
+      saveZen();
+      applyZen();
+    });
+    label.append(input);
+    row.append(copy, label);
+    zenKeepList.append(row);
+  }
+}
+
+function syncZenList() {
+  if (!zenKeepList) return;
+  zenKeepList.querySelectorAll("[data-zen-keep]").forEach((input) => {
+    const key = input.dataset.zenKeep;
+    input.checked = key.startsWith("widget:") ? zenWidgetKept(key.slice("widget:".length)) : zenKeep[key] === true;
+  });
+}
+
+function applyZen() {
+  document.body.classList.toggle("is-zen", zenActive);
+  for (const item of zenItems) {
+    document.body.classList.toggle(`zen-hide-${item.id}`, zenActive && zenKeep[item.id] !== true);
+  }
+  /* Floating widgets hide one at a time, so each carries a flag instead of a
+     body class — which also covers widgets created after this runs. */
+  for (const def of WIDGET_DEFS) {
+    const element = widgetElements[def.id] || document.querySelector(def.selector);
+    if (!element) continue;
+    element.dataset.zenHidden = String(zenActive && !zenWidgetKept(def.id));
+  }
+  if (zenToggle) {
+    zenToggle.setAttribute("aria-pressed", String(zenActive));
+    const label = zenActive ? "Leave Zen view (Esc)" : "Enter Zen view";
+    zenToggle.setAttribute("aria-label", label);
+    zenToggle.title = label;
+  }
+}
+
+function setZenActive(active) {
+  const next = Boolean(active);
+  if (next === zenActive) return;
+  zenActive = next;
+  applyZen();
+  if (zenActive) showToast("Zen view on — Escape or the eye brings everything back");
+}
+
+function showZenLibrary() {
+  clearWallpaperNotice();
+  wallpaperEditor.hidden = true;
+  wallpaperLibrary.hidden = true;
+  musicLibrary.hidden = true;
+  quotesLibrary.hidden = true;
+  timeWeatherLibrary.hidden = true;
+  widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
+  zenLibrary.hidden = false;
+  [wallpaperSettingsTab, musicSettingsTab, quotesSettingsTab, timeWeatherSettingsTab, widgetsSettingsTab, themesSettingsTab].forEach((tab) => {
+    tab.classList.remove("is-active");
+    tab.removeAttribute("aria-current");
+  });
+  zenSettingsTab.classList.add("is-active");
+  zenSettingsTab.setAttribute("aria-current", "page");
+  wallpaperDialog.style.display = "grid";
+  renderZenList();
+  syncZenList();
+  animateSettingsPanel(zenLibrary);
+}
+
+if (zenToggle) {
+  zenToggle.addEventListener("click", () => setZenActive(!zenActive));
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape" || !zenActive) return;
+    if (wallpaperDialog.open) return;
+    setZenActive(false);
+  });
+}
+if (zenSettingsTab) {
+  zenSettingsTab.addEventListener("click", () => showZenLibrary());
+}
+
+const zenResetButton = document.querySelector("#zen-reset-settings");
+if (zenResetButton) {
+  zenResetButton.addEventListener("click", () => {
+    requestSettingsReset("Zen view", () => {
+      zenKeep = { ...zenDefaultKeep };
+      zenWidgetKeepDefault = false;
+      saveZen();
+      syncZenList();
+      applyZen();
+      showToast("Zen view reset to its defaults");
+    });
+  });
+}
+
+/* The theme cards show a miniature of the real new-tab layout: the same
+   clock, date, search bar, quick links, weather card, greeting and focus
+   timer, dressed in the theme and over the wallpaper actually on screen. */
+const themeMiniatureMarkup = `
+  <span class="mini-shade"></span>
+  <span class="mini-scrim"></span>
+  <span class="mini-clock">12:04</span>
+  <span class="mini-date">Wednesday, November 11</span>
+  <span class="mini-search"><i></i></span>
+  <span class="mini-tiles"><i></i><i></i><i></i><i></i></span>
+  <span class="mini-widget"><b>21\u00b0</b><em>Clear</em></span>
+  <span class="mini-timer"></span>
+  <span class="mini-greeting">Good afternoon</span>`;
+
+/* The customise window shows the same new-tab layout at full size: real
+   shortcuts with their icons, the real greeting and quote, the live clock.
+   It reuses the miniature's class names, so every theme's card dressing
+   (radii, borders, glow, glass) is already correct in the big mock. */
+const themeMockMarkup = `
+  <span class="mini-shade"></span>
+  <span class="mini-scrim"></span>
+  <span class="mini-clock">12:04</span>
+  <span class="mini-date">Wednesday, November 11</span>
+  <span class="mini-search"><i>What are you looking for?</i></span>
+  <span class="mini-tiles">
+    <i><span class="mock-tile-icon"></span><span class="mock-tile-label">YouTube</span></i>
+    <i><span class="mock-tile-icon"></span><span class="mock-tile-label">Google</span></i>
+    <i><span class="mock-tile-icon"></span><span class="mock-tile-label">Pinterest</span></i>
+    <i><span class="mock-tile-icon"></span><span class="mock-tile-label">Steam</span></i>
+  </span>
+  <span class="mini-widget"><b>21\u00b0</b><em>Clear</em></span>
+  <span class="mini-timer"><span class="mock-timer-time">25:00</span></span>
+  <span class="mini-greeting">Good afternoon</span>
+  <span class="mock-quote">Take a breath. You're right where you need to be.</span>`;
+
+/* Mirror what is actually on the page into the mock, so the preview is the
+   new tab rather than a diagram of it. Cheap enough to run on every drag. */
+function updateThemeMockContent() {
+  const mock = document.querySelector("#theme-editor-preview");
+  if (!mock || mock.dataset.ready !== "true") return;
+  const text = (selector) => document.querySelector(selector)?.textContent?.trim() || "";
+  const setText = (selector, value) => {
+    const node = mock.querySelector(selector);
+    if (node && value) node.textContent = value;
+  };
+  const clockText = text("#clock-text");
+  const meridiemNode = document.querySelector("#clock-meridiem");
+  const meridiem = meridiemNode && !meridiemNode.hidden ? meridiemNode.textContent.trim() : "";
+  if (clockText && clockText !== "--:--") setText(".mini-clock", meridiem ? `${clockText} ${meridiem}` : clockText);
+  setText(".mini-date", text("#date-text"));
+  setText(".mini-greeting", text("#greeting"));
+  setText(".mock-quote", text("#quote-welcome"));
+  setText(".mock-timer-time", text("#timer-display"));
+  const shortcuts = Array.from(document.querySelectorAll(".shortcut")).slice(0, 4);
+  const tiles = Array.from(mock.querySelectorAll(".mini-tiles i"));
+  tiles.forEach((tile, index) => {
+    const source = shortcuts[index];
+    if (!source) return;
+    const label = source.querySelector("span:not(.shortcut-icon)")?.textContent?.trim();
+    if (label) tile.querySelector(".mock-tile-label").textContent = label;
+    const icon = source.querySelector(".shortcut-icon");
+    const slot = tile.querySelector(".mock-tile-icon");
+    if (icon && slot && slot.dataset.icon !== icon.outerHTML) {
+      slot.innerHTML = icon.outerHTML;
+      slot.dataset.icon = icon.outerHTML;
+    }
+  });
+}
+
+function syncThemeMock() {
+  const mock = document.querySelector("#theme-editor-preview");
+  if (!mock) return;
+  if (mock.dataset.ready !== "true") {
+    mock.innerHTML = themeMockMarkup;
+    mock.dataset.ready = "true";
+  }
+  mock.dataset.themePreview = themeEditorTheme || themeId;
+  updateThemeMockContent();
+}
+
+function syncThemePreviews() {
+  const previews = document.querySelectorAll(".theme-preview");
+  if (!previews.length) return;
+  for (const preview of previews) {
+    if (!preview.firstElementChild) preview.innerHTML = themeMiniatureMarkup;
+  }
+  const wallpaper = appliedWallpaper || getWallpaperById(activeWallpaperId);
+  /* A live wallpaper lends the previews a still frame instead of falling back
+     to the shipped wallpaper. */
+  const imageUrl = wallpaperImageRawUrl(wallpaper) || videoWallpaperPosterUrl(wallpaper) || builtinWallpaper.imageUrl;
+  for (const preview of previews) {
+    const theme = preview.dataset.themePreview;
+    const preset = themePresets[theme] || themePresets.default;
+    const override = themeOverride(theme);
+    const widgetRgb = hexToRgb(override.widgetColor);
+    // A glass theme's tint paints its panes, so the previews take that colour
+    // ahead of the widget colour and show the tint as it is dragged.
+    const tint = hexToRgb(override.glassTint);
+    const shadow = themeShadowCss(override.shadow);
+    // The preview wears the theme's own variable block, so its accent, ink
+    // and glass colours are the theme's rather than the page's.
+    preview.dataset.theme = theme;
+    if (theme === "neon") applyNeonPalette(preview.style, override.neonColor);
+    preview.style.setProperty("--mini-wallpaper", `url("${imageUrl}")`);
+    preview.style.setProperty("--mini-text", override.fontColor || preset.fontColor);
+    const textRgb = hexToRgb(override.fontColor || preset.fontColor) || [255, 255, 255];
+    preview.style.setProperty("--mini-text-rgb", textRgb.join(", "));
+    preview.style.setProperty("--mini-widget-rgb", (tint || widgetRgb || preset.widget).join(", "));
+    preview.style.setProperty("--mini-search-rgb", (tint || widgetRgb || preset.search).join(", "));
+    // Text outline, halo and blur depths drive the big mock's own surfaces.
+    const outline = clampVal(Number.isFinite(override.outlineStrength) ? override.outlineStrength : 40, 0, 100);
+    const halo = clampVal(Number.isFinite(override.haloStrength) ? override.haloStrength : 100, 0, 100);
+    preview.style.setProperty("--mock-outline", `${(outline / 100 * 1.1).toFixed(2)}px`);
+    preview.style.setProperty("--mock-halo", (halo / 100 * 0.32).toFixed(2));
+    const blurPx = Number.isFinite(override.widgetBlur)
+      ? Math.round(override.widgetBlur * 0.35)
+      : (Number.isFinite(override.glassBlur) ? override.glassBlur : 0);
+    preview.style.setProperty("--mock-blur", `${blurPx}px`);
+    if (shadow) preview.style.setProperty("--mini-shadow", shadow);
+    else preview.style.removeProperty("--mini-shadow");
+    const miniScrim = override.scrim === true
+      ? Number((clampVal(Number.isFinite(override.scrimStrength) ? override.scrimStrength : 100, 0, 100) / 100).toFixed(2))
+      : 0;
+    preview.style.setProperty("--mini-scrim", String(miniScrim));
+    const miniFade = Number.isFinite(override.widgetTransparency) ? 1 - override.widgetTransparency / 100 : 1;
+    preview.style.setProperty("--mini-fade", String(Number(miniFade.toFixed(2))));
+  }
+}
+
+function showThemesLibrary() {
+  clearWallpaperNotice();
+  wallpaperEditor.hidden = true;
+  wallpaperLibrary.hidden = true;
+  musicLibrary.hidden = true;
+  quotesLibrary.hidden = true;
+  timeWeatherLibrary.hidden = true;
+  widgetsLibrary.hidden = true;
+  themesLibrary.hidden = false;
+  wallpaperSettingsTab.classList.remove("is-active");
+  wallpaperSettingsTab.removeAttribute("aria-current");
+  musicSettingsTab.classList.remove("is-active");
+  musicSettingsTab.removeAttribute("aria-current");
+  quotesSettingsTab.classList.remove("is-active");
+  quotesSettingsTab.removeAttribute("aria-current");
+  timeWeatherSettingsTab.classList.remove("is-active");
+  timeWeatherSettingsTab.removeAttribute("aria-current");
+  widgetsSettingsTab.classList.remove("is-active");
+  widgetsSettingsTab.removeAttribute("aria-current");
+  themesSettingsTab.classList.add("is-active");
+  themesSettingsTab.setAttribute("aria-current", "page");
+  wallpaperDialog.style.display = "grid";
+  renderUserThemes();
+  ensureThemeReorderHandles();
+  applyThemeOrder();
+  syncThemeOrderButton();
+  syncThemePreviews();
+  syncThemeChoices();
+  syncThemeGridRows();
+  syncGlassPanel();
+  if (themeEditorTheme) syncThemeEditor();
+  zenLibrary.hidden = true;
+  zenSettingsTab.classList.remove("is-active");
+  zenSettingsTab.removeAttribute("aria-current");
+  animateSettingsPanel(themesLibrary);
 }
 
 function animateSettingsPanel(panel) {
@@ -2969,6 +4084,16 @@ settingsToggle.addEventListener("click", async () => {
   }
 });
 
+/* Closing the panel — the gear, a backdrop click, Escape — used to leave focus
+   on a control inside the now-hidden dialog, so the next Tab press went
+   nowhere visible. Hand focus back to the gear instead. */
+wallpaperDialog.addEventListener("close", () => {
+  wallpaperDialog.style.display = "none";
+  if (wallpaperDialog.contains(document.activeElement)) {
+    settingsToggle.focus({ preventScroll: true });
+  }
+});
+
 wallpaperSettingsTab.addEventListener("click", () => {
   renderWallpaperGrid();
   showWallpaperLibrary();
@@ -2994,6 +4119,1292 @@ timeWeatherSettingsTab.addEventListener("click", () => {
 
 widgetsSettingsTab.addEventListener("click", () => {
   showWidgetsLibrary();
+});
+
+themesSettingsTab.addEventListener("click", () => {
+  syncThemeChoices();
+  showThemesLibrary();
+});
+
+/* The theme picker is a radio group, so the arrow keys move the selection the
+   way a native radio group does instead of requiring a tab through every card. */
+themesLibrary.addEventListener("keydown", (event) => {
+  if (!["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End"].includes(event.key)) return;
+  const current = event.target.closest("[data-theme-choice]");
+  if (!current) return;
+  const cards = [...document.querySelectorAll("[data-theme-card]")];
+  if (!cards.length) return;
+  event.preventDefault();
+  const index = cards.findIndex((card) => card.contains(current));
+  const forward = event.key === "ArrowRight" || event.key === "ArrowDown";
+  const nextIndex = event.key === "Home"
+    ? 0
+    : event.key === "End"
+      ? cards.length - 1
+      : (index + (forward ? 1 : -1) + cards.length) % cards.length;
+  const next = cards[nextIndex].querySelector("[data-theme-choice]");
+  if (!next) return;
+  next.focus();
+  setTheme(next.dataset.themeChoice);
+});
+
+/* One delegated handler covers the system cards and any imported theme, so
+   the two grids behave identically without rebinding after every import. */
+themesLibrary.addEventListener("click", (event) => {
+  const choice = event.target.closest("[data-theme-choice]");
+  if (choice) {
+    setTheme(choice.dataset.themeChoice);
+    return;
+  }
+  const edit = event.target.closest("[data-theme-edit]");
+  if (edit) {
+    openThemeEditor(edit.dataset.themeEdit);
+    return;
+  }
+  const reset = event.target.closest("[data-theme-reset]");
+  if (reset) {
+    const theme = reset.dataset.themeReset;
+    if (!hasThemeOverrides(theme)) return;
+    delete themeOverrides[theme];
+    refreshThemeCustomization(theme);
+    showToast(`${themePresets[theme].label} theme reset`);
+    return;
+  }
+  const remove = event.target.closest("[data-theme-delete]");
+  if (remove) deleteUserTheme(remove.dataset.themeDelete);
+  /* The rest of the card picks the theme too: its padding and the actions row
+     used to be dead space, so a click that looked like it hit the card did
+     nothing. */
+  const card = event.target.closest("[data-theme-card]");
+  if (card && !event.target.closest("button, input, a, select, textarea")) {
+    setTheme(card.dataset.themeCard);
+  }
+});
+
+/* ---------- theme editor: font colour, widget colour, widget shadow ---------- */
+
+const themeEditor = document.querySelector("#theme-editor");
+const themeEditorTitle = document.querySelector("#theme-editor-title");
+const themeEditorSubtitle = document.querySelector("#theme-editor-subtitle");
+const themeEditorFont = document.querySelector("#theme-editor-font");
+const themeEditorWidget = document.querySelector("#theme-editor-widget");
+const themeEditorShadow = document.querySelector("#theme-editor-shadow");
+const themeEditorFontValue = document.querySelector("#theme-editor-font-value");
+const themeEditorWidgetValue = document.querySelector("#theme-editor-widget-value");
+const themeEditorShadowValue = document.querySelector("#theme-editor-shadow-value");
+const themeEditorScrim = document.querySelector("#theme-editor-scrim");
+const themeEditorScrimValue = document.querySelector("#theme-editor-scrim-value");
+const themeEditorScrimStrength = document.querySelector("#theme-editor-scrim-strength");
+const themeEditorScrimStrengthRow = document.querySelector("#theme-editor-scrim-strength-row");
+const themeEditorScrimStrengthValue = document.querySelector("#theme-editor-scrim-strength-value");
+const themeEditorWidgetTransparency = document.querySelector("#theme-editor-widget-transparency");
+const themeEditorWidgetTransparencyValue = document.querySelector("#theme-editor-widget-transparency-value");
+const themeEditorWidgetBlur = document.querySelector("#theme-editor-widget-blur");
+const themeEditorWidgetBlurValue = document.querySelector("#theme-editor-widget-blur-value");
+const themeEditorOutline = document.querySelector("#theme-editor-outline");
+const themeEditorOutlineValue = document.querySelector("#theme-editor-outline-value");
+const themeEditorHalo = document.querySelector("#theme-editor-halo");
+const themeEditorHaloValue = document.querySelector("#theme-editor-halo-value");
+const themeEditorPreview = document.querySelector("#theme-editor-preview");
+const themeEditorNeonRow = document.querySelector("#theme-editor-neon-row");
+const themeEditorNeon = document.querySelector("#theme-editor-neon");
+const themeEditorNeonValue = document.querySelector("#theme-editor-neon-value");
+const themeEditorNeonSwatchesRow = document.querySelector("#theme-editor-neon-swatches-row");
+const themeEditorNeonSwatchesValue = document.querySelector("#theme-editor-neon-swatches-value");
+const neonSwatchList = document.querySelector("#neon-swatch-list");
+const neonSwatchAdd = document.querySelector("#neon-swatch-add");
+
+/* Favourite neon colours, kept outside the theme overrides because they are
+   a palette to pick from rather than part of the current theme. */
+const neonSwatchesStorageKey = "stillroom-neon-swatches";
+const neonSwatchLimit = 8;
+let neonSwatches = [];
+try {
+  const storedSwatches = JSON.parse(localStorage.getItem(neonSwatchesStorageKey) || "[]");
+  if (Array.isArray(storedSwatches)) {
+    neonSwatches = storedSwatches
+      .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
+      .slice(0, neonSwatchLimit)
+      .map((value) => value.toLowerCase());
+  }
+} catch (error) {
+  console.error("Couldn't read the saved neon colours:", error);
+}
+
+function saveNeonSwatches() {
+  try {
+    localStorage.setItem(neonSwatchesStorageKey, JSON.stringify(neonSwatches));
+  } catch (error) {
+    console.error("Couldn't save the neon colours:", error);
+  }
+}
+
+function renderNeonSwatches(current) {
+  if (!neonSwatchList || !neonSwatchAdd) return;
+  const colour = (current || neonDefaultColour).toLowerCase();
+  neonSwatchList.textContent = "";
+  for (const hex of neonSwatches) {
+    const item = document.createElement("span");
+    item.className = "neon-swatch-item";
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "neon-swatch";
+    chip.dataset.neonSwatch = hex;
+    chip.style.setProperty("--swatch", hex);
+    chip.title = `${hex.toUpperCase()} — apply this neon`;
+    chip.setAttribute("aria-label", `Apply neon colour ${hex.toUpperCase()}`);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "neon-swatch-remove";
+    remove.title = `Forget ${hex.toUpperCase()}`;
+    remove.setAttribute("aria-label", `Remove saved neon colour ${hex.toUpperCase()}`);
+    remove.textContent = "\u00d7";
+    item.append(chip, remove);
+    neonSwatchList.append(item);
+  }
+  const saved = neonSwatches.includes(colour);
+  neonSwatchAdd.disabled = saved || neonSwatches.length >= neonSwatchLimit;
+  neonSwatchAdd.title = saved
+    ? "This colour is already saved"
+    : neonSwatches.length >= neonSwatchLimit
+      ? `Only ${neonSwatchLimit} colours fit — forget one first`
+      : "Save this colour as a swatch";
+  neonSwatchAdd.setAttribute("aria-label", neonSwatchAdd.title);
+}
+
+function syncThemeEditor(options = {}) {
+  if (!themeEditorTheme) return;
+  const preset = themePresets[themeEditorTheme];
+  const override = themeOverride(themeEditorTheme);
+  themeEditorTitle.textContent = `Customize ${preset.label}`;
+  themeEditorSubtitle.textContent = "Drag a control: this mock and the page update as you go.";
+  syncThemeMock();
+  if (options.previews !== false) syncThemePreviews();
+  // Only Dark neon has a neon colour to choose; the row hides for the rest.
+  themeEditorNeonRow.hidden = themeEditorTheme !== "neon";
+  themeEditorNeon.value = override.neonColor || neonDefaultColour;
+  themeEditorNeonValue.textContent = (override.neonColor || neonDefaultColour).toUpperCase();
+  themeEditorNeonSwatchesRow.hidden = themeEditorTheme !== "neon";
+  themeEditorNeonSwatchesValue.textContent = neonSwatches.length ? `${neonSwatches.length} saved` : "None yet";
+  if (themeEditorTheme === "neon") renderNeonSwatches(themeEditorNeon.value);
+  themeEditorFont.value = override.fontColor || preset.fontColor;
+  themeEditorWidget.value = override.widgetColor || rgbToHex(preset.widget);
+  themeEditorShadow.value = Number.isFinite(override.shadow) ? override.shadow : 50;
+  themeEditorFontValue.textContent = override.fontColor ? override.fontColor.toUpperCase() : "Theme default";
+  themeEditorWidgetValue.textContent = override.widgetColor ? override.widgetColor.toUpperCase() : "Theme default";
+  themeEditorShadowValue.textContent = Number.isFinite(override.shadow) ? `${override.shadow}%` : "Theme default";
+  themeEditorWidgetTransparency.value = String(Number.isFinite(override.widgetTransparency) ? override.widgetTransparency : 0);
+  themeEditorWidgetBlur.value = String(Number.isFinite(override.widgetBlur) ? override.widgetBlur : 0);
+  themeEditorOutline.value = String(Number.isFinite(override.outlineStrength) ? override.outlineStrength : 40);
+  themeEditorHalo.value = String(Number.isFinite(override.haloStrength) ? override.haloStrength : 100);
+  themeEditorWidgetTransparencyValue.textContent = Number.isFinite(override.widgetTransparency) ? `${override.widgetTransparency}%` : "Theme default";
+  themeEditorWidgetBlurValue.textContent = Number.isFinite(override.widgetBlur) ? `${override.widgetBlur}%` : "Theme default";
+  themeEditorOutlineValue.textContent = Number.isFinite(override.outlineStrength) ? `${override.outlineStrength}%` : "40%";
+  themeEditorHaloValue.textContent = Number.isFinite(override.haloStrength) ? `${override.haloStrength}%` : "100%";
+  // The scrim works on every theme; strength only shows while it is on.
+  themeEditorScrim.checked = override.scrim === true;
+  themeEditorScrimValue.textContent = themeEditorScrim.checked ? "On" : "Off";
+  themeEditorScrimStrengthRow.hidden = !themeEditorScrim.checked;
+  themeEditorScrimStrength.value = String(Number.isFinite(override.scrimStrength) ? override.scrimStrength : 100);
+  themeEditorScrimStrengthValue.textContent = `${themeEditorScrimStrength.value}%`;
+  themeEditor.querySelectorAll("[data-theme-clear]").forEach((button) => {
+    button.disabled = override[button.dataset.themeClear] === undefined;
+  });
+}
+
+/* While a colour is being dragged in the picker only the live page and the
+   editor's own labels follow along: saving and redrawing fourteen preview
+   cards on every pointer move is what made the knob lag behind the cursor. */
+let colourPickerPreviewing = false;
+/* Set while a slider thumb is held: the page and the mock follow the value,
+   but the storage write and the fourteen preview cards wait for the release. */
+let themeLivePreview = 0;
+let themePreviewFrame = 0;
+let themePreviewPending = null;
+
+function refreshThemeCustomization(theme) {
+  if (colourPickerPreviewing || themeLivePreview > 0) {
+    /* One repaint per frame-ish tick, however fast the pointer streams events
+       (a timeout rather than a frame, so a parked rAF cannot freeze it). */
+    themePreviewPending = theme;
+    if (!themePreviewFrame) {
+      themePreviewFrame = setTimeout(() => {
+        themePreviewFrame = 0;
+        const pending = themePreviewPending;
+        if (pending === themeId) applyThemeCustomization();
+        if (themeEditorTheme === pending) syncThemeEditor({ previews: false });
+      }, 16);
+    }
+    return;
+  }
+  saveThemeOverrides();
+  if (theme === themeId) applyThemeCustomization();
+  syncThemeChoices();
+  syncThemePreviews();
+  if (themeEditorTheme === theme) syncThemeEditor();
+  syncGlassPanel();
+}
+
+function setThemeOverride(theme, key, value) {
+  if (!theme || !themePresets[theme]) return;
+  const entry = { ...themeOverride(theme) };
+  if (value === undefined || value === null || value === "") delete entry[key];
+  else entry[key] = value;
+  if (Object.keys(entry).length) themeOverrides[theme] = entry;
+  else delete themeOverrides[theme];
+  refreshThemeCustomization(theme);
+}
+
+function openThemeEditor(theme) {
+  if (!themePresets[theme]) return;
+  themeEditorTheme = theme;
+  // Open as its own panel, the way the wallpaper preview does: the theme
+  // grid is put away so the editor is never something you scroll past.
+  themesLibrary.hidden = true;
+  themeEditor.hidden = false;
+  animateSettingsPanel(themeEditor);
+  syncThemeEditor();
+  // Keep the mock's clock and greeting honest while the window is open.
+  clearInterval(themeMockClock);
+  themeMockClock = setInterval(updateThemeMockContent, 20000);
+  themeEditor.querySelector(".theme-editor-row input, .theme-editor-row button")?.focus({ preventScroll: true });
+}
+
+function hideThemeEditor() {
+  themeEditorTheme = null;
+  themeEditor.hidden = true;
+  clearInterval(themeMockClock);
+  themeMockClock = null;
+}
+
+function closeThemeEditor() {
+  const wasOpen = !themeEditor.hidden;
+  hideThemeEditor();
+  themesLibrary.hidden = false;
+  if (wasOpen && themesSettingsTab.classList.contains("is-active")) animateSettingsPanel(themesLibrary);
+}
+
+
+
+
+
+themeEditorNeon.addEventListener("input", () => setThemeOverride(themeEditorTheme, "neonColor", themeEditorNeon.value));
+
+neonSwatchAdd.addEventListener("click", () => {
+  if (!themeEditorTheme) return;
+  const hex = (themeEditorNeon.value || neonDefaultColour).toLowerCase();
+  if (neonSwatches.includes(hex) || neonSwatches.length >= neonSwatchLimit) return;
+  neonSwatches.push(hex);
+  saveNeonSwatches();
+  syncThemeEditor();
+});
+
+neonSwatchList.addEventListener("click", (event) => {
+  const chip = event.target.closest("[data-neon-swatch]");
+  if (chip) {
+    setThemeOverride(themeEditorTheme || "neon", "neonColor", chip.dataset.neonSwatch);
+    return;
+  }
+  const remove = event.target.closest(".neon-swatch-remove");
+  if (!remove) return;
+  const hex = remove.parentElement.querySelector("[data-neon-swatch]")?.dataset.neonSwatch;
+  if (!hex) return;
+  neonSwatches = neonSwatches.filter((value) => value !== hex);
+  saveNeonSwatches();
+  syncThemeEditor();
+});
+themeEditorFont.addEventListener("input", () => setThemeOverride(themeEditorTheme, "fontColor", themeEditorFont.value));
+themeEditorWidget.addEventListener("input", () => setThemeOverride(themeEditorTheme, "widgetColor", themeEditorWidget.value));
+themeEditorShadow.addEventListener("input", () => setThemeOverride(themeEditorTheme, "shadow", Number(themeEditorShadow.value)));
+themeEditorWidgetTransparency.addEventListener("input", () => {
+  const value = Number(themeEditorWidgetTransparency.value);
+  setThemeOverride(themeEditorTheme, "widgetTransparency", value > 0 ? value : undefined);
+});
+themeEditorWidgetBlur.addEventListener("input", () => {
+  const value = Number(themeEditorWidgetBlur.value);
+  setThemeOverride(themeEditorTheme, "widgetBlur", value > 0 ? value : undefined);
+});
+themeEditorOutline.addEventListener("input", () => {
+  setThemeOverride(themeEditorTheme, "outlineStrength", Number(themeEditorOutline.value));
+});
+themeEditorHalo.addEventListener("input", () => {
+  setThemeOverride(themeEditorTheme, "haloStrength", Number(themeEditorHalo.value));
+});
+
+/* ---------- colour picker: one popup behind every colour input -----------
+   Chrome's own picker has no confirm or cancel, so a colour change could only
+   be finished by clicking elsewhere. This popup owns the whole gesture: the
+   knob tracks the pointer, the page previews live, and the change is kept on
+   the tick or dropped on the cross. */
+
+const colourPicker = document.querySelector("#colour-picker");
+const colourPickerArea = document.querySelector("#colour-picker-area");
+const colourPickerKnob = document.querySelector("#colour-picker-knob");
+const colourPickerHue = document.querySelector("#colour-picker-hue");
+const colourPickerHueKnob = document.querySelector("#colour-picker-hue-knob");
+const colourPickerChip = document.querySelector("#colour-picker-chip");
+const colourPickerHex = document.querySelector("#colour-picker-hex");
+const colourPickerConfirm = document.querySelector("#colour-picker-confirm");
+const colourPickerCancel = document.querySelector("#colour-picker-cancel");
+const colourPickerRecents = document.querySelector("#colour-picker-recents");
+const colourRecentsStorageKey = "stillroom-recent-colours";
+const colourRecentsLimit = 8;
+
+let colourPickerInput = null;
+let colourPickerOriginal = "#ffffff";
+let colourPickerHsv = { h: 200, s: 100, v: 100 };
+let colourPickerFrame = 0;
+let colourRecents = [];
+
+try {
+  const storedRecents = JSON.parse(localStorage.getItem(colourRecentsStorageKey) || "[]");
+  if (Array.isArray(storedRecents)) {
+    colourRecents = storedRecents
+      .filter((value) => /^#[0-9a-f]{6}$/i.test(value))
+      .slice(0, colourRecentsLimit)
+      .map((value) => value.toLowerCase());
+  }
+} catch (error) {
+  console.error("Couldn't read the recent colours:", error);
+}
+
+function saveColourRecents() {
+  try {
+    localStorage.setItem(colourRecentsStorageKey, JSON.stringify(colourRecents));
+  } catch (error) {
+    console.error("Couldn't save the recent colours:", error);
+  }
+}
+
+/* Newest first, no duplicates, so the row stays the eight colours you actually
+   reached for rather than a history. */
+function rememberColour(hex) {
+  const value = String(hex || "").toLowerCase();
+  if (!/^#[0-9a-f]{6}$/.test(value)) return;
+  colourRecents = [value, ...colourRecents.filter((entry) => entry !== value)].slice(0, colourRecentsLimit);
+  saveColourRecents();
+}
+
+function renderColourRecents() {
+  colourPickerRecents.replaceChildren();
+  for (const hex of colourRecents) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "colour-picker-recent";
+    chip.dataset.colour = hex;
+    chip.style.setProperty("--chip", hex);
+    chip.title = `${hex.toUpperCase()} — use this colour`;
+    chip.setAttribute("aria-label", `Use recent colour ${hex.toUpperCase()}`);
+    colourPickerRecents.append(chip);
+  }
+}
+
+function hexToHsv(hex) {
+  const value = /^#[0-9a-f]{6}$/i.test(hex || "") ? hex.slice(1) : "ffffff";
+  const r = parseInt(value.slice(0, 2), 16) / 255;
+  const g = parseInt(value.slice(2, 4), 16) / 255;
+  const b = parseInt(value.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  let h = 0;
+  if (delta) {
+    if (max === r) h = 60 * (((g - b) / delta) % 6);
+    else if (max === g) h = 60 * ((b - r) / delta + 2);
+    else h = 60 * ((r - g) / delta + 4);
+  }
+  if (h < 0) h += 360;
+  return { h, s: max ? (delta / max) * 100 : 0, v: max * 100 };
+}
+
+function hsvToHex({ h, s, v }) {
+  const sat = s / 100;
+  const val = v / 100;
+  const chroma = val * sat;
+  const x = chroma * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = val - chroma;
+  let rgb;
+  if (h < 60) rgb = [chroma, x, 0];
+  else if (h < 120) rgb = [x, chroma, 0];
+  else if (h < 180) rgb = [0, chroma, x];
+  else if (h < 240) rgb = [0, x, chroma];
+  else if (h < 300) rgb = [x, 0, chroma];
+  else rgb = [chroma, 0, x];
+  return `#${rgb.map((n) => Math.round((n + m) * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
+function paintColourPicker() {
+  const { h, s, v } = colourPickerHsv;
+  const hex = hsvToHex(colourPickerHsv);
+  colourPickerArea.style.setProperty("--picker-hue", `hsl(${h} 100% 50%)`);
+  colourPickerKnob.style.left = `${s}%`;
+  colourPickerKnob.style.top = `${100 - v}%`;
+  colourPickerHueKnob.style.left = `${(h / 360) * 100}%`;
+  colourPickerChip.style.setProperty("--chip", hex);
+  if (document.activeElement !== colourPickerHex) colourPickerHex.value = hex.toUpperCase();
+  colourPickerArea.setAttribute("aria-valuetext", hex.toUpperCase());
+  colourPickerHue.setAttribute("aria-valuetext", `${Math.round(h)} degrees`);
+  return hex;
+}
+
+/* One page update per frame at most, and none while the pointer is between
+   frames — the knob itself moves immediately. */
+function scheduleColourPickerPush() {
+  if (!colourPickerInput) return;
+  const hex = hsvToHex(colourPickerHsv);
+  colourPickerInput.value = hex;
+  if (colourPickerFrame) return;
+  colourPickerFrame = requestAnimationFrame(() => {
+    colourPickerFrame = 0;
+    if (!colourPickerInput) return;
+    colourPickerPreviewing = true;
+    colourPickerInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+function positionColourPicker(input) {
+  const host = colourPicker.offsetParent || document.body;
+  const hostRect = host.getBoundingClientRect();
+  const rect = input.getBoundingClientRect();
+  const width = colourPicker.offsetWidth;
+  const height = colourPicker.offsetHeight;
+  const margin = 8;
+  let left = rect.left - hostRect.left;
+  let top = rect.bottom - hostRect.top + margin;
+  if (top + height > hostRect.height - margin) {
+    top = Math.max(margin, rect.top - hostRect.top - height - margin);
+  }
+  left = Math.min(Math.max(margin, left), Math.max(margin, hostRect.width - width - margin));
+  colourPicker.style.left = `${Math.round(left)}px`;
+  colourPicker.style.top = `${Math.round(top)}px`;
+}
+
+function openColourPicker(input) {
+  if (!colourPicker) return;
+  if (colourPickerInput === input) return;
+  if (colourPickerInput) closeColourPicker(true);
+  colourPickerInput = input;
+  colourPickerOriginal = /^#[0-9a-f]{6}$/i.test(input.value) ? input.value.toLowerCase() : "#ffffff";
+  colourPickerHsv = hexToHsv(colourPickerOriginal);
+  colourPicker.hidden = false;
+  paintColourPicker();
+  positionColourPicker(input);
+  colourPickerHex.value = hsvToHex(colourPickerHsv).toUpperCase();
+  renderColourRecents();
+  colourPickerCancel.focus({ preventScroll: true });
+}
+
+function closeColourPicker(revert) {
+  const input = colourPickerInput;
+  if (colourPickerFrame) {
+    cancelAnimationFrame(colourPickerFrame);
+    colourPickerFrame = 0;
+  }
+  colourPicker.hidden = true;
+  colourPickerInput = null;
+  colourPickerPreviewing = false;
+  if (!input) return;
+  input.value = revert ? colourPickerOriginal : hsvToHex(colourPickerHsv);
+  /* Cancelling only puts the page back: nothing is saved either way, so the
+     stored colour stays exactly as it was before the popup opened. */
+  colourPickerPreviewing = revert;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  colourPickerPreviewing = false;
+  if (!revert) rememberColour(input.value);
+}
+
+/* A recent chip is the whole gesture: pick it and the colour is applied. */
+colourPickerRecents.addEventListener("click", (event) => {
+  const chip = event.target instanceof Element ? event.target.closest("[data-colour]") : null;
+  if (!chip || !colourPickerInput) return;
+  colourPickerHsv = hexToHsv(chip.dataset.colour);
+  paintColourPicker();
+  closeColourPicker(false);
+});
+
+function colourPickerAreaFromPointer(event) {
+  const rect = colourPickerArea.getBoundingClientRect();
+  const s = clampVal(((event.clientX - rect.left) / rect.width) * 100, 0, 100);
+  const v = 100 - clampVal(((event.clientY - rect.top) / rect.height) * 100, 0, 100);
+  colourPickerHsv = { ...colourPickerHsv, s, v };
+  paintColourPicker();
+  scheduleColourPickerPush();
+}
+
+function colourPickerHueFromPointer(event) {
+  const rect = colourPickerHue.getBoundingClientRect();
+  const h = clampVal(((event.clientX - rect.left) / rect.width) * 360, 0, 359.5);
+  colourPickerHsv = { ...colourPickerHsv, h };
+  paintColourPicker();
+  scheduleColourPickerPush();
+}
+
+/* Pointer capture keeps the drag alive outside the square, and the tracked
+   element keeps it working even where capture is unavailable. */
+let colourPickerDragElement = null;
+
+for (const [element, handler] of [[colourPickerArea, colourPickerAreaFromPointer], [colourPickerHue, colourPickerHueFromPointer]]) {
+  element.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    colourPickerDragElement = element;
+    try {
+      element.setPointerCapture(event.pointerId);
+    } catch (error) {
+      /* Capture is a nicety, not a requirement. */
+    }
+    handler(event);
+  });
+  element.addEventListener("pointermove", (event) => {
+    if (colourPickerDragElement !== element) return;
+    event.preventDefault();
+    handler(event);
+  });
+  const release = (event) => {
+    if (colourPickerDragElement === element) colourPickerDragElement = null;
+    try {
+      if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
+    } catch (error) {
+      /* Already released. */
+    }
+  };
+  element.addEventListener("pointerup", release);
+  element.addEventListener("pointercancel", release);
+}
+
+colourPickerArea.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 10 : 2;
+  const { s, v } = colourPickerHsv;
+  if (event.key === "ArrowLeft") colourPickerHsv = { ...colourPickerHsv, s: clampVal(s - step, 0, 100) };
+  else if (event.key === "ArrowRight") colourPickerHsv = { ...colourPickerHsv, s: clampVal(s + step, 0, 100) };
+  else if (event.key === "ArrowUp") colourPickerHsv = { ...colourPickerHsv, v: clampVal(v + step, 0, 100) };
+  else if (event.key === "ArrowDown") colourPickerHsv = { ...colourPickerHsv, v: clampVal(v - step, 0, 100) };
+  else return;
+  event.preventDefault();
+  paintColourPicker();
+  scheduleColourPickerPush();
+});
+
+colourPickerHue.addEventListener("keydown", (event) => {
+  const step = event.shiftKey ? 12 : 3;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+  event.preventDefault();
+  const h = clampVal(colourPickerHsv.h + (event.key === "ArrowRight" ? step : -step), 0, 359.5);
+  colourPickerHsv = { ...colourPickerHsv, h };
+  paintColourPicker();
+  scheduleColourPickerPush();
+});
+
+colourPickerHex.addEventListener("input", () => {
+  const raw = colourPickerHex.value.trim();
+  const hex = (/^#?[0-9a-f]{6}$/i.test(raw) ? `#${raw.replace(/^#/, "")}` : "").toLowerCase();
+  if (!hex) return;
+  colourPickerHsv = hexToHsv(hex);
+  paintColourPicker();
+  scheduleColourPickerPush();
+});
+
+colourPickerHex.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter") return;
+  event.preventDefault();
+  colourPickerConfirm.click();
+});
+
+colourPickerConfirm.addEventListener("click", () => closeColourPicker(false));
+colourPickerCancel.addEventListener("click", () => closeColourPicker(true));
+
+colourPicker.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  event.preventDefault();
+  event.stopPropagation();
+  closeColourPicker(true);
+});
+
+/* Any click on a colour swatch opens this popup instead of Chrome's. */
+document.addEventListener("click", (event) => {
+  const input = event.target instanceof Element ? event.target.closest('input[type="color"]') : null;
+  if (!input) return;
+  event.preventDefault();
+  openColourPicker(input);
+}, true);
+
+document.addEventListener("pointerdown", (event) => {
+  if (!colourPickerInput || colourPicker.hidden) return;
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  if (colourPicker.contains(target) || target.closest('input[type="color"]')) return;
+  closeColourPicker(true);
+}, true);
+
+window.addEventListener("resize", () => {
+  if (colourPickerInput) positionColourPicker(colourPickerInput);
+});
+
+/* Slider thumbs get the same treatment as the picker: while one is held only
+   the page and the editor's mock repaint, and the single full refresh (save +
+   fourteen cards) lands when the thumb is released. */
+themeEditor.addEventListener("input", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "range") return;
+  themeLivePreview = 1;
+}, true);
+
+themeEditor.addEventListener("change", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "range") return;
+  themeLivePreview = 0;
+  /* A timeout as well as a frame: the flush must happen even in a background
+     tab, where animation frames are parked. */
+  requestAnimationFrame(() => refreshThemeCustomization(themeEditorTheme));
+  setTimeout(() => refreshThemeCustomization(themeEditorTheme), 0);
+}, true);
+
+document.querySelector(".settings-content")?.addEventListener("scroll", () => {
+  if (colourPickerInput) closeColourPicker(true);
+}, { passive: true });
+themeEditorScrim.addEventListener("change", () => {
+  if (themeEditorScrim.checked) {
+    setThemeOverride(themeEditorTheme, "scrim", true);
+    if (!Number.isFinite(themeOverride(themeEditorTheme).scrimStrength)) {
+      setThemeOverride(themeEditorTheme, "scrimStrength", 100);
+    }
+  } else {
+    setThemeOverride(themeEditorTheme, "scrim", undefined);
+    setThemeOverride(themeEditorTheme, "scrimStrength", undefined);
+  }
+});
+
+themeEditorScrimStrength.addEventListener("input", () => {
+  setThemeOverride(themeEditorTheme, "scrimStrength", Number(themeEditorScrimStrength.value));
+});
+
+themeEditor.querySelectorAll("[data-theme-clear]").forEach((button) => {
+  button.addEventListener("click", () => setThemeOverride(themeEditorTheme, button.dataset.themeClear, undefined));
+});
+
+document.querySelector("#theme-editor-defaults").addEventListener("click", () => {
+  if (!themeEditorTheme) return;
+  delete themeOverrides[themeEditorTheme];
+  refreshThemeCustomization(themeEditorTheme);
+});
+
+document.querySelector("#theme-editor-close").addEventListener("click", closeThemeEditor);
+/* ---------- theme order: drag a card, or click its handle ---------- */
+
+const themeOrderStorageKey = "stillroom-theme-order";
+const themeReorderAnimationDuration = 180;
+const systemThemeGrid = document.querySelector("#system-theme-grid");
+let themeSystemOrder = [];
+let themeUserOrder = [];
+let draggedTheme = null;
+let suppressThemeClick = false;
+
+try {
+  const storedThemeOrder = JSON.parse(localStorage.getItem(themeOrderStorageKey) || "{}");
+  if (storedThemeOrder && Array.isArray(storedThemeOrder.system)) {
+    themeSystemOrder = storedThemeOrder.system.filter((id) => typeof id === "string");
+  }
+  if (storedThemeOrder && Array.isArray(storedThemeOrder.user)) {
+    themeUserOrder = storedThemeOrder.user.filter((id) => typeof id === "string");
+  }
+} catch (error) {
+  console.error("Couldn't read the theme order:", error);
+}
+
+const themeHandSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path transform="translate(-2 0)" d="M8 12V5.5a2 2 0 0 1 4 0V12v-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.2-1.7l-3.6-3.6a2 2 0 0 1 2.8-2.8l1.7 1.7"/></svg>';
+
+function themeGroupFor(grid) {
+  return grid && grid.id === "user-theme-grid" ? "user" : "system";
+}
+
+function themeOrderFor(group) {
+  return group === "user" ? themeUserOrder : themeSystemOrder;
+}
+
+/* The shipped DOM order, read before any saved order is applied, is what the
+   Reset order button restores. */
+const defaultSystemThemeOrder = [...document.querySelectorAll("#system-theme-grid [data-theme-card]")]
+  .map((card) => card.dataset.themeCard);
+const themesResetOrderButton = document.querySelector("#themes-reset-order");
+
+/* The button is live whenever the grids differ from their default order, not
+   merely because an order was saved once — a stored default is not a change. */
+function syncThemeOrderButton() {
+  if (!themesResetOrderButton) return;
+  const systemNow = [...systemThemeGrid.querySelectorAll("[data-theme-card]")].map((card) => card.dataset.themeCard);
+  const systemDefault = defaultSystemThemeOrder.filter((id) => systemNow.includes(id));
+  const userGrid = document.querySelector("#user-theme-grid");
+  const userNow = [...(userGrid ? userGrid.querySelectorAll("[data-theme-card]") : [])].map((card) => card.dataset.themeCard);
+  const userDefault = userThemes.map((theme) => theme.id).filter((id) => userNow.includes(id));
+  const custom = systemNow.join("|") !== systemDefault.join("|") || userNow.join("|") !== userDefault.join("|");
+  if (!custom) {
+    try {
+      localStorage.removeItem(themeOrderStorageKey);
+    } catch (error) {
+      console.error("Couldn't clear the theme order:", error);
+    }
+  }
+  themesResetOrderButton.disabled = !custom;
+  themesResetOrderButton.setAttribute("aria-disabled", String(!custom));
+}
+
+function resetThemeOrder() {
+  themeSystemOrder = [...defaultSystemThemeOrder];
+  themeUserOrder = userThemes.map((theme) => theme.id);
+  applyThemeOrder();
+  try {
+    localStorage.removeItem(themeOrderStorageKey);
+  } catch (error) {
+    console.error("Couldn't clear the theme order:", error);
+  }
+  syncThemeOrderButton();
+  showToast("Theme order reset");
+}
+
+function saveThemeOrder() {
+  try {
+    localStorage.setItem(themeOrderStorageKey, JSON.stringify({ system: themeSystemOrder, user: themeUserOrder }));
+  } catch (error) {
+    console.error("Couldn't save the theme order:", error);
+    showToast("Couldn't save the theme order");
+  }
+  syncThemeOrderButton();
+}
+
+if (themesResetOrderButton) {
+  themesResetOrderButton.addEventListener("click", resetThemeOrder);
+  syncThemeOrderButton();
+}
+
+/* Both grids are reordered from the saved ids; anything new or unknown keeps
+   its position at the end, so an import never disappears from the list. */
+function applyThemeOrder() {
+  for (const [grid, order] of [[systemThemeGrid, themeSystemOrder], [userThemeGrid, themeUserOrder]]) {
+    if (!grid) continue;
+    const cards = [...grid.querySelectorAll("[data-theme-card]")];
+    if (!cards.length) continue;
+    const byId = new Map(cards.map((card) => [card.dataset.themeCard, card]));
+    const ordered = order.map((id) => byId.get(id)).filter(Boolean);
+    const rest = cards.filter((card) => !ordered.includes(card));
+    grid.replaceChildren(...ordered, ...rest);
+  }
+  syncThemeChoices();
+  syncThemeGridRows();
+}
+
+/* The stored order is only written after the first drag, so the live grid
+   order fills in anything it does not know about yet. */
+function currentThemeOrder(group) {
+  const grid = group === "user" ? userThemeGrid : systemThemeGrid;
+  const domOrder = [...(grid ? grid.querySelectorAll("[data-theme-card]") : [])].map((card) => card.dataset.themeCard);
+  const saved = themeOrderFor(group).filter((id) => domOrder.includes(id));
+  return [...saved, ...domOrder.filter((id) => !saved.includes(id))];
+}
+
+function captureThemeRects() {
+  const rects = new Map();
+  for (const card of document.querySelectorAll("[data-theme-card]")) {
+    rects.set(card.dataset.themeCard, card.getBoundingClientRect());
+  }
+  return rects;
+}
+
+/* Clicking the hand (or using the arrow keys) reorders the grid in one go;
+   glide every card from where it sat to its new slot instead of snapping,
+   the same shuffle the wallpaper library uses. */
+function animateThemeReorder(previousRects) {
+  if (!previousRects) return;
+  for (const card of document.querySelectorAll("[data-theme-card]")) {
+    const previous = previousRects.get(card.dataset.themeCard);
+    if (!previous) continue;
+    const current = card.getBoundingClientRect();
+    const offsetX = previous.left - current.left;
+    const offsetY = previous.top - current.top;
+    if (!offsetX && !offsetY) continue;
+    card.getAnimations().forEach((animation) => animation.cancel());
+    card.animate(
+      [
+        { transform: `translate3d(${offsetX}px, ${offsetY}px, 0)` },
+        { transform: "translate3d(0, 0, 0)" }
+      ],
+      { duration: themeReorderAnimationDuration, easing: "cubic-bezier(.2,.75,.25,1)" }
+    );
+  }
+}
+
+function moveTheme(id, group, index) {
+  const order = [...currentThemeOrder(group)];
+  const from = order.indexOf(id);
+  if (from === -1) return;
+  order.splice(from, 1);
+  order.splice(Math.max(0, Math.min(order.length, index)), 0, id);
+  if (group === "user") themeUserOrder = order;
+  else themeSystemOrder = order;
+  const previousRects = captureThemeRects();
+  applyThemeOrder();
+  animateThemeReorder(previousRects);
+  saveThemeOrder();
+}
+
+function themeDragStart(event, card) {
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  event.preventDefault();
+  const bounds = card.getBoundingClientRect();
+  draggedTheme = {
+    id: card.dataset.themeCard,
+    group: themeGroupFor(card.parentElement),
+    card,
+    grid: card.parentElement,
+    dialog: wallpaperDialog,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    bounds,
+    offsetX: event.clientX - bounds.left,
+    offsetY: event.clientY - bounds.top,
+    moved: false
+  };
+}
+
+function createThemeReorderHandle(card) {
+  const button = document.createElement("button");
+  button.className = "theme-reorder";
+  button.type = "button";
+  button.title = "Hold & drag to reposition, or click to move first";
+  const label = card.querySelector(".theme-choice-name > span")?.textContent?.trim() || "Theme";
+  button.setAttribute("aria-label", `${label}. ${button.title}`);
+  button.innerHTML = themeHandSvg;
+  button.addEventListener("click", (event) => {
+    event.stopPropagation();
+    if (suppressThemeClick) {
+      suppressThemeClick = false;
+      return;
+    }
+    moveTheme(card.dataset.themeCard, themeGroupFor(card.parentElement), 0);
+  });
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+    event.preventDefault();
+    const group = themeGroupFor(card.parentElement);
+    const index = currentThemeOrder(group).indexOf(card.dataset.themeCard);
+    moveTheme(card.dataset.themeCard, group, index + (event.key === "ArrowUp" ? -1 : 1));
+  });
+  button.addEventListener("pointerdown", (event) => themeDragStart(event, card));
+  return button;
+}
+
+function ensureThemeReorderHandles() {
+  for (const card of document.querySelectorAll("[data-theme-card]")) {
+    const actions = card.querySelector(".theme-choice-actions");
+    if (!actions || actions.querySelector(".theme-reorder")) continue;
+    const handle = createThemeReorderHandle(card);
+    handle.dataset.themeReorder = card.dataset.themeCard;
+    actions.prepend(handle);
+  }
+}
+
+window.addEventListener("pointermove", (event) => {
+  const drag = draggedTheme;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
+
+  const dialogBounds = drag.dialog.getBoundingClientRect();
+  const originX = dialogBounds.left + drag.dialog.clientLeft;
+  const originY = dialogBounds.top + drag.dialog.clientTop;
+
+  if (!drag.moved) {
+    drag.moved = true;
+    suppressThemeClick = true;
+    drag.placeholder = document.createElement("div");
+    drag.placeholder.className = "theme-choice-placeholder";
+    drag.placeholder.style.height = `${drag.bounds.height}px`;
+    drag.card.replaceWith(drag.placeholder);
+    drag.card.classList.add("is-dragging");
+    drag.grid.classList.add("is-reordering");
+    Object.assign(drag.card.style, {
+      position: "fixed",
+      left: "0",
+      top: "0",
+      transform: `translate3d(${drag.bounds.left - originX}px, ${drag.bounds.top - originY}px, 0)`,
+      width: `${drag.bounds.width}px`,
+      height: `${drag.bounds.height}px`,
+      margin: "0",
+      zIndex: "1000",
+      pointerEvents: "none"
+    });
+    drag.dialog.append(drag.card);
+  }
+
+  drag.card.style.transform = `translate3d(${event.clientX - drag.offsetX - originX}px, ${event.clientY - drag.offsetY - originY}px, 0)`;
+  repositionWallpaperPlaceholder(drag, event);
+});
+
+window.addEventListener("pointerup", (event) => {
+  const drag = draggedTheme;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  draggedTheme = null;
+  drag.card.classList.remove("is-dragging");
+  drag.grid.classList.remove("is-reordering");
+  if (!drag.moved) return;
+
+  const previousOrder = [...themeOrderFor(drag.group)];
+  drag.placeholder.replaceWith(drag.card);
+  drag.card.style.cssText = "";
+  const nextOrder = [...drag.grid.querySelectorAll("[data-theme-card]")].map((card) => card.dataset.themeCard);
+  if (drag.group === "user") themeUserOrder = nextOrder;
+  else themeSystemOrder = nextOrder;
+  window.setTimeout(() => { suppressThemeClick = false; }, 250);
+  syncThemeGridRows();
+  saveThemeOrder();
+  if (!themeOrderFor(drag.group).length) {
+    if (drag.group === "user") themeUserOrder = previousOrder;
+    else themeSystemOrder = previousOrder;
+    applyThemeOrder();
+  }
+});
+
+window.addEventListener("pointercancel", (event) => {
+  const drag = draggedTheme;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  draggedTheme = null;
+  drag.grid.classList.remove("is-reordering");
+  suppressThemeClick = false;
+  if (!drag.moved) return;
+  drag.placeholder.replaceWith(drag.card);
+  drag.card.classList.remove("is-dragging");
+  drag.card.style.cssText = "";
+  applyThemeOrder();
+});
+
+
+/* ---------- Your themes: cards, import and delete ---------- */
+
+const userThemeGrid = document.querySelector("#user-theme-grid");
+const userThemeEmpty = document.querySelector("#user-theme-empty");
+const themeImportFile = document.querySelector("#theme-import-file");
+const themeExportExample = document.querySelector("#theme-export-example");
+const PENCIL_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg>';
+const RESET_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg>';
+const TRASH_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/></svg>';
+
+function userThemeActionButton(key, id, label, svg) {
+  const button = document.createElement("button");
+  button.className = "theme-choice-action";
+  button.type = "button";
+  button.dataset[key] = id;
+  button.title = label;
+  button.setAttribute("aria-label", label);
+  button.innerHTML = svg;
+  return button;
+}
+
+function createUserThemeCard(theme) {
+  const card = document.createElement("div");
+  card.className = "theme-choice";
+  card.dataset.themeCard = theme.id;
+
+  const select = document.createElement("button");
+  select.className = "theme-choice-select";
+  select.type = "button";
+  select.setAttribute("role", "radio");
+  select.setAttribute("aria-checked", "false");
+  select.dataset.themeChoice = theme.id;
+
+  const preview = document.createElement("span");
+  preview.className = "theme-preview";
+  preview.dataset.themePreview = theme.id;
+  preview.setAttribute("aria-hidden", "true");
+
+  const nameRow = document.createElement("span");
+  nameRow.className = "theme-choice-name";
+  const nameText = document.createElement("span");
+  nameText.textContent = theme.name;
+  const check = document.createElement("span");
+  check.className = "theme-choice-check";
+  check.setAttribute("aria-hidden", "true");
+  check.textContent = "\u2713";
+  nameRow.append(nameText, check);
+
+  const desc = document.createElement("span");
+  desc.className = "theme-choice-desc";
+  const shape = theme.style === "glass" ? "Frosted" : "Solid";
+  desc.textContent = `${shape} surfaces · corners ${theme.radius}px · accent ${theme.accent.toUpperCase()}`;
+
+  select.append(preview, nameRow, desc);
+
+  const actions = document.createElement("div");
+  actions.className = "theme-choice-actions";
+  actions.append(
+    userThemeActionButton("themeEdit", theme.id, `Customize ${theme.name} theme`, PENCIL_SVG),
+    userThemeActionButton("themeReset", theme.id, `Reset ${theme.name} theme`, RESET_SVG),
+    userThemeActionButton("themeDelete", theme.id, `Delete ${theme.name} theme`, TRASH_SVG)
+  );
+
+  card.append(select, actions);
+  return card;
+}
+
+function renderUserThemes() {
+  if (!userThemeGrid) return;
+  userThemeGrid.replaceChildren(...userThemes.map(createUserThemeCard));
+  if (userThemeEmpty) userThemeEmpty.hidden = userThemes.length > 0;
+  ensureThemeReorderHandles();
+  applyThemeOrder();
+  syncThemePreviews();
+  syncThemeChoices();
+  syncThemeGridRows();
+}
+
+/* Both theme lists show two rows and scroll for the rest, the way the
+   wallpaper grid does. The row height comes from a real card, so the cut
+   lands on a row boundary at any zoom or text size. */
+function syncThemeGridRows() {
+  const grids = document.querySelectorAll("[data-theme-grid-scroll]");
+  for (const grid of grids) {
+    const card = grid.querySelector("[data-theme-card]");
+    if (!card) {
+      grid.style.removeProperty("--theme-rows-height");
+      continue;
+    }
+    const cardHeight = Math.round(card.getBoundingClientRect().height);
+    if (!cardHeight) continue;
+    const rowGap = parseFloat(getComputedStyle(grid).rowGap) || 12;
+    grid.style.setProperty("--theme-rows-height", `${Math.round(cardHeight * 2 + rowGap)}px`);
+  }
+}
+
+window.addEventListener("resize", syncThemeGridRows);
+
+/* The lists snap to whole rows, and a snap container swallows the wheel once
+   it hits its end instead of chaining, so scrolling past the last system theme
+   went nowhere. Hand the leftover delta to the settings panel instead, so the
+   gesture carries on into "Your themes" the way it does under the wallpaper
+   grid. */
+function themeGridWheel(event) {
+  if (event.ctrlKey || !event.deltaY) return;
+  const grid = event.currentTarget;
+  const atEnd = event.deltaY > 0
+    ? grid.scrollTop >= grid.scrollHeight - grid.clientHeight - 1
+    : grid.scrollTop <= 1;
+  if (!atEnd) return;
+  const panel = grid.closest(".settings-content") || document.querySelector(".settings-content");
+  if (!panel) return;
+  const step = event.deltaMode === 1
+    ? event.deltaY * 16
+    : event.deltaMode === 2
+      ? event.deltaY * panel.clientHeight
+      : event.deltaY;
+  event.preventDefault();
+  panel.scrollTop += step;
+}
+
+for (const scrollGrid of document.querySelectorAll("[data-theme-grid-scroll]")) {
+  scrollGrid.addEventListener("wheel", themeGridWheel, { passive: false });
+}
+
+function deleteUserTheme(id) {
+  const index = userThemes.findIndex((theme) => theme.id === id);
+  if (index < 0) return;
+  const [removed] = userThemes.splice(index, 1);
+  delete themePresets[id];
+  if (themeOverrides[id]) {
+    delete themeOverrides[id];
+    saveThemeOverrides();
+  }
+  saveUserThemes();
+  themeUserOrder = themeUserOrder.filter((value) => value !== id);
+  saveThemeOrder();
+  syncUserThemeStyles();
+  if (themeId === id) setTheme("default");
+  renderUserThemes();
+  showToast(`${removed.name} theme deleted`);
+}
+
+function addUserTheme(raw) {
+  const theme = normalizeUserTheme(raw);
+  if (!theme) return null;
+  if (userThemes.some((existing) => existing.id === theme.id)) {
+    theme.id = `user-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+  }
+  userThemes.push(theme);
+  registerUserTheme(theme);
+  return theme;
+}
+
+function importUserThemes(text) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch (error) {
+    showToast("That file isn't valid JSON");
+    return;
+  }
+  const entries = Array.isArray(parsed) ? parsed : [parsed];
+  if (userThemes.length >= userThemeLimit) {
+    showToast(`Only ${userThemeLimit} of your themes fit — delete one first`);
+    return;
+  }
+  const imported = [];
+  for (const entry of entries.slice(0, userThemeLimit - userThemes.length)) {
+    const theme = addUserTheme(entry);
+    if (theme) imported.push(theme);
+  }
+  if (!imported.length) {
+    showToast("That theme is missing its name, colours or accent");
+    return;
+  }
+  saveUserThemes();
+  syncUserThemeStyles();
+  renderUserThemes();
+  showToast(imported.length === 1 ? `${imported[0].name} theme imported` : `${imported.length} themes imported`);
+}
+
+if (themeImportFile) {
+  themeImportFile.addEventListener("change", () => {
+    const file = themeImportFile.files && themeImportFile.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => importUserThemes(String(reader.result || ""));
+      reader.onerror = () => showToast("Couldn't read that file");
+      reader.readAsText(file);
+    }
+    themeImportFile.value = "";
+  });
+}
+
+if (themeExportExample) {
+  themeExportExample.addEventListener("click", () => {
+    const example = {
+      name: "My theme",
+      background: "#0b1016",
+      surface: "#141c26",
+      text: "#eaf2fb",
+      accent: "#4cc2ff",
+      border: "#243244",
+      radius: 14,
+      blur: 10,
+      style: "glass",
+      font: "system"
+    };
+    const blob = new Blob([JSON.stringify(example, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "crystal-wall-theme.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  });
+}
+
+
+
+// Leaving the section closes the window without touching which library shows:
+// the section's own handler decides that.
+document.querySelectorAll(".settings-nav-item").forEach((tab) => {
+  tab.addEventListener("click", () => {
+    if (!themeEditor.hidden) hideThemeEditor();
+  });
+});
+
+wallpaperDialog.addEventListener("cancel", (event) => {
+  if (themeEditor.hidden) return;
+  event.preventDefault();
+  closeThemeEditor();
+});
+
+// Closing Settings also closes the theme window, so opening Settings again
+// never lands the user back inside a customization window. Settings is closed
+// in several ways (its ×, the backdrop, applying a wallpaper), so watch the
+// dialog's state rather than one button.
+function watchSettingsClosed() {
+  if (wallpaperDialog.hasAttribute("open") || themeEditor.hidden) return;
+  hideThemeEditor();
+  themesLibrary.hidden = false;
+}
+new MutationObserver(watchSettingsClosed).observe(wallpaperDialog, { attributes: true, attributeFilter: ["open"] });
+
+/* ---------- glass themes: tint colour + blur depth, kept per theme ---------- */
+
+const glassPanel = document.querySelector("#glass-panel");
+const glassTintInput = document.querySelector("#glass-tint");
+const glassTintValue = document.querySelector("#glass-tint-value");
+const glassBlurInput = document.querySelector("#glass-blur");
+const glassBlurValue = document.querySelector("#glass-blur-value");
+const glassThemeDefaults = {
+  "ios-glass": { tint: "#ffffff", blur: 26 },
+  glassmorphism: { tint: "#ffffff", blur: 30 }
+};
+
+function glassDefaultsFor(theme) {
+  return Object.prototype.hasOwnProperty.call(glassThemeDefaults, theme) ? glassThemeDefaults[theme] : null;
+}
+
+function syncGlassPanel() {
+  if (!glassPanel) return;
+  const defaults = glassDefaultsFor(themeId);
+  glassPanel.hidden = !defaults;
+  if (!defaults) return;
+  const override = themeOverride(themeId);
+  const blur = Number.isFinite(override.glassBlur) ? override.glassBlur : defaults.blur;
+  glassTintInput.value = override.glassTint || defaults.tint;
+  glassBlurInput.value = String(blur);
+  const light = glassLightModes[override.glassLight] ? override.glassLight : "normal";
+  glassPanel.querySelectorAll("[data-glass-light]").forEach((button) => {
+    const active = button.dataset.glassLight === light;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-checked", active ? "true" : "false");
+  });
+  glassTintValue.textContent = override.glassTint ? override.glassTint.toUpperCase() : "Theme default";
+  glassBlurValue.textContent = Number.isFinite(override.glassBlur) ? `${blur}px` : "Theme default";
+  glassPanel.querySelectorAll("[data-glass-clear]").forEach((button) => {
+    button.disabled = override[button.dataset.glassClear] === undefined;
+  });
+}
+
+if (glassTintInput) {
+  glassTintInput.addEventListener("input", () => setThemeOverride(themeId, "glassTint", glassTintInput.value));
+}
+if (glassPanel) {
+  glassPanel.querySelectorAll("[data-glass-light]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!glassDefaultsFor(themeId)) return;
+      // "Normal" is the default, so choosing it stores nothing at all.
+      const mode = button.dataset.glassLight;
+      setThemeOverride(themeId, "glassLight", mode === "normal" ? undefined : mode);
+    });
+  });
+}
+if (glassBlurInput) {
+  glassBlurInput.addEventListener("input", () => {
+    if (!glassDefaultsFor(themeId)) return;
+    setThemeOverride(themeId, "glassBlur", Number(glassBlurInput.value));
+  });
+}
+if (glassPanel) {
+  glassPanel.querySelectorAll("[data-glass-clear]").forEach((button) => {
+    button.addEventListener("click", () => setThemeOverride(themeId, button.dataset.glassClear, undefined));
+  });
+  document.querySelector("#glass-panel-reset").addEventListener("click", () => {
+    if (!glassDefaultsFor(themeId)) return;
+    const entry = { ...themeOverride(themeId) };
+    delete entry.glassTint;
+    delete entry.glassBlur;
+    delete entry.glassLight;
+    if (Object.keys(entry).length) themeOverrides[themeId] = entry;
+    else delete themeOverrides[themeId];
+    refreshThemeCustomization(themeId);
+    showToast(`${themePresets[themeId].label} glass reset`);
+  });
+  syncGlassPanel();
+}
+
+document.querySelector("#themes-reset-settings").addEventListener("click", () => {
+  requestSettingsReset("Themes", () => {
+    themeOverrides = {};
+    saveThemeOverrides();
+    closeThemeEditor();
+    setTheme("default");
+    showToast("All theme customizations cleared");
+  });
 });
 
 // ---- New tab wallpaper rotation controls ----
@@ -3212,11 +5623,10 @@ document.querySelector("#time-weather-reset-settings").addEventListener("click",
     manualLocationInput.value = "";
     setManualLocationStatus("");
     hideLocationDisplay();
-    // Reset the options this section owns: weather card off, °C, 24h, dark theme.
+    // Reset the options this section owns: weather card off, °C, 24h.
     setWeatherBarVisible(false);
     setTemperatureUnit("c");
     setTimeFormatValue("24h");
-    setThemeMode("dark");
     setForecastDays(true, true);
     showToast("Time & weather settings reset");
   });
@@ -3268,6 +5678,74 @@ function rotateWallpaper(degrees) {
 
 document.querySelector("#rotate-left").addEventListener("click", () => rotateWallpaper(-90));
 document.querySelector("#rotate-right").addEventListener("click", () => rotateWallpaper(90));
+
+function updateWallpaperPositionReadout() {
+  const output = document.querySelector("#wallpaper-position-value");
+  if (!output || !editingWallpaper) return;
+  const panX = Math.round(Number(editingWallpaper.panX) || 50);
+  const panY = Math.round(Number(editingWallpaper.panY) || 50);
+  output.value = panX === 50 && panY === 50 ? "Centered" : `${panX}% · ${panY}%`;
+}
+
+document.querySelector("#wallpaper-pan-reset").addEventListener("click", () => {
+  if (!editingWallpaper) return;
+  editingWallpaper.panX = 50;
+  editingWallpaper.panY = 50;
+  updateWallpaperPreview();
+});
+
+/* Click and hold to choose which part of a cropped image stays in frame.
+   The surface is rotated and zoomed with the wallpaper, so undo both on the
+   pointer delta and slide in the image's own space; the background-position
+   percentage keeps the cover intact — the image can't be dragged out. */
+const wallpaperPreviewBox = document.querySelector("#wallpaper-preview");
+let wallpaperPanDrag = null;
+
+wallpaperPreviewBox.addEventListener("pointerdown", (event) => {
+  if (!editingWallpaper || editingWallpaper.type === "video") return;
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  event.preventDefault();
+  wallpaperPanDrag = {
+    startX: event.clientX,
+    startY: event.clientY,
+    panX: panValue(editingWallpaper, "panX"),
+    panY: panValue(editingWallpaper, "panY")
+  };
+  wallpaperPreviewBox.classList.add("is-panning");
+  try { wallpaperPreviewBox.setPointerCapture(event.pointerId); } catch { /* optional */ }
+});
+
+wallpaperPreviewBox.addEventListener("pointermove", (event) => {
+  const drag = wallpaperPanDrag;
+  if (!drag || !editingWallpaper) return;
+  const radians = normalizeRotation(editingWallpaper.rotation) * Math.PI / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
+  const zoom = Number(editingWallpaper.zoom) || 1;
+  const screenX = event.clientX - drag.startX;
+  const screenY = event.clientY - drag.startY;
+  // screen delta -> surface space (undo the rotation and zoom)
+  const dx = (screenX * cos + screenY * sin) / zoom;
+  const dy = (-screenX * sin + screenY * cos) / zoom;
+  const previewSurface = document.querySelector("#wallpaper-preview-inner");
+  const ranges = wallpaperPanRanges(editingWallpaper, previewSurface
+    ? { width: previewSurface.offsetWidth, height: previewSurface.offsetHeight }
+    : null);
+  // The image follows the pointer on both axes; each axis is clamped to the
+  // slide that keeps the frame covered.
+  if (ranges.x > 0.5) editingWallpaper.panX = clampVal(drag.panX + dx / ranges.x * 50, 0, 100);
+  if (ranges.y > 0.5) editingWallpaper.panY = clampVal(drag.panY + dy / ranges.y * 50, 0, 100);
+  fitWallpaperSurface(previewSurface, wallpaperPreviewBox, editingWallpaper);
+  updateWallpaperPositionReadout();
+});
+
+function endWallpaperPan() {
+  if (!wallpaperPanDrag) return;
+  wallpaperPanDrag = null;
+  wallpaperPreviewBox.classList.remove("is-panning");
+}
+wallpaperPreviewBox.addEventListener("pointerup", endWallpaperPan);
+wallpaperPreviewBox.addEventListener("pointercancel", endWallpaperPan);
 
 async function persistWallpaperSelection(makeDefault) {
   if (!editingWallpaper) {
@@ -3374,6 +5852,8 @@ document.querySelector("#wallpaper-reset").addEventListener("click", () => {
   editingWallpaper.zoom = editingWallpaper.isBuiltin ? builtinWallpaper.zoom : 1.015;
   editingWallpaper.rotation = 0;
   editingWallpaper.brightness = 100;
+  editingWallpaper.panX = 50;
+  editingWallpaper.panY = 50;
   updateWallpaperPreview();
 });
 
@@ -4039,7 +6519,13 @@ function widgetDefaults() {
       w: natural && natural.w ? natural.w : def.min.w,
       h: natural && natural.h ? natural.h : def.min.h,
       transparency: 0,
-      blur: 50
+      blur: 50,
+      // Text and time widgets have no glass; their own fade starts at 0.
+      textTransparency: 0,
+      textBlur: 0,
+      textColor: "",
+      textOutline: null,
+      textHalo: null
     };
 
     /* A default that sits below its floor is grown before first paint.
@@ -4059,8 +6545,10 @@ function widgetDefaults() {
   return defaults;
 }
 
+const widgetRefStorageKey = "stillroom-widget-ref";
 let widgetState = null;
 let storedWidgetSnapshot = null; // raw stored state, read before the state loads
+let layoutRef = null; // viewport {w, h} the stored rects were authored in
 let widgetEdit = null; // { snapshot, ids }
 let contextWidgetId = null;
 let activeWidgetDrag = null;
@@ -4078,6 +6566,14 @@ function loadWidgetState() {
     console.error("Couldn't read widget settings:", error);
   }
   storedWidgetSnapshot = stored;
+  /* The rects are stored in the pixels of the window they were last edited
+     in. Remember that viewport so a later resize can map positions onto the
+     live window instead of clamping them away. A setup saved before this key
+     existed (or with nothing saved at all) treats the current window as the
+     reference — exactly the layout it shows today. */
+  const view = widgetBounds();
+  const hasStored = Boolean(stored) && typeof stored === "object";
+  layoutRef = (hasStored && readLayoutRef()) || { w: view.width, h: view.height };
   const defaults = widgetDefaults();
   const merged = {};
   for (const def of WIDGET_DEFS) {
@@ -4091,7 +6587,12 @@ function loadWidgetState() {
       w: saved && Number.isFinite(saved.w) ? saved.w : base.w,
       h: saved && Number.isFinite(saved.h) ? saved.h : base.h,
       transparency: saved && Number.isFinite(saved.transparency) ? saved.transparency : base.transparency,
-      blur: saved && Number.isFinite(saved.blur) ? saved.blur : base.blur
+      blur: saved && Number.isFinite(saved.blur) ? saved.blur : base.blur,
+      textTransparency: saved && Number.isFinite(saved.textTransparency) ? saved.textTransparency : (base.textTransparency || 0),
+      textBlur: saved && Number.isFinite(saved.textBlur) ? saved.textBlur : (base.textBlur || 0),
+      textColor: saved && typeof saved.textColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.textColor) ? saved.textColor.toLowerCase() : "",
+      textOutline: saved && Number.isFinite(saved.textOutline) ? saved.textOutline : null,
+      textHalo: saved && Number.isFinite(saved.textHalo) ? saved.textHalo : null
     };
     if (def.photo || def.video) {
       if (def.photo) entry.hasPhoto = saved && typeof saved.hasPhoto === "boolean" ? saved.hasPhoto : Boolean(base.hasPhoto);
@@ -4106,12 +6607,60 @@ function loadWidgetState() {
   return merged;
 }
 
+function readLayoutRef() {
+  try {
+    const ref = JSON.parse(localStorage.getItem(widgetRefStorageKey) || "null");
+    if (ref && Number.isFinite(ref.w) && Number.isFinite(ref.h) && ref.w > 0 && ref.h > 0) {
+      return { w: ref.w, h: ref.h };
+    }
+  } catch (error) {
+    console.error("Couldn't read the widget layout reference:", error);
+  }
+  return null;
+}
+
+/* Version 2 of the default layout made the clock (time + AM/PM) 24% larger.
+   A widget's saved rect drives its rendered size, so existing setups get a
+   one-time scale-up; widgets the user never saved fall through to the new
+   bigger defaults on their own. */
+const widgetLayoutVersionKey = "stillroom-widget-layout-version";
+const WIDGET_LAYOUT_VERSION = 2;
+
+function migrateWidgetLayout() {
+  let version = 0;
+  try {
+    version = Number.parseInt(localStorage.getItem(widgetLayoutVersionKey) || "0", 10) || 0;
+  } catch (error) {
+    return;
+  }
+  if (version >= WIDGET_LAYOUT_VERSION) return;
+  try {
+    const stored = JSON.parse(localStorage.getItem(widgetStorageKey) || "null");
+    if (stored && stored.clock && Number.isFinite(stored.clock.w) && Number.isFinite(stored.clock.h)) {
+      const oldW = stored.clock.w;
+      stored.clock.w = Math.round(oldW * 1.24);
+      stored.clock.h = Math.round(stored.clock.h * 1.24);
+      // Keep the clock's centre where the user left it as the box widens.
+      if (Number.isFinite(stored.clock.x)) stored.clock.x = Math.round(stored.clock.x - (stored.clock.w - oldW) / 2);
+      localStorage.setItem(widgetStorageKey, JSON.stringify(stored));
+    }
+    localStorage.setItem(widgetLayoutVersionKey, String(WIDGET_LAYOUT_VERSION));
+  } catch (error) {
+    console.error("Couldn't migrate the widget layout:", error);
+  }
+}
+
 function saveWidgetState() {
-  // Persist only in-bounds rects: clamp runs on render, but save happens
-  // before render in several flows.
-  if (widgetState) for (const id of WIDGET_IDS) clampWidgetRect(id);
+  /* Persist only in-bounds rects — clamped in the frame they are stored in
+     (the reference viewport), which may differ from the live window. The
+     reference travels with them so a resize can map, not destroy, them. */
+  const view = widgetBounds();
+  const ref = layoutRef && layoutRef.w > 0 && layoutRef.h > 0 ? layoutRef : { w: view.width, h: view.height };
+  const frame = { width: ref.w, height: ref.h };
+  if (widgetState) for (const id of WIDGET_IDS) clampWidgetRect(id, frame);
   try {
     localStorage.setItem(widgetStorageKey, JSON.stringify(widgetState));
+    localStorage.setItem(widgetRefStorageKey, JSON.stringify({ w: ref.w, h: ref.h }));
     return true;
   } catch (error) {
     console.error("Couldn't save widget settings:", error);
@@ -4129,17 +6678,40 @@ function widgetBounds() {
   };
 }
 
-function clampWidgetRect(id) {
+function clampWidgetRect(id, bounds) {
   const state = widgetState[id];
   if (!state) return;
   const min = widgetMin(id);
-  const bounds = widgetBounds();
-  const maxW = Math.max(min.w, bounds.width - WIDGET_MARGIN * 2);
-  const maxH = Math.max(min.h, bounds.height - WIDGET_MARGIN * 2);
+  const frame = bounds || widgetBounds();
+  const maxW = Math.max(min.w, frame.width - WIDGET_MARGIN * 2);
+  const maxH = Math.max(min.h, frame.height - WIDGET_MARGIN * 2);
   state.w = clampVal(state.w, min.w, maxW);
   state.h = clampVal(state.h, min.h, maxH);
-  state.x = clampVal(state.x, WIDGET_MARGIN, Math.max(WIDGET_MARGIN, bounds.width - state.w - WIDGET_MARGIN));
-  state.y = clampVal(state.y, WIDGET_MARGIN, Math.max(WIDGET_MARGIN, bounds.height - state.h - WIDGET_MARGIN));
+  state.x = clampVal(state.x, WIDGET_MARGIN, Math.max(WIDGET_MARGIN, frame.width - state.w - WIDGET_MARGIN));
+  state.y = clampVal(state.y, WIDGET_MARGIN, Math.max(WIDGET_MARGIN, frame.height - state.h - WIDGET_MARGIN));
+}
+
+/* The stored rects live in the reference viewport's pixels. When the window
+   no longer matches it, fold the difference into the state once — so the
+   pointer math below, which works in live pixels, stays exact — and let the
+   live window become the new reference. Only positions fold: a widget's size
+   is the user's choice and never depends on the window. */
+function rebaseLayoutRefToViewport() {
+  if (!widgetState) return;
+  const view = widgetBounds();
+  const refW = layoutRef && layoutRef.w > 0 ? layoutRef.w : view.width;
+  const refH = layoutRef && layoutRef.h > 0 ? layoutRef.h : view.height;
+  const sx = refW > 0 ? view.width / refW : 1;
+  const sy = refH > 0 ? view.height / refH : 1;
+  if (sx !== 1 || sy !== 1) {
+    for (const id of WIDGET_IDS) {
+      const state = widgetState[id];
+      if (!state) continue;
+      state.x = Math.round(state.x * sx);
+      state.y = Math.round(state.y * sy);
+    }
+  }
+  layoutRef = { w: view.width, h: view.height };
 }
 
 function widgetRgba(rgb, alpha) {
@@ -4151,49 +6723,398 @@ function widgetRgba(rgb, alpha) {
    opaque so the widget remains readable over a busy wallpaper; at 100% the
    background is completely invisible. Blur drives a backdrop-filter scale
    (0–100% → 0–32px, so the default 50% matches the design's 16px). */
+/* The widgets that are text rather than glass: fading or blurring them is a
+   separate control from the glass widgets' transparency and blur. */
+const TEXT_WIDGET_IDS = ["clock", "date", "weather-note", "focus-timer", "greeting"];
+
+/* Glass widgets and text/time widgets share these two curves, so the same
+   slider value means the same amount of fade and blur on either kind. */
+function widgetAlphaFactor(transparency) {
+  return 1 - clampVal(Number(transparency) || 0, 0, 100) / 100;
+}
+
+function widgetBlurPx(blur) {
+  return clampVal(Number(blur) || 0, 0, 100) * 0.32;
+}
+
+/* A text widget's fill and its outline are painted separately: the fill is a
+   blurred text-shadow, so it can fade and soften on its own, while a crisp
+   -webkit-text-stroke keeps the lettering visible at full transparency. */
+function textColorWithAlpha(color, alpha) {
+  const match = /rgba?\(([^)]+)\)/.exec(color || "");
+  if (!match) return `rgba(255, 255, 255, ${alpha})`;
+  const parts = match[1].split(/[,\s/]+/).filter(Boolean);
+  const base = parts.length > 3 ? parseFloat(parts[3]) : 1;
+  return `rgba(${parseFloat(parts[0])}, ${parseFloat(parts[1])}, ${parseFloat(parts[2])}, ${Number((alpha * base).toFixed(3))})`;
+}
+
+function cssColorToRgb(color) {
+  const match = /rgba?\(([^)]+)\)/.exec(color || "");
+  if (!match) return null;
+  const parts = match[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+  return parts.length >= 3 ? [parts[0], parts[1], parts[2]] : null;
+}
+
+function relativeLuminance(rgb) {
+  const channel = (value) => {
+    const v = clampVal(value, 0, 255) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+}
+
+/* WCAG contrast between the text and the wallpaper behind it. */
+function contrastRatio(a, b) {
+  const la = relativeLuminance(a);
+  const lb = relativeLuminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/* The closer the text sits to the wallpaper, the more the halo has to do.
+   Comfortable contrast needs none at all; an unreadable pairing gets the
+   strongest edge. */
+function haloAlphaFor(contrast) {
+  if (!Number.isFinite(contrast)) return 0.2; // wallpaper unknown: a light glow only
+  const weak = 1.8;
+  const strong = 4;
+  if (contrast >= strong) return 0;
+  if (contrast <= weak) return 0.2;
+  return Number((0.2 * ((strong - contrast) / (strong - weak))).toFixed(3));
+}
+
+/* How much the outline should grow: 0 when the text already stands out,
+   rising towards 1 as the font colour sinks into the wallpaper. */
+function outlineBoostFor(contrast) {
+  if (!Number.isFinite(contrast)) return 0;
+  const heavy = 1.8;
+  const comfortable = 4;
+  if (contrast >= comfortable) return 0;
+  if (contrast <= heavy) return 1;
+  return Number(((comfortable - contrast) / (comfortable - heavy)).toFixed(3));
+}
+
+/* A tiny cover-fitted copy of the wallpaper, so a widget can be measured
+   against the colour actually sitting behind it. */
+const wallpaperSampleSize = 32;
+const wallpaperSampleCache = { key: "", image: null, canvas: null };
+
+function wallpaperSampleSource() {
+  const video = document.querySelector("#wallpaper-video");
+  if (video && !video.hidden && video.readyState >= 2 && video.videoWidth) return { video };
+  const wallpaper = appliedWallpaper || getWallpaperById(activeWallpaperId);
+  const url = wallpaperImageRawUrl(wallpaper) || (builtinWallpaper && builtinWallpaper.imageUrl);
+  return url ? { url } : null;
+}
+
+function wallpaperSampleCanvas() {
+  const source = wallpaperSampleSource();
+  if (!source) return null;
+  let canvas = wallpaperSampleCache.canvas;
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.width = wallpaperSampleSize;
+    canvas.height = wallpaperSampleSize;
+    wallpaperSampleCache.canvas = canvas;
+  }
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (source.video) {
+    try {
+      context.drawImage(source.video, 0, 0, canvas.width, canvas.height);
+      return canvas;
+    } catch (error) {
+      return null;
+    }
+  }
+  if (wallpaperSampleCache.key !== source.url) {
+    wallpaperSampleCache.key = source.url;
+    wallpaperSampleCache.image = null;
+    const image = new Image();
+    image.onload = () => {
+      wallpaperSampleCache.image = image;
+      // Repaint now that the real contrast can be measured.
+      applyWidgetBackgrounds();
+    };
+    image.src = source.url;
+  }
+  const image = wallpaperSampleCache.image;
+  if (!image || !image.naturalWidth || !image.naturalHeight) return null;
+  const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+  const width = image.naturalWidth * scale;
+  const height = image.naturalHeight * scale;
+  context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+  return canvas;
+}
+
+function sampleWallpaperColor(fx, fy) {
+  const canvas = wallpaperSampleCanvas();
+  if (!canvas) return null;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  const x = clampVal(Math.round(clampVal(fx, 0, 1) * canvas.width), 0, canvas.width - 1);
+  const y = clampVal(Math.round(clampVal(fy, 0, 1) * canvas.height), 0, canvas.height - 1);
+  try {
+    const data = context.getImageData(
+      clampVal(x - 1, 0, canvas.width - 3),
+      clampVal(y - 1, 0, canvas.height - 3),
+      3,
+      3
+    ).data;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      r += data[i];
+      g += data[i + 1];
+      b += data[i + 2];
+      count += 1;
+    }
+    return count ? [r / count, g / count, b / count] : null;
+  } catch (error) {
+    return null; // tainted canvas: fall back to the fixed halo
+  }
+}
+
+function applyTextWidgetEffect(element, fade, softening, outlineStrength, textColor, haloStrength) {
+  const targets = [element, ...element.querySelectorAll("*")];
+  const active = fade > 0 || softening > 0;
+  const fillAlpha = widgetAlphaFactor(fade);
+  const blurPx = Number(widgetBlurPx(softening).toFixed(1));
+  // A slim, light hairline that only appears as the fill starts to go; its
+  // strength is the widget's own outline, falling back to the theme's.
+  const outline = clampVal(Number.isFinite(outlineStrength) ? outlineStrength : 40, 0, 100);
+  // Base outline weight from the fade and the widget/theme outline setting;
+  // the contrast measured against the wallpaper scales it below.
+  const baseStroke = (Math.min(100, fade) / 100) * (outline / 100);
+  const chosenColor = typeof textColor === "string" && /^#[0-9a-f]{6}$/i.test(textColor) ? textColor : "";
+  // Measure the wallpaper under the widget once, then let each piece of text
+  // decide for itself how much halo its contrast with that colour needs.
+  const rect = element.getBoundingClientRect();
+  const background = sampleWallpaperColor(
+    (rect.left + rect.width / 2) / Math.max(1, window.innerWidth),
+    (rect.top + rect.height / 2) / Math.max(1, window.innerHeight)
+  );
+  for (const target of targets) {
+    // A widget font colour paints every piece of its text, muted lines too.
+    if (chosenColor) target.style.color = chosenColor;
+    else target.style.removeProperty("color");
+    if (!active) {
+      target.style.removeProperty("-webkit-text-fill-color");
+      target.style.removeProperty("text-shadow");
+      target.style.removeProperty("-webkit-text-stroke");
+      continue;
+    }
+    const color = getComputedStyle(target).color;
+    const rgb = cssColorToRgb(color);
+    const contrast = background && rgb ? contrastRatio(rgb, background) : NaN;
+    // A widget's halo slider scales the automatic glow; 0 turns it off.
+    const haloScale = clampVal(Number.isFinite(haloStrength) ? haloStrength : 100, 0, 100) / 100;
+    const haloAlpha = Number((haloAlphaFor(contrast) * haloScale).toFixed(3));
+    // Close-to-wallpaper text grows a heavier outline automatically; text that
+    // already stands out keeps the plain 1px hairline.
+    const boost = Number.isFinite(contrast) ? outlineBoostFor(contrast) : 0;
+    const strokeAlpha = Number(Math.min(0.95, baseStroke * (1.8 + boost * 0.5)).toFixed(3));
+    const strokeWidth = Number((1 + boost * 0.85).toFixed(2));
+    // A glow in the tone opposite the wallpaper, kept faint: anything heavier
+    // would show through the hollow letters and hide the text's own colour.
+    const halo = background && relativeLuminance(background) > 0.55
+      ? `rgba(0, 0, 0, ${haloAlpha})`
+      : `rgba(255, 255, 255, ${haloAlpha})`;
+    target.style.setProperty("-webkit-text-fill-color", "transparent");
+    const shadows = [`0 0 ${blurPx}px ${textColorWithAlpha(color, fillAlpha)}`];
+    if (haloAlpha > 0.02) shadows.push(`0 0 2px ${halo}`);
+    target.style.setProperty("text-shadow", shadows.join(", "));
+    target.style.setProperty("-webkit-text-stroke", strokeAlpha > 0 ? `${strokeWidth}px ${textColorWithAlpha(color, strokeAlpha)}` : "0");
+  }
+}
+
 function applyWidgetBackgrounds() {
   if (!widgetState) return;
-  const light = themeMode === "light";
+  const theme = themePreset();
+  const override = themeOverride(themeId);
+  const overrideRgb = hexToRgb(override.widgetColor);
+  const tintRgb = hexToRgb(override.glassTint);
+  const shadow = themeShadowCss(override.shadow);
+  /* A theme can fade, blur and outline every widget at once; when it does,
+     that value wins over each widget's own slider. */
+  const globalTransparency = Number.isFinite(override.widgetTransparency) ? override.widgetTransparency : null;
+  const globalBlur = Number.isFinite(override.widgetBlur) ? override.widgetBlur : null;
+  const outlineStrength = Number.isFinite(override.outlineStrength) ? override.outlineStrength : 40;
+  const haloStrength = Number.isFinite(override.haloStrength) ? override.haloStrength : 100;
 
   for (const id of WIDGET_IDS) {
     const state = widgetState[id];
     const element = widgetElements[id];
     if (!state || !element) continue;
-    const factor = 1 - clampVal(state.transparency || 0, 0, 100) / 100;
-    const blur = clampVal(Number.isFinite(state.blur) ? state.blur : 50, 0, 100);
-    element.style.setProperty("--widget-blur", `${Number((blur * 0.32).toFixed(1))}px`);
+    const transparency = globalTransparency !== null ? globalTransparency : state.transparency;
+    const factor = widgetAlphaFactor(transparency);
+    const blur = clampVal(globalBlur !== null ? globalBlur : (Number.isFinite(state.blur) ? state.blur : 50), 0, 100);
+    element.style.setProperty("--widget-blur", `${Number(widgetBlurPx(blur).toFixed(1))}px`);
 
     if (id === "weather-bar") {
-      const rgb = light ? [255, 255, 255] : [15, 27, 32];
-      element.style.setProperty("--widget-bg", widgetRgba(rgb, (light ? 0.72 : 0.42) * factor));
+      element.style.setProperty("--widget-bg", widgetRgba(overrideRgb || tintRgb || theme.widget, theme.widgetAlpha * factor));
     } else if (id === "search") {
-      element.style.setProperty("--search-bg", widgetRgba([219, 237, 238], 0.2 * factor));
-      element.style.setProperty("--search-bg-focus", widgetRgba([219, 237, 238], 0.27 * factor));
+      const searchRgb = overrideRgb || tintRgb || theme.search;
+      element.style.setProperty("--search-bg", widgetRgba(searchRgb, theme.searchAlpha * factor));
+      element.style.setProperty("--search-bg-focus", widgetRgba(searchRgb, Math.min(1, theme.searchAlpha * 1.35) * factor));
     } else if (id === "shortcuts") {
-      element.style.setProperty("--shortcut-bg", widgetRgba([226, 241, 242], 0.12 * factor));
-      element.style.setProperty("--shortcut-bg-hover", widgetRgba([226, 241, 242], 0.23 * factor));
+      const shortcutRgb = overrideRgb || tintRgb || theme.shortcut;
+      element.style.setProperty("--shortcut-bg", widgetRgba(shortcutRgb, theme.shortcutAlpha * factor));
+      element.style.setProperty("--shortcut-bg-hover", widgetRgba(shortcutRgb, Math.min(1, theme.shortcutAlpha * 1.9) * factor));
     } else if (isMediaWidgetId(id)) {
       // The frame's glass behind (or around) the photo/video — the media
       // itself is never faded, only the card it sits on.
-      element.style.setProperty("--widget-bg", widgetRgba([255, 255, 255], (light ? 0.5 : 0.14) * factor));
+      element.style.setProperty("--widget-bg", widgetRgba(overrideRgb || tintRgb || [255, 255, 255], theme.mediaAlpha * factor));
     }
+
   }
+
+  // A custom shadow paints on the visible glass surfaces, not the wrappers
+  // the widget state lives on.
+  document.querySelectorAll(".search, .shortcut, .app-widget").forEach((surface) => {
+    if (shadow) surface.style.boxShadow = shadow;
+    else surface.style.removeProperty("box-shadow");
+  });
+
+  // Text and time widgets: 0 is the untouched look, so both start at nothing.
+  for (const id of TEXT_WIDGET_IDS) {
+    const element = widgetElements[id];
+    const state = widgetState[id];
+    if (!element || !state) continue;
+    const fade = clampVal(globalTransparency !== null ? globalTransparency : (Number(state.textTransparency) || 0), 0, 100);
+    const softening = clampVal(globalBlur !== null ? globalBlur : (Number(state.textBlur) || 0), 0, 100);
+    element.classList.add("is-text-widget");
+    // A widget's own outline wins over the theme's, until it is reset.
+    const widgetOutline = Number.isFinite(state.textOutline) ? state.textOutline : outlineStrength;
+    // A widget's own halo wins; otherwise it follows the theme's default.
+    const widgetHalo = Number.isFinite(state.textHalo) ? state.textHalo : haloStrength;
+    applyTextWidgetEffect(element, fade, softening, widgetOutline, state.textColor, widgetHalo);
+    element.style.removeProperty("opacity");
+    element.style.removeProperty("filter");
+  }
+}
+
+/* Widget sliders (transparency, blur and the text options) behave like the
+   theme ones: the widget repaints on every move, while the storage write and
+   the rebuilt settings inputs wait for the thumb to be released. */
+let widgetSliderPreview = false;
+
+const widgetSliderSelector = [
+  "[data-widget-transparency]",
+  "[data-widget-blur]",
+  "[data-widget-text-transparency]",
+  "[data-widget-text-blur]",
+  "[data-widget-text-outline]",
+  "[data-widget-text-halo]",
+  "[data-popup-appearance]"
+].join(",");
+
+function widgetSliderRange(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "range") return null;
+  return target.closest(widgetSliderSelector) ? target : null;
+}
+
+/* Capture runs before the slider's own listener, so the setter it calls knows
+   whether this is a move or the release. */
+document.addEventListener("input", (event) => {
+  const range = widgetSliderRange(event);
+  if (!range) return;
+  widgetSliderPreview = true;
+  const output = range.parentElement ? range.parentElement.querySelector(`output[for="${range.id}"]`) : null;
+  if (output && range.id) output.value = `${range.value}%`;
+}, true);
+
+/* The widget ranges are wired for `input` only, so the release is where the
+   state written by the last move gets committed. The edit popup keeps its own
+   Apply/Cancel, so it is left to save or roll back. */
+document.addEventListener("change", (event) => {
+  const range = widgetSliderRange(event);
+  if (!range) return;
+  widgetSliderPreview = false;
+  if (range.closest("[data-popup-appearance]")) return;
+  saveWidgetState();
+  syncWidgetsSettingsUI();
+}, true);
+
+function setWidgetTextTransparency(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.textTransparency = Math.round(clampVal(Number(value) || 0, 0, 100));
+  if (!widgetSliderPreview) saveWidgetState();
+  applyWidgetPositions();
+  if (!widgetSliderPreview) syncWidgetsSettingsUI();
+}
+
+function setWidgetTextBlur(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.textBlur = Math.round(clampVal(Number(value) || 0, 0, 100));
+  if (!widgetSliderPreview) saveWidgetState();
+  applyWidgetPositions();
+  if (!widgetSliderPreview) syncWidgetsSettingsUI();
+}
+
+function setWidgetTextColor(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.textColor = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
+  /* Dragging in the picker only repaints the text; the commit does the rest. */
+  if (!colourPickerPreviewing) saveWidgetState();
+  applyWidgetPositions();
+  if (!colourPickerPreviewing) syncWidgetsSettingsUI();
+}
+
+function setWidgetTextOutline(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.textOutline = Math.round(clampVal(Number(value) || 0, 0, 100));
+  if (!widgetSliderPreview) saveWidgetState();
+  applyWidgetPositions();
+  if (!widgetSliderPreview) syncWidgetsSettingsUI();
+}
+
+function setWidgetTextHalo(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.textHalo = Math.round(clampVal(Number(value) || 0, 0, 100));
+  if (!widgetSliderPreview) saveWidgetState();
+  applyWidgetPositions();
+  if (!widgetSliderPreview) syncWidgetsSettingsUI();
+}
+
+/* The colour picker needs a hex value even when the widget follows the theme. */
+function cssColorToHex(color) {
+  const match = /rgba?\(([^)]+)\)/.exec(color || "");
+  if (!match) return "#ffffff";
+  const parts = match[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+  return `#${parts.slice(0, 3).map((value) => clampVal(Math.round(value), 0, 255).toString(16).padStart(2, "0")).join("")}`;
 }
 
 function applyWidgetPositions() {
   if (!widgetState) return;
+  const view = widgetBounds();
+  /* The rects are authored in the reference viewport; map them onto the live
+     window so every size shows the same arrangement. The mapping is visual
+     only — the stored rects never change, so shrinking the window and
+     restoring it brings back the exact layout (nothing is clamped away while
+     the window is small, which is what used to crumple the widgets). */
+  const refW = layoutRef && layoutRef.w > 0 ? layoutRef.w : view.width;
+  const refH = layoutRef && layoutRef.h > 0 ? layoutRef.h : view.height;
+  const sx = refW > 0 ? view.width / refW : 1;
+  const sy = refH > 0 ? view.height / refH : 1;
   for (const id of WIDGET_IDS) {
     const element = widgetElements[id];
     if (!element) continue;
     const state = widgetState[id];
-    clampWidgetRect(id);
     const natural = widgetNatural[id];
     // State is stored in pixels the user sees; the element keeps laying its
     // content out at full size and is scaled back down to that box, exactly
     // as the original in-flow layout did.
     const scale = natural && natural.scale ? natural.scale : 1;
-    element.style.left = `${Math.round(state.x)}px`;
-    element.style.top = `${Math.round(state.y)}px`;
+    const x = clampVal(state.x * sx, WIDGET_MARGIN, Math.max(WIDGET_MARGIN, view.width - state.w - WIDGET_MARGIN));
+    const y = clampVal(state.y * sy, WIDGET_MARGIN, Math.max(WIDGET_MARGIN, view.height - state.h - WIDGET_MARGIN));
+    element.style.left = `${Math.round(x)}px`;
+    element.style.top = `${Math.round(y)}px`;
     element.style.width = `${Math.round(state.w / scale)}px`;
     element.style.height = `${Math.round(state.h / scale)}px`;
     element.style.transformOrigin = "top left";
@@ -4205,6 +7126,7 @@ function applyWidgetPositions() {
     element.hidden = !state.visible;
   }
   applyWidgetBackgrounds();
+  refreshZenSettings();
 }
 
 function widgetToggleElement(id) {
@@ -4256,6 +7178,46 @@ function syncWidgetsSettingsUI() {
     range.value = String(value);
     const output = document.querySelector(`#${range.id}-value`);
     if (output) output.textContent = `${value}%`;
+  });
+  document.querySelectorAll("[data-widget-text-transparency]").forEach((range) => {
+    const id = range.dataset.widgetTextTransparency;
+    const value = Math.round((widgetState[id] && widgetState[id].textTransparency) || 0);
+    range.value = String(value);
+    const output = document.querySelector(`#${range.id}-value`);
+    if (output) output.textContent = `${value}%`;
+  });
+  document.querySelectorAll("[data-widget-text-blur]").forEach((range) => {
+    const id = range.dataset.widgetTextBlur;
+    const value = Math.round((widgetState[id] && widgetState[id].textBlur) || 0);
+    range.value = String(value);
+    const output = document.querySelector(`#${range.id}-value`);
+    if (output) output.textContent = `${value}%`;
+  });
+  const themeOutline = Number.isFinite(themeOverride(themeId).outlineStrength) ? themeOverride(themeId).outlineStrength : 40;
+  const themeHalo = Number.isFinite(themeOverride(themeId).haloStrength) ? themeOverride(themeId).haloStrength : 100;
+  document.querySelectorAll("[data-widget-text-outline]").forEach((range) => {
+    const id = range.dataset.widgetTextOutline;
+    const state = widgetState[id];
+    const value = Math.round(state && Number.isFinite(state.textOutline) ? state.textOutline : themeOutline);
+    range.value = String(value);
+    const output = document.querySelector(`#${range.id}-value`);
+    if (output) output.textContent = `${value}%`;
+  });
+  document.querySelectorAll("[data-widget-text-halo]").forEach((range) => {
+    const id = range.dataset.widgetTextHalo;
+    const state = widgetState[id];
+    const value = Math.round(state && Number.isFinite(state.textHalo) ? state.textHalo : themeHalo);
+    range.value = String(value);
+    const output = document.querySelector(`#${range.id}-value`);
+    if (output) output.textContent = `${value}%`;
+  });
+  document.querySelectorAll("[data-widget-text-color]").forEach((input) => {
+    const id = input.dataset.widgetTextColor;
+    const state = widgetState[id];
+    if (!state || document.activeElement === input) return;
+    const element = widgetElements[id];
+    const fallback = element ? cssColorToHex(getComputedStyle(element).color) : "#ffffff";
+    input.value = state.textColor || fallback;
   });
   document.querySelectorAll("[data-media-name]").forEach((input) => {
     if (input === document.activeElement) return;
@@ -4337,8 +7299,8 @@ function setWidgetAppearance(id, key, value) {
   applyWidgetPositions();
   // While the edit popup is open the change is only a preview: Done/Apply
   // saves it, Cancel (or Escape) rolls it back with the rest of the session.
-  if (!widgetEdit) saveWidgetState();
-  syncWidgetsSettingsUI();
+  if (!widgetEdit && !widgetSliderPreview) saveWidgetState();
+  if (!widgetSliderPreview) syncWidgetsSettingsUI();
 }
 
 function setWidgetTransparency(id, value) {
@@ -4397,6 +7359,9 @@ function resetSingleWidget(id) {
 
 function resetWidgetStateToDefaults() {
   widgetState = widgetDefaults();
+  // Defaults are measured in the live window, so it becomes the reference.
+  const view = widgetBounds();
+  layoutRef = { w: view.width, h: view.height };
   /* Photo and video widgets are user-created instances: a full reset also
      clears their names and the media they hold (the warning says so). */
   for (const id of Object.keys(widgetState)) {
@@ -4517,6 +7482,9 @@ function startWidgetDrag(event, id) {
   if (event.pointerType === "mouse" && event.button !== 0) return;
   if (!widgetEdit || !widgetEdit.ids.includes(id)) return;
   event.preventDefault();
+  // Fold any window-size difference into the state before reading origins:
+  // from here on the pointer math speaks live pixels.
+  rebaseLayoutRefToViewport();
   const state = widgetState[id];
   activeWidgetDrag = {
     id,
@@ -4535,6 +7503,9 @@ function startWidgetResize(event, id, handle) {
   if (event.pointerType === "mouse" && event.button !== 0) return;
   if (!widgetEdit || !widgetEdit.ids.includes(id)) return;
   event.preventDefault();
+  // Same as dragging: the handle math below works in live pixels, so bring
+  // the state forward to the current window first.
+  rebaseLayoutRefToViewport();
   const state = widgetState[id];
   activeWidgetResize = {
     id, handle,
@@ -4665,16 +7636,39 @@ function handleWidgetContextAction(action) {
 /* ---------- display preference toggles ---------- */
 
 function applyTheme() {
-  if (themeMode === "light") document.documentElement.setAttribute("data-theme", "light");
-  else document.documentElement.removeAttribute("data-theme");
+  document.documentElement.setAttribute("data-theme", themeId);
 }
 
-function setThemeMode(mode) {
-  themeMode = mode === "light" ? "light" : "dark";
-  try { localStorage.setItem(themeStorageKey, themeMode); } catch (error) { console.error("Couldn't save theme:", error); }
+function syncThemeChoices() {
+  document.querySelectorAll("[data-theme-card]").forEach((card) => {
+    const theme = card.dataset.themeCard;
+    const active = theme === themeId;
+    card.classList.toggle("is-active", active);
+    const select = card.querySelector("[data-theme-choice]");
+    if (select) {
+      select.setAttribute("aria-checked", String(active));
+      // Roving tabindex: one stop for the whole radio group.
+      select.tabIndex = active ? 0 : -1;
+    }
+    const reset = card.querySelector("[data-theme-reset]");
+    if (reset) {
+      const customized = hasThemeOverrides(theme);
+      reset.disabled = !customized;
+      reset.setAttribute("aria-disabled", String(!customized));
+    }
+  });
+}
+
+function setTheme(id) {
+  themeId = themePresets[id] ? id : "default";
+  try { localStorage.setItem(themeStorageKey, themeId); } catch (error) { console.error("Couldn't save theme:", error); }
   applyTheme();
-  // Widget glass colours are theme dependent, so recompute them.
-  applyWidgetBackgrounds();
+  // Widget glass, font colour and the settings card come from the theme.
+  applyThemeCustomization();
+  applySettingsCardAppearance();
+  syncThemeChoices();
+  syncThemePreviews();
+  syncGlassPanel();
 }
 
 function setTemperatureUnit(unit) {
@@ -4695,10 +7689,6 @@ function setTimeFormatValue(format) {
   try { localStorage.setItem(timeFormatStorageKey, timeFormat); } catch (error) { console.error("Couldn't save time format:", error); }
   syncDisplayOptionUI();
   updateClock();
-}
-
-function toggleTheme() {
-  setThemeMode(themeMode === "light" ? "dark" : "light");
 }
 
 function toggleTemperatureUnit() {
@@ -4742,11 +7732,40 @@ function applySettingsCardAppearance() {
   const transparency = clampVal(Number(settingsCardAppearance.transparency) || 0, 0, 100);
   const blur = clampVal(Number(settingsCardAppearance.blur) || 0, 0, 100);
   const fade = 1 - transparency / 100;
-  dialog.style.setProperty("background", widgetRgba([19, 35, 40], 0.96 * fade));
-  const blurValue = `${Number((blur * 0.48).toFixed(1))}px`; // 50% = the design's 24px
+  const theme = themePreset();
+  const solid = widgetRgba(theme.dialog, theme.dialogAlpha * fade);
+  /* Glass themes keep a milky sheen on the card even at full transparency, so
+     the panel still reads as glass instead of a hole in the wallpaper. */
+  const background = theme.glass
+    ? `linear-gradient(158deg, rgba(255, 255, 255, ${(0.18 * fade + 0.07).toFixed(3)}), rgba(255, 255, 255, ${(0.07 * fade + 0.03).toFixed(3)}) 46%, rgba(255, 255, 255, ${(0.12 * fade + 0.05).toFixed(3)})), ${solid}`
+    : solid;
+  dialog.style.setProperty("background", background);
+  /* Glass themes keep a working frost even when the blur slider is low. */
+  const blurValue = `${Number((blur * 0.48 + (theme.glass ? 10 : 0)).toFixed(1))}px`; // 50% = the design's 24px
   dialog.style.setProperty("backdrop-filter", `blur(${blurValue})`);
   dialog.style.setProperty("-webkit-backdrop-filter", `blur(${blurValue})`);
   dialog.style.setProperty("--settings-card-fade", String(Number(fade.toFixed(3))));
+}
+
+/* Dragging the card sliders previews straight away — the card thins and its
+   glass sheen fades with it — while the storage write and the rest of the
+   widgets panel wait until the thumb is released. */
+let settingsCardPreviewTimer = 0;
+
+function previewSettingsCardAppearance(transparency, blur) {
+  settingsCardAppearance = {
+    transparency: clampVal(Number(transparency) || 0, 0, 100),
+    blur: clampVal(Number(blur) || 0, 0, 100)
+  };
+  if (settingsCardPreviewTimer) return;
+  settingsCardPreviewTimer = setTimeout(() => {
+    settingsCardPreviewTimer = 0;
+    applySettingsCardAppearance();
+    const transparencyValue = document.querySelector("#settings-card-transparency-value");
+    const blurValue = document.querySelector("#settings-card-blur-value");
+    if (transparencyValue) transparencyValue.textContent = `${settingsCardAppearance.transparency}%`;
+    if (blurValue) blurValue.textContent = `${settingsCardAppearance.blur}%`;
+  }, 16);
 }
 
 function setSettingsCardAppearance(transparency, blur) {
@@ -5530,6 +8549,62 @@ function wireWidgetSettingsControls() {
     range.dataset.wired = "1";
     range.addEventListener("input", () => setWidgetBlur(range.dataset.widgetBlur, range.value));
   });
+  document.querySelectorAll("[data-widget-text-transparency]").forEach((range) => {
+    if (range.dataset.wired) return;
+    range.dataset.wired = "1";
+    range.addEventListener("input", () => setWidgetTextTransparency(range.dataset.widgetTextTransparency, range.value));
+  });
+  document.querySelectorAll("[data-widget-text-blur]").forEach((range) => {
+    if (range.dataset.wired) return;
+    range.dataset.wired = "1";
+    range.addEventListener("input", () => setWidgetTextBlur(range.dataset.widgetTextBlur, range.value));
+  });
+  document.querySelectorAll("[data-widget-text-color]").forEach((input) => {
+    if (input.dataset.wired) return;
+    input.dataset.wired = "1";
+    input.addEventListener("input", () => setWidgetTextColor(input.dataset.widgetTextColor, input.value));
+  });
+  document.querySelectorAll("[data-widget-text-color-reset]").forEach((button) => {
+    if (button.dataset.wired) return;
+    button.dataset.wired = "1";
+    button.addEventListener("click", () => setWidgetTextColor(button.dataset.widgetTextColorReset, ""));
+  });
+  document.querySelectorAll("[data-widget-text-outline]").forEach((range) => {
+    if (range.dataset.wired) return;
+    range.dataset.wired = "1";
+    range.addEventListener("input", () => setWidgetTextOutline(range.dataset.widgetTextOutline, range.value));
+  });
+  document.querySelectorAll("[data-widget-text-outline-reset]").forEach((button) => {
+    if (button.dataset.wired) return;
+    button.dataset.wired = "1";
+    button.addEventListener("click", () => {
+      const id = button.dataset.widgetTextOutlineReset;
+      const state = widgetState && widgetState[id];
+      if (!state) return;
+      state.textOutline = null;
+      saveWidgetState();
+      applyWidgetPositions();
+      syncWidgetsSettingsUI();
+    });
+  });
+  document.querySelectorAll("[data-widget-text-halo]").forEach((range) => {
+    if (range.dataset.wired) return;
+    range.dataset.wired = "1";
+    range.addEventListener("input", () => setWidgetTextHalo(range.dataset.widgetTextHalo, range.value));
+  });
+  document.querySelectorAll("[data-widget-text-halo-reset]").forEach((button) => {
+    if (button.dataset.wired) return;
+    button.dataset.wired = "1";
+    button.addEventListener("click", () => {
+      const id = button.dataset.widgetTextHaloReset;
+      const state = widgetState && widgetState[id];
+      if (!state) return;
+      state.textHalo = null;
+      saveWidgetState();
+      applyWidgetPositions();
+      syncWidgetsSettingsUI();
+    });
+  });
   document.querySelectorAll("[data-media-name]").forEach((input) => {
     if (input.dataset.wired) return;
     input.dataset.wired = "1";
@@ -5639,15 +8714,14 @@ if (widgetRightclickToggle) {
 
 const settingsCardTransparencyRange = document.querySelector("#settings-card-transparency");
 const settingsCardBlurRange = document.querySelector("#settings-card-blur");
-if (settingsCardTransparencyRange) {
-  settingsCardTransparencyRange.addEventListener("input", () => {
-    setSettingsCardAppearance(settingsCardTransparencyRange.value, settingsCardBlurRange ? settingsCardBlurRange.value : 50);
-  });
-}
-if (settingsCardBlurRange) {
-  settingsCardBlurRange.addEventListener("input", () => {
-    setSettingsCardAppearance(settingsCardTransparencyRange ? settingsCardTransparencyRange.value : 0, settingsCardBlurRange.value);
-  });
+for (const range of [settingsCardTransparencyRange, settingsCardBlurRange]) {
+  if (!range) continue;
+  const readPair = () => [
+    settingsCardTransparencyRange ? settingsCardTransparencyRange.value : 0,
+    settingsCardBlurRange ? settingsCardBlurRange.value : 50
+  ];
+  range.addEventListener("input", () => previewSettingsCardAppearance(...readPair()));
+  range.addEventListener("change", () => setSettingsCardAppearance(...readPair()));
 }
 
 // --- Weather card dropdown: tomorrow / after-tomorrow forecast cards ---
@@ -5843,8 +8917,7 @@ if (widgetsResetButton) {
   });
 }
 
-// --- Option rows (theme / temperature unit / time format) ---
-["#theme-mode-toggle"].forEach((selector) => bindClick(selector, toggleTheme));
+// --- Option rows (temperature unit / time format) ---
 ["#temperature-unit-toggle", "#temperature-unit-widget-toggle"].forEach((selector) => bindClick(selector, toggleTemperatureUnit));
 ["#time-format-toggle", "#time-format-widget-toggle"].forEach((selector) => bindClick(selector, toggleTimeFormat));
 
@@ -5852,10 +8925,14 @@ if (widgetsResetButton) {
 let widgetResizeFrame = null;
 window.addEventListener("resize", () => {
   if (widgetResizeFrame) cancelAnimationFrame(widgetResizeFrame);
-  widgetResizeFrame = requestAnimationFrame(() => applyWidgetPositions());
+  widgetResizeFrame = requestAnimationFrame(() => {
+    applyWidgetPositions();
+    reapplyWallpaperTransforms();
+  });
 });
 
 /* ---------- widget state init ---------- */
+migrateWidgetLayout();
 widgetState = loadWidgetState();
 for (const id of WIDGET_IDS) {
   if (isMediaWidgetId(id)) renderMediaWidget(id);
@@ -5864,6 +8941,14 @@ applyWidgetPositions();
 syncWidgetsSettingsUI();
 syncDisplayOptionUI();
 applyTheme();
-applyWidgetBackgrounds();
+syncThemeChoices();
+applyThemeCustomization();
 applySettingsCardAppearance();
 renderWeatherBar();
+
+/* Zen view initialises last: its rows are read from the widget registry, which
+   is built further down this file, and its hiding flags need the widget state. */
+loadZen();
+renderZenList();
+syncZenList();
+applyZen();

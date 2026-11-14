@@ -11,16 +11,18 @@
   <body>
     <main class="new-tab">
       <div class="scene" aria-hidden="true">
+        <div class="wallpaper-surface" id="wallpaper-surface"></div>
         <video id="wallpaper-video" autoplay muted loop playsinline hidden></video>
       </div>
       <div class="shade" aria-hidden="true"></div>
+      <div class="scrim" aria-hidden="true"></div>
 
-      <button class="sound-toggle glass-icon" type="button" aria-label="Toggle ambient sound" title="Toggle ambient sound">
+      <button class="sound-toggle glass-icon" type="button" aria-pressed="false" aria-label="Toggle ambient sound" title="Toggle ambient sound">
         <span class="sound-on" aria-hidden="true">♫</span>
         <span class="sound-off" aria-hidden="true">♪</span>
       </button>
-      <button class="save-toggle glass-icon" type="button" aria-label="Save this scene" title="Save this scene" aria-pressed="false">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4.75A1.75 1.75 0 0 1 7.75 3h8.5A1.75 1.75 0 0 1 18 4.75V21l-6-3.8L6 21V4.75Z"/></svg>
+      <button class="zen-toggle glass-icon" id="zen-toggle" type="button" aria-label="Enter Zen view" title="Enter Zen view" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
       </button>
       <button class="settings-toggle glass-icon" id="settings-toggle" type="button" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(0 1)" d="M10 2.75h4l.45 2.3a7.5 7.5 0 0 1 1.55.9l2.2-.8 2 3.45-1.75 1.5a7.4 7.4 0 0 1 0 1.8l1.75 1.5-2 3.45-2.2-.8a7.5 7.5 0 0 1-1.55.9L14 19.25h-4l-.45-2.3a7.5 7.5 0 0 1-1.55-.9l-2.2.8-2-3.45 1.75-1.5a7.4 7.4 0 0 1 0-1.8L3.8 8.6l2-3.45 2.2.8a7.5 7.5 0 0 1 1.55-.9L10 2.75Z"/><circle cx="12" cy="12" r="2.4"/></svg>
@@ -108,6 +110,7 @@
             <label>Seconds<input id="timer-seconds" type="number" min="0" max="59" step="1" value="0" required></label>
           </div>
           <button type="submit">Set timer</button>
+          <button class="timer-editor-cancel" id="timer-editor-cancel" type="button">Cancel</button>
         </form>
       </section>
 
@@ -220,6 +223,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
             <span>Wallpaper</span>
           </button>
+          <button class="settings-nav-item" id="themes-settings-tab" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4a8.6 8.6 0 1 0 0 17.2c1.2 0 2.1-.9 2.1-2.1 0-.6-.2-1-.5-1.4-.3-.4-.5-.8-.5-1.2 0-.9.7-1.6 1.6-1.6h1.8a4 4 0 0 0 4-4c0-3.9-3.9-6.9-8.5-6.9Z"/><circle cx="7.6" cy="11.4" r="1.1"/><circle cx="10.3" cy="7.7" r="1.1"/><circle cx="14.7" cy="7.7" r="1.1"/><circle cx="17.2" cy="11.2" r="1.1"/></svg>
+            <span>Themes</span>
+          </button>
           <button class="settings-nav-item" id="music-settings-tab" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             <span>Music</span>
@@ -235,6 +242,10 @@
           <button class="settings-nav-item" id="widgets-settings-tab" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
             <span>Widgets</span>
+          </button>
+          <button class="settings-nav-item" id="zen-settings-tab" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
+            <span>Zen view</span>
           </button>
         </nav>
         <section class="settings-content">
@@ -253,14 +264,14 @@
                 <span>Reset</span>
               </button>
             </div>
-            <details class="wallpaper-group" open>
+            <details class="wallpaper-group" data-settings-group="system-wallpapers" open>
               <summary class="wallpaper-group-title">
                 <span>System wallpapers</span>
                 <span class="wallpaper-group-hint">Included with Crystal Wall</span>
               </summary>
               <div class="wallpaper-grid wallpaper-scroll-grid" id="system-wallpaper-grid" aria-label="System wallpapers"></div>
             </details>
-            <details class="wallpaper-group" open>
+            <details class="wallpaper-group" data-settings-group="user-wallpapers" open>
               <summary class="wallpaper-group-title">
                 <span>Your wallpapers</span>
                 <span class="wallpaper-group-hint">Your uploaded images and videos</span>
@@ -282,7 +293,7 @@
               </form>
               <div class="wallpaper-grid wallpaper-scroll-grid" id="user-wallpaper-grid" aria-label="Your wallpapers"></div>
             </details>
-            <details class="wallpaper-group" open>
+            <details class="wallpaper-group" data-settings-group="wallpaper-rotation" open>
               <summary class="wallpaper-group-title">
                 <span>New tab wallpaper rotation</span>
                 <span class="wallpaper-group-hint">A fresh scene every time you open a tab</span>
@@ -415,14 +426,6 @@
               </label>
             </div>
 
-            <div class="option-setting-list" aria-label="Display options">
-              <div class="option-setting-row">
-                <span>Switch light/dark theme</span>
-                <button type="button" class="option-setting-button" id="theme-mode-toggle">Toggle theme</button>
-              </div>
-
-            </div>
-
             <div class="widget-setting-list" role="group" aria-label="Time and weather widgets">
               <div class="widget-setting-item" data-widget-item="weather-bar">
                 <div class="widget-setting-head">
@@ -481,6 +484,33 @@
                   </label>
                 </div>
                 <div class="widget-setting-dropdown" data-widget-dropdown="clock" hidden>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="clock-text-color" type="color" value="#ffffff" data-widget-text-color="clock" aria-label="Time font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="clock">Reset</button>
+                  </div>
+                  <label class="widget-transparency-row" for="clock-text-transparency">
+                    <span>Transparency</span>
+                    <input type="range" id="clock-text-transparency" min="0" max="100" step="5" value="0" data-widget-text-transparency="clock">
+                    <output id="clock-text-transparency-value" for="clock-text-transparency">0%</output>
+                  </label>
+                  <label class="widget-transparency-row" for="clock-text-blur">
+                    <span>Blur</span>
+                    <input type="range" id="clock-text-blur" min="0" max="100" step="5" value="0" data-widget-text-blur="clock">
+                    <output id="clock-text-blur-value" for="clock-text-blur">0%</output>
+                  </label>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="clock-text-outline" min="0" max="100" step="5" value="40" data-widget-text-outline="clock">
+                    <output id="clock-text-outline-value" for="clock-text-outline">38%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="clock">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="clock-text-halo" min="0" max="100" step="5" value="100" data-widget-text-halo="clock">
+                    <output id="clock-text-halo-value" for="clock-text-halo">100%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="clock">Reset</button>
+                  </div>
                   <div class="widget-option-row">
                     <span>Toggle time format</span>
                     <button type="button" class="option-setting-button" id="time-format-widget-toggle">24h</button>
@@ -502,6 +532,33 @@
                   </label>
                 </div>
                 <div class="widget-setting-dropdown" data-widget-dropdown="date" hidden>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="date-text-color" type="color" value="#ffffff" data-widget-text-color="date" aria-label="Date font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="date">Reset</button>
+                  </div>
+                  <label class="widget-transparency-row" for="date-text-transparency">
+                    <span>Transparency</span>
+                    <input type="range" id="date-text-transparency" min="0" max="100" step="5" value="0" data-widget-text-transparency="date">
+                    <output id="date-text-transparency-value" for="date-text-transparency">0%</output>
+                  </label>
+                  <label class="widget-transparency-row" for="date-text-blur">
+                    <span>Blur</span>
+                    <input type="range" id="date-text-blur" min="0" max="100" step="5" value="0" data-widget-text-blur="date">
+                    <output id="date-text-blur-value" for="date-text-blur">0%</output>
+                  </label>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="date-text-outline" min="0" max="100" step="5" value="40" data-widget-text-outline="date">
+                    <output id="date-text-outline-value" for="date-text-outline">38%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="date">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="date-text-halo" min="0" max="100" step="5" value="100" data-widget-text-halo="date">
+                    <output id="date-text-halo-value" for="date-text-halo">100%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="date">Reset</button>
+                  </div>
                   <div class="widget-option-row">
                     <span>Show weekday</span>
                     <button type="button" class="option-setting-button" id="date-weekday-toggle">On</button>
@@ -523,6 +580,33 @@
                   </label>
                 </div>
                 <div class="widget-setting-dropdown" data-widget-dropdown="weather-note" hidden>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="weather-note-text-color" type="color" value="#ffffff" data-widget-text-color="weather-note" aria-label="Weather note font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="weather-note">Reset</button>
+                  </div>
+                  <label class="widget-transparency-row" for="weather-note-text-transparency">
+                    <span>Transparency</span>
+                    <input type="range" id="weather-note-text-transparency" min="0" max="100" step="5" value="0" data-widget-text-transparency="weather-note">
+                    <output id="weather-note-text-transparency-value" for="weather-note-text-transparency">0%</output>
+                  </label>
+                  <label class="widget-transparency-row" for="weather-note-text-blur">
+                    <span>Blur</span>
+                    <input type="range" id="weather-note-text-blur" min="0" max="100" step="5" value="0" data-widget-text-blur="weather-note">
+                    <output id="weather-note-text-blur-value" for="weather-note-text-blur">0%</output>
+                  </label>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="weather-note-text-outline" min="0" max="100" step="5" value="40" data-widget-text-outline="weather-note">
+                    <output id="weather-note-text-outline-value" for="weather-note-text-outline">38%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="weather-note">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="weather-note-text-halo" min="0" max="100" step="5" value="100" data-widget-text-halo="weather-note">
+                    <output id="weather-note-text-halo-value" for="weather-note-text-halo">100%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="weather-note">Reset</button>
+                  </div>
                   <p class="widget-dropdown-note">Position, size and background reset to default with the symbol below.</p>
                 </div>
               </div>
@@ -661,6 +745,33 @@
                   </label>
                 </div>
                 <div class="widget-setting-dropdown" data-widget-dropdown="focus-timer" hidden>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="focus-timer-text-color" type="color" value="#ffffff" data-widget-text-color="focus-timer" aria-label="Focus timer font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="focus-timer">Reset</button>
+                  </div>
+                  <label class="widget-transparency-row" for="focus-timer-text-transparency">
+                    <span>Transparency</span>
+                    <input type="range" id="focus-timer-text-transparency" min="0" max="100" step="5" value="0" data-widget-text-transparency="focus-timer">
+                    <output id="focus-timer-text-transparency-value" for="focus-timer-text-transparency">0%</output>
+                  </label>
+                  <label class="widget-transparency-row" for="focus-timer-text-blur">
+                    <span>Blur</span>
+                    <input type="range" id="focus-timer-text-blur" min="0" max="100" step="5" value="0" data-widget-text-blur="focus-timer">
+                    <output id="focus-timer-text-blur-value" for="focus-timer-text-blur">0%</output>
+                  </label>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="focus-timer-text-outline" min="0" max="100" step="5" value="40" data-widget-text-outline="focus-timer">
+                    <output id="focus-timer-text-outline-value" for="focus-timer-text-outline">38%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="focus-timer">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="focus-timer-text-halo" min="0" max="100" step="5" value="100" data-widget-text-halo="focus-timer">
+                    <output id="focus-timer-text-halo-value" for="focus-timer-text-halo">100%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="focus-timer">Reset</button>
+                  </div>
                   <div class="widget-option-row">
                     <span>Focus length</span>
                     <span class="widget-segmented" role="group" aria-label="Focus length in minutes">
@@ -686,6 +797,33 @@
                   </label>
                 </div>
                 <div class="widget-setting-dropdown" data-widget-dropdown="greeting" hidden>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="greeting-text-color" type="color" value="#ffffff" data-widget-text-color="greeting" aria-label="Greeting font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="greeting">Reset</button>
+                  </div>
+                  <label class="widget-transparency-row" for="greeting-text-transparency">
+                    <span>Transparency</span>
+                    <input type="range" id="greeting-text-transparency" min="0" max="100" step="5" value="0" data-widget-text-transparency="greeting">
+                    <output id="greeting-text-transparency-value" for="greeting-text-transparency">0%</output>
+                  </label>
+                  <label class="widget-transparency-row" for="greeting-text-blur">
+                    <span>Blur</span>
+                    <input type="range" id="greeting-text-blur" min="0" max="100" step="5" value="0" data-widget-text-blur="greeting">
+                    <output id="greeting-text-blur-value" for="greeting-text-blur">0%</output>
+                  </label>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="greeting-text-outline" min="0" max="100" step="5" value="40" data-widget-text-outline="greeting">
+                    <output id="greeting-text-outline-value" for="greeting-text-outline">38%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="greeting">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="greeting-text-halo" min="0" max="100" step="5" value="100" data-widget-text-halo="greeting">
+                    <output id="greeting-text-halo-value" for="greeting-text-halo">100%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="greeting">Reset</button>
+                  </div>
                   <label class="widget-text-row" for="greeting-text-input">
                     <span>Greeting text</span>
                     <input id="greeting-text-input" type="text" maxlength="40" placeholder="Automatic — Good morning / afternoon / evening" autocomplete="off">
@@ -747,6 +885,347 @@
             <p class="widgets-hint">Tip: right-click a widget on your new tab to edit or remove it. Use the hand icon to move it, and drag its edges or corners to resize.</p>
           </section>
 
+          <section class="zen-library" id="zen-library" aria-labelledby="zen-section-title" hidden>
+            <div class="wallpaper-section-header">
+              <div>
+                <h3 id="zen-section-title">Zen view</h3>
+                <p>The eye button in the corner clears the page down to what you keep below. Escape or the eye brings everything back.</p>
+              </div>
+              <button class="settings-reset-button" id="zen-reset-settings" type="button" title="Reset Zen view" aria-label="Reset Zen view">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg>
+                <span>Reset</span>
+              </button>
+            </div>
+            <div class="widget-setting-list" id="zen-keep-list" role="group" aria-label="What stays visible in Zen view"></div>
+            <p class="wallpaper-empty zen-hint">The wallpaper always stays — it is the scene, not a widget. Every floating widget you switch on (the weather card, and each photo or video widget you add) gets its own row here. The eye always remains so you can leave Zen view.</p>
+          </section>
+
+          <section class="themes-library" id="themes-library" aria-labelledby="themes-section-title" hidden>
+            <div class="wallpaper-section-header">
+              <div>
+                <h3 id="themes-section-title">Themes</h3>
+                <p>Pick the look of your new tab. Default keeps the current transparent glass style.</p>
+              </div>
+              <div class="settings-section-actions">
+                <button class="settings-reset-button" id="themes-reset-order" type="button" title="Put both theme lists back in their default order" aria-label="Reset theme order" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19V5M7 19l-3-3M7 19l3-3M17 5v14M17 5l-3 3M17 5l3 3"/></svg>
+                  <span>Reset order</span>
+                </button>
+                <button class="settings-reset-button" id="themes-reset-settings" type="button" title="Clear all theme customizations" aria-label="Clear all theme customizations">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg>
+                  <span>Reset</span>
+                </button>
+              </div>
+            </div>
+            <details class="wallpaper-group theme-group" data-settings-group="system-themes" open>
+              <summary class="wallpaper-group-title">
+                <span>System themes</span>
+                <span class="wallpaper-group-hint">Included with Crystal Wall</span>
+              </summary>
+              <div class="theme-choice-grid theme-scroll-grid" id="system-theme-grid" role="radiogroup" aria-label="System themes" data-theme-grid-scroll>
+              <div class="theme-choice is-active" data-theme-card="default">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="true" data-theme-choice="default">
+                  <span class="theme-preview" data-theme-preview="default" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Default</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Transparent glass over your wallpaper &#8212; the original look.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="default" title="Customize Default theme" aria-label="Customize Default theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="default" title="Reset Default theme" aria-label="Reset Default theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="contrast">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="contrast">
+                  <span class="theme-preview" data-theme-preview="contrast" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Dark contrast</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Pitch-black solid surfaces with crisp white borders.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="contrast" title="Customize Dark contrast theme" aria-label="Customize Dark contrast theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="contrast" title="Reset Dark contrast theme" aria-label="Reset Dark contrast theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="neon-red">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="neon-red">
+                  <span class="theme-preview" data-theme-preview="neon-red" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Dark neon red</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Black glass with glowing red accents.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="neon-red" title="Customize Dark neon red theme" aria-label="Customize Dark neon red theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="neon-red" title="Reset Dark neon red theme" aria-label="Reset Dark neon red theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="neon">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="neon">
+                  <span class="theme-preview" data-theme-preview="neon" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Dark neon</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Black glass with a neon glow in your own colour.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="neon" title="Customize Dark neon theme" aria-label="Customize Dark neon theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="neon" title="Reset Dark neon theme" aria-label="Reset Dark neon theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="ios">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="ios">
+                  <span class="theme-preview" data-theme-preview="ios" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>iOS</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Bright frosted glass, soft corners, filled blue controls.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="ios" title="Customize iOS theme" aria-label="Customize iOS theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="ios" title="Reset iOS theme" aria-label="Reset iOS theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="ios-dark">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="ios-dark">
+                  <span class="theme-preview" data-theme-preview="ios-dark" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>iOS Dark</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Flat OLED black, hairline edges, outlined controls.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="ios-dark" title="Customize iOS Dark theme" aria-label="Customize iOS Dark theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="ios-dark" title="Reset iOS Dark theme" aria-label="Reset iOS Dark theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="ios-glass">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="ios-glass">
+                  <span class="theme-preview" data-theme-preview="ios-glass" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>iOS Glass</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Liquid glass over the dark: pill shapes, deep blur, soft highlights.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="ios-glass" title="Customize iOS Glass theme" aria-label="Customize iOS Glass theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="ios-glass" title="Reset iOS Glass theme" aria-label="Reset iOS Glass theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="dracula">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="dracula">
+                  <span class="theme-preview" data-theme-preview="dracula" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Dracula</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Purple and pink neon glow on plum glass.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="dracula" title="Customize Dracula theme" aria-label="Customize Dracula theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="dracula" title="Reset Dracula theme" aria-label="Reset Dracula theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="nord">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="nord">
+                  <span class="theme-preview" data-theme-preview="nord" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Nord</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Flat arctic steel: square glass, frost accents, no glow.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="nord" title="Customize Nord theme" aria-label="Customize Nord theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="nord" title="Reset Nord theme" aria-label="Reset Nord theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="material">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="material">
+                  <span class="theme-preview" data-theme-preview="material" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Material You</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Soft lavender tones, extra-round corners, flat surfaces.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="material" title="Customize Material You theme" aria-label="Customize Material You theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="material" title="Reset Material You theme" aria-label="Reset Material You theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="gruvbox">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="gruvbox">
+                  <span class="theme-preview" data-theme-preview="gruvbox" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Gruvbox</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Warm retro terminal: square blocks, hard shadows, bold caps.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="gruvbox" title="Customize Gruvbox theme" aria-label="Customize Gruvbox theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="gruvbox" title="Reset Gruvbox theme" aria-label="Reset Gruvbox theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="solarized">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="solarized">
+                  <span class="theme-preview" data-theme-preview="solarized" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Solarized</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Cool technical teal: thin lines, light type, wide caps.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="solarized" title="Customize Solarized theme" aria-label="Customize Solarized theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="solarized" title="Reset Solarized theme" aria-label="Reset Solarized theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-choice" data-theme-card="tokyo">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="tokyo">
+                  <span class="theme-preview" data-theme-preview="tokyo" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Tokyo Night</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Neon midnight blue: pill shapes, hairline glow, airy caps.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="tokyo" title="Customize Tokyo Night theme" aria-label="Customize Tokyo Night theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="tokyo" title="Reset Tokyo Night theme" aria-label="Reset Tokyo Night theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+
+              <div class="theme-choice" data-theme-card="glassmorphism">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="glassmorphism">
+                  <span class="theme-preview" data-theme-preview="glassmorphism" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Glassmorphism</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Neutral frosted glass: milky panes, bright rims, pill controls.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="glassmorphism" title="Customize Glassmorphism theme" aria-label="Customize Glassmorphism theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="glassmorphism" title="Reset Glassmorphism theme" aria-label="Reset Glassmorphism theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              </div>
+            </details>
+
+            <details class="wallpaper-group theme-group" data-settings-group="user-themes" open>
+              <summary class="wallpaper-group-title">
+                <span>Your themes</span>
+                <span class="wallpaper-group-hint">Theme files you imported</span>
+              </summary>
+              <div class="wallpaper-section-header wallpaper-upload-header">
+                <p>Import a theme file to add a palette and shapes of your own.</p>
+                <div class="upload-actions">
+                  <label class="upload-button" for="theme-import-file">＋ Import theme</label>
+                  <input class="visually-hidden" id="theme-import-file" type="file" accept="application/json,.json">
+                  <button class="upload-button" id="theme-export-example" type="button">Download example</button>
+                </div>
+              </div>
+              <div class="theme-choice-grid theme-scroll-grid" id="user-theme-grid" role="radiogroup" aria-label="Your themes" data-theme-grid-scroll></div>
+              <p class="wallpaper-empty" id="user-theme-empty">No themes of your own yet. Import a theme file, or download the example to see the shape one takes.</p>
+            </details>
+
+            <section class="glass-panel" id="glass-panel" aria-labelledby="glass-panel-title" hidden>
+              <header class="glass-panel-head">
+                <div>
+                  <h4 id="glass-panel-title">Glass window</h4>
+                  <p>Tint, blur and light temperature for this theme. Each glass theme keeps its own.</p>
+                </div>
+                <button class="settings-reset-button" id="glass-panel-reset" type="button" title="Reset this theme's glass" aria-label="Reset this theme's glass">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg>
+                  <span>Reset</span>
+                </button>
+              </header>
+              <div class="glass-panel-rows">
+                <label class="glass-panel-row" for="glass-tint">
+                  <span>Glass tint <output id="glass-tint-value">Theme default</output></span>
+                  <div class="theme-editor-control">
+                    <input id="glass-tint" type="color" value="#ffffff" aria-label="Glass tint colour">
+                    <button class="theme-editor-clear" type="button" data-glass-clear="glassTint" title="Use the theme's own glass" aria-label="Use the theme's own glass"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                  </div>
+                </label>
+                <div class="glass-panel-row">
+                  <span>Light</span>
+                  <div class="glass-light-switch" role="radiogroup" aria-label="Glass light temperature">
+                    <button class="glass-light-option is-active" type="button" role="radio" aria-checked="true" data-glass-light="normal">Normal</button>
+                    <button class="glass-light-option" type="button" role="radio" aria-checked="false" data-glass-light="warm">Warm</button>
+                    <button class="glass-light-option" type="button" role="radio" aria-checked="false" data-glass-light="cool">Cool</button>
+                  </div>
+                </div>
+                <label class="glass-panel-row" for="glass-blur">
+                  <span>Blur depth <output id="glass-blur-value">Theme default</output></span>
+                  <div class="theme-editor-control">
+                    <input id="glass-blur" type="range" min="0" max="60" step="2" value="26" aria-label="Glass blur depth">
+                    <button class="theme-editor-clear" type="button" data-glass-clear="glassBlur" title="Use the theme's own blur" aria-label="Use the theme's own blur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                  </div>
+                </label>
+              </div>
+            </section>
+
+          </section>
+
+          <section class="theme-editor" id="theme-editor" aria-labelledby="theme-editor-title" hidden>
+            <header class="theme-editor-head">
+              <div>
+                <h4 id="theme-editor-title">Customize theme</h4>
+                <p id="theme-editor-subtitle">Changes apply instantly, in this window and on the page.</p>
+              </div>
+              <button class="dialog-close editor-close" id="theme-editor-close" type="button" aria-label="Close theme editor">&#215;</button>
+            </header>
+            <div class="theme-preview theme-editor-preview" id="theme-editor-preview" aria-hidden="true"></div>
+            <div class="theme-editor-rows">
+              <div class="theme-editor-row" id="theme-editor-neon-row" hidden>
+                <span>Neon colour<output id="theme-editor-neon-value">#00D9FF</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-neon" type="color" value="#00d9ff" aria-label="Theme neon colour">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="neonColor" title="Use the theme's own neon colour" aria-label="Use the theme's own neon colour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-editor-row" id="theme-editor-neon-swatches-row" hidden>
+                <span>Saved neons<output id="theme-editor-neon-swatches-value">None yet</output></span>
+                <div class="theme-editor-control neon-swatch-control">
+                  <div class="neon-swatch-list" id="neon-swatch-list" role="group" aria-label="Saved neon colours"></div>
+                  <button class="neon-swatch-add" id="neon-swatch-add" type="button" title="Save this colour as a swatch" aria-label="Save this colour as a swatch">+</button>
+                </div>
+              </div>
+              <div class="theme-editor-row">
+                <span>Font colour<output id="theme-editor-font-value">Theme default</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-font" type="color" value="#ffffff" aria-label="Theme font colour">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="fontColor" title="Use the theme's font colour" aria-label="Use the theme's font colour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-editor-row">
+                <span>Widget colour<output id="theme-editor-widget-value">Theme default</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-widget" type="color" value="#0f1b20" aria-label="Theme widget colour">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="widgetColor" title="Use the theme's widget colour" aria-label="Use the theme's widget colour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-editor-row">
+                <span>Widget shadow<output id="theme-editor-shadow-value" for="theme-editor-shadow">Theme default</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-shadow" type="range" min="0" max="100" step="5" value="50" aria-label="Theme widget shadow strength">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="shadow" title="Use the theme's shadow" aria-label="Use the theme's shadow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+            </div>                <div class="theme-editor-row">
+                <span>Widget transparency<output id="theme-editor-widget-transparency-value" for="theme-editor-widget-transparency">Theme default</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-widget-transparency" type="range" min="0" max="100" step="5" value="0" aria-label="Theme widget transparency">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="widgetTransparency" title="Use each widget's own transparency" aria-label="Use each widget's own transparency"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-editor-row">
+                <span>Widget blur<output id="theme-editor-widget-blur-value" for="theme-editor-widget-blur">Theme default</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-widget-blur" type="range" min="0" max="100" step="5" value="0" aria-label="Theme widget blur">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="widgetBlur" title="Use each widget's own blur" aria-label="Use each widget's own blur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-editor-row">
+                <span>Text outline<output id="theme-editor-outline-value" for="theme-editor-outline">40%</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-outline" type="range" min="0" max="100" step="5" value="40" aria-label="Theme text outline strength">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="outlineStrength" title="Use the default outline" aria-label="Use the default outline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <div class="theme-editor-row">
+                <span>Text halo<output id="theme-editor-halo-value" for="theme-editor-halo">100%</output></span>
+                <div class="theme-editor-control">
+                  <input id="theme-editor-halo" type="range" min="0" max="100" step="5" value="100" aria-label="Theme text halo strength">
+                  <button class="theme-editor-clear" type="button" data-theme-clear="haloStrength" title="Use the fully adaptive halo" aria-label="Use the fully adaptive halo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+              <label class="theme-editor-row theme-editor-scrim" id="theme-editor-scrim-row">
+              <span>Soft white scrim<output id="theme-editor-scrim-value">Off</output></span>
+              <span class="toggle-switch"><input id="theme-editor-scrim" type="checkbox" role="switch" aria-label="Soften the wallpaper behind the page text"></span>
+            </label>
+            <label class="theme-editor-row theme-editor-slider-row" id="theme-editor-scrim-strength-row" hidden>
+              <span>Scrim strength<output id="theme-editor-scrim-strength-value" for="theme-editor-scrim-strength">100%</output></span>
+              <div class="theme-editor-control">
+                <input id="theme-editor-scrim-strength" type="range" min="0" max="100" step="5" value="100" aria-label="Theme scrim strength">
+              </div>
+            </label>
+            <p class="theme-editor-hint">Each theme keeps its own colours, shadow, scrim, widget transparency and blur. The reset icon on a card clears that theme's customizations.</p>
+            <footer class="theme-editor-actions">
+              <button class="wallpaper-action secondary" id="theme-editor-defaults" type="button">Use theme defaults</button>
+            </footer>
+          </section>
+
           <section class="wallpaper-editor" id="wallpaper-editor" aria-labelledby="wallpaper-editor-title" hidden>
             <header class="wallpaper-editor-header">
               <div class="editor-title-group">
@@ -772,6 +1251,10 @@
                   <span class="rotation-value" id="wallpaper-rotation-choice">0°</span>
                   <button class="rotate-button" id="rotate-right" type="button" aria-label="Rotate right 90 degrees">↷</button>
                 </div>
+              </div>
+              <div class="adjustment-control">
+                <span>Position <output id="wallpaper-position-value">Centered</output></span>
+                <button class="upload-button" id="wallpaper-pan-reset" type="button">Adjust to frame</button>
               </div>
               <label class="adjustment-control" for="wallpaper-brightness">
                 <span>Brightness <output id="wallpaper-brightness-value" for="wallpaper-brightness">100%</output></span>
@@ -834,6 +1317,21 @@
             </div>
             <p class="media-fetch-help-tip">Some sites hide video files behind sign-in, scripts, or protected streams. If no media address is shown, copy the image itself and use Paste image, or download the video and use Upload video.</p>
           </section>
+        </div>
+        <div class="colour-picker" id="colour-picker" role="dialog" aria-label="Pick a colour" hidden>
+          <div class="colour-picker-area" id="colour-picker-area" role="slider" tabindex="0" aria-label="Saturation and brightness">
+            <span class="colour-picker-knob" id="colour-picker-knob" aria-hidden="true"></span>
+          </div>
+          <div class="colour-picker-hue" id="colour-picker-hue" role="slider" tabindex="0" aria-label="Hue">
+            <span class="colour-picker-hue-knob" id="colour-picker-hue-knob" aria-hidden="true"></span>
+          </div>
+          <div class="colour-picker-foot">
+            <span class="colour-picker-chip" id="colour-picker-chip" aria-hidden="true"></span>
+            <input class="colour-picker-hex" id="colour-picker-hex" type="text" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Hex colour">
+            <button class="colour-picker-action is-confirm" id="colour-picker-confirm" type="button" aria-label="Use this colour" title="Use this colour">&#10003;</button>
+            <button class="colour-picker-action" id="colour-picker-cancel" type="button" aria-label="Close without changing" title="Close without changing">&#215;</button>
+          </div>
+          <div class="colour-picker-recents" id="colour-picker-recents" role="group" aria-label="Recent colours"></div>
         </div>
         <p class="wallpaper-notice" id="wallpaper-notice" role="status" aria-live="polite" hidden></p>
       </dialog>
