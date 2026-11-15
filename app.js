@@ -92,6 +92,17 @@ const zenToggle = document.querySelector("#zen-toggle");
 const zenSettingsTab = document.querySelector("#zen-settings-tab");
 const zenLibrary = document.querySelector("#zen-library");
 const zenKeepList = document.querySelector("#zen-keep-list");
+const shortcutsSettingsTab = document.querySelector("#shortcuts-settings-tab");
+const shortcutsLibrary = document.querySelector("#shortcuts-library");
+const backupSettingsTab = document.querySelector("#backup-settings-tab");
+const backupLibrary = document.querySelector("#backup-library");
+const backupExportButton = document.querySelector("#backup-export");
+const backupImportButton = document.querySelector("#backup-import");
+const backupFileInput = document.querySelector("#backup-file");
+const backupIncludeMedia = document.querySelector("#backup-include-media");
+const backupStatus = document.querySelector("#backup-status");
+const backupSummary = document.querySelector("#backup-summary");
+const backupLast = document.querySelector("#backup-last");
 const quoteDefaults = {
   welcome: "Take a breath. You're right where you need to be.",
   title: "Make today yours",
@@ -1920,6 +1931,9 @@ for (const key of Object.keys(quoteDefaults)) {
     quoteInputs[key].value = currentQuotes[key];
     quoteElements[key].textContent = currentQuotes[key];
     saveQuotes();
+    /* With a custom quote library the headline on the page is one of those, so
+       typing here edits the fallback and the page returns to the library. */
+    if (key === "title" && customQuotes.length) paintCustomQuote();
   });
 }
 
@@ -1939,9 +1953,165 @@ document.querySelectorAll(".quote-reset").forEach((button) => {
     quoteInputs[key].value = quoteDefaults[key];
     quoteElements[key].textContent = quoteDefaults[key];
     saveQuotes();
+    if (key === "title" && customQuotes.length) paintCustomQuote();
   });
 });
+/* ==================== Custom quotes ==================== */
+
+/* A small library of the user's own lines. It lives in its own key so the three
+   editable messages stay exactly as they were; when the list has something in
+   it, a new tab shows one of these as the main quote and the main quote field
+   becomes the fallback for an empty list. */
+const customQuotesStorageKey = "stillroom-custom-quotes";
+const customQuotesMaxCount = 20;
+const customQuoteListElement = document.querySelector("#custom-quote-list");
+const customQuoteEmptyElement = document.querySelector("#custom-quote-empty");
+const customQuoteAddButton = document.querySelector("#custom-quote-add");
+
+function readCustomQuotes() {
+  let stored = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(customQuotesStorageKey) || "null");
+  } catch (error) {
+    stored = null;
+  }
+  if (!Array.isArray(stored)) return [];
+  const seen = new Set();
+  const quotes = [];
+  for (const entry of stored) {
+    if (!entry || typeof entry !== "object") continue;
+    const text = typeof entry.text === "string" ? entry.text.trim().slice(0, 100) : "";
+    if (!text) continue;
+    let id = typeof entry.id === "string" && entry.id ? entry.id.slice(0, 40) : "";
+    if (!id || seen.has(id)) id = `quote-${Date.now().toString(36)}-${quotes.length}`;
+    seen.add(id);
+    quotes.push({ id, text, author: typeof entry.author === "string" ? entry.author.trim().slice(0, 40) : "" });
+    if (quotes.length >= customQuotesMaxCount) break;
+  }
+  return quotes;
+}
+
+let customQuotes = readCustomQuotes();
+
+function saveCustomQuotes() {
+  try {
+    localStorage.setItem(customQuotesStorageKey, JSON.stringify(customQuotes));
+    return true;
+  } catch (error) {
+    console.error("Couldn't save your quotes:", error);
+    showToast("Couldn't save your quotes");
+    return false;
+  }
+}
+
+function customQuoteText(quote) {
+  const text = quote.text.trim();
+  const author = (quote.author || "").trim();
+  return author ? `${text} — ${author}` : text;
+}
+
+/* Shown as the page's main quote. Called on load and whenever the library
+   changes, so an edit is visible straight away instead of next time. */
+function paintCustomQuote(preferredId) {
+  if (!customQuotes.length) {
+    quoteElements.title.textContent = currentQuotes.title;
+    return;
+  }
+  const preferred = preferredId ? customQuotes.find((quote) => quote.id === preferredId) : null;
+  const quote = preferred || customQuotes[Math.floor(Math.random() * customQuotes.length)];
+  quoteElements.title.textContent = customQuoteText(quote);
+}
+
+function customQuoteRow(quote) {
+  const row = document.createElement("div");
+  row.className = "quote-custom-row";
+  row.dataset.customQuote = quote.id;
+
+  const text = document.createElement("input");
+  text.className = "quote-custom-text";
+  text.type = "text";
+  text.maxLength = 100;
+  text.placeholder = "Quote";
+  text.value = quote.text;
+  text.setAttribute("aria-label", "Quote text");
+  text.dataset.customQuoteText = quote.id;
+
+  const author = document.createElement("input");
+  author.className = "quote-custom-author";
+  author.type = "text";
+  author.maxLength = 40;
+  author.placeholder = "Author (optional)";
+  author.value = quote.author;
+  author.setAttribute("aria-label", "Quote author");
+  author.dataset.customQuoteAuthor = quote.id;
+
+  const remove = document.createElement("button");
+  remove.className = "wallpaper-action secondary quote-custom-remove";
+  remove.type = "button";
+  remove.textContent = "Remove";
+  remove.dataset.customQuoteRemove = quote.id;
+
+  row.append(text, author, remove);
+  return row;
+}
+
+function renderCustomQuotes() {
+  if (!customQuoteListElement) return;
+  customQuoteListElement.replaceChildren(...customQuotes.map(customQuoteRow));
+  if (customQuoteEmptyElement) customQuoteEmptyElement.hidden = customQuotes.length > 0;
+  if (customQuoteAddButton) customQuoteAddButton.disabled = customQuotes.length >= customQuotesMaxCount;
+}
+
+function updateCustomQuote(id, field, value) {
+  const quote = customQuotes.find((item) => item.id === id);
+  if (!quote) return;
+  if (field === "text") quote.text = value.slice(0, 100);
+  else quote.author = value.slice(0, 40);
+  saveCustomQuotes();
+  paintCustomQuote(id);
+}
+
+function addCustomQuote() {
+  if (customQuotes.length >= customQuotesMaxCount) {
+    showToast(`${customQuotesMaxCount} quotes is the most this list holds`);
+    return;
+  }
+  const id = `quote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  customQuotes.push({ id, text: "", author: "" });
+  saveCustomQuotes();
+  renderCustomQuotes();
+  const field = document.querySelector(`[data-custom-quote-text="${id}"]`);
+  if (field) field.focus();
+}
+
+function removeCustomQuote(id) {
+  customQuotes = customQuotes.filter((quote) => quote.id !== id);
+  saveCustomQuotes();
+  renderCustomQuotes();
+  paintCustomQuote();
+}
+
+if (customQuoteListElement && !customQuoteListElement.dataset.wired) {
+  customQuoteListElement.dataset.wired = "1";
+  customQuoteListElement.addEventListener("input", (event) => {
+    const text = event.target.closest("[data-custom-quote-text]");
+    if (text) updateCustomQuote(text.dataset.customQuoteText, "text", text.value);
+    const author = event.target.closest("[data-custom-quote-author]");
+    if (author) updateCustomQuote(author.dataset.customQuoteAuthor, "author", author.value);
+  });
+  customQuoteListElement.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-custom-quote-remove]");
+    if (remove) removeCustomQuote(remove.dataset.customQuoteRemove);
+  });
+}
+
+if (customQuoteAddButton) {
+  customQuoteAddButton.addEventListener("click", addCustomQuote);
+}
+
 renderQuotes();
+renderCustomQuotes();
+paintCustomQuote();
 
 function showToast(message) {
   toastElement.textContent = message;
@@ -2144,7 +2314,8 @@ function saveUploadedWallpaper(record) {
   }));
 }
 
-function deleteSavedWallpaper(id, settings) {
+async function deleteSavedWallpaper(id, settings) {
+  await captureUndoState({ label: "Removed a wallpaper", stores: [{ store: "wallpapers", ids: [id] }] });
   return wallpaperDatabase.then((database) => new Promise((resolve, reject) => {
     const transaction = database.transaction(["wallpapers", "preferences"], "readwrite");
     transaction.objectStore("wallpapers").delete(id);
@@ -2261,7 +2432,8 @@ function resetMusicSettings(removeUploadedMusic) {
   }));
 }
 
-function deleteMusicTrack(id) {
+async function deleteMusicTrack(id) {
+  await captureUndoState({ label: "Removed a music track", stores: [{ store: "music-tracks", ids: [id] }] });
   return wallpaperDatabase.then((database) => new Promise((resolve, reject) => {
     const transaction = database.transaction(["music-tracks", "preferences"], "readwrite");
     transaction.objectStore("music-tracks").delete(id);
@@ -3103,7 +3275,7 @@ function createWallpaperCard(wallpaper, group) {
   reorderButton.setAttribute("aria-label", `${wallpaper.name}. ${reorderButton.title}`);
   reorderButton.innerHTML = `
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-      <path transform="translate(-2 0)" d="M8 12V5.5a2 2 0 0 1 4 0V12v-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.2-1.7l-3.6-3.6a2 2 0 0 1 2.8-2.8l1.7 1.7" />
+      <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
     </svg>`;
   reorderButton.addEventListener("click", (event) => {
     event.stopPropagation();
@@ -3988,7 +4160,46 @@ function showThemesLibrary() {
   animateSettingsPanel(themesLibrary);
 }
 
+/* Which nav button owns each panel. The highlight and the section are set in
+   the same place, so a panel opened from a custom shortcut, or restored when
+   the dialog reopens, cannot leave another name lit in the sidebar. */
+const settingsPanelTabs = new Map([
+  [wallpaperLibrary, wallpaperSettingsTab],
+  [wallpaperEditor, wallpaperSettingsTab],
+  [musicLibrary, musicSettingsTab],
+  [quotesLibrary, quotesSettingsTab],
+  [timeWeatherLibrary, timeWeatherSettingsTab],
+  [widgetsLibrary, widgetsSettingsTab],
+  [themesLibrary, themesSettingsTab],
+  [zenLibrary, zenSettingsTab],
+  [shortcutsLibrary, shortcutsSettingsTab],
+  [backupLibrary, backupSettingsTab]
+]);
+let lastSettingsTab = null;
+
 function animateSettingsPanel(panel) {
+  /* One place decides what the dialog is showing. Every show*Library() used to
+     hide its own list of siblings, so a panel added later (Backup, Shortcuts)
+     could stay visible, and a late async show could pull the wallpaper list
+     back over a section the user had already chosen. */
+  for (const section of document.querySelectorAll('.settings-content > section')) {
+    if (section === panel) continue;
+    section.hidden = true;
+  }
+  panel.hidden = false;
+  /* The theme editor is declared further down the file, so it is matched by
+     its id rather than by reference. */
+  const ownerTab = settingsPanelTabs.get(panel)
+    || (panel && panel.id === "theme-editor" ? themesSettingsTab : null);
+  if (ownerTab) {
+    for (const item of document.querySelectorAll('.settings-nav-item')) {
+      const active = item === ownerTab;
+      item.classList.toggle('is-active', active);
+      if (active) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+    lastSettingsTab = ownerTab;
+  }
   panel.classList.remove("settings-panel-enter");
   void panel.offsetWidth;
   panel.classList.add("settings-panel-enter");
@@ -4070,10 +4281,11 @@ settingsToggle.addEventListener("click", async () => {
       return;
     }
 
-    // 2. Handle opening
+    // 2. Handle opening, back on whichever panel was open last time
     await Promise.all([wallpaperReady, musicReady]);
     renderWallpaperGrid();
-    showWallpaperLibrary();
+    if (lastSettingsTab && lastSettingsTab.isConnected) lastSettingsTab.click();
+    else showWallpaperLibrary();
 
     // Ensure style is grid before showing
     wallpaperDialog.style.display = 'grid';
@@ -4810,7 +5022,9 @@ try {
   console.error("Couldn't read the theme order:", error);
 }
 
-const themeHandSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path transform="translate(-2 0)" d="M8 12V5.5a2 2 0 0 1 4 0V12v-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.2-1.7l-3.6-3.6a2 2 0 0 1 2.8-2.8l1.7 1.7"/></svg>';
+/* An open hand: four fingers, the palm and a thumb, drawn as strokes so the
+   icon inherits each handle's colour. Used by every "hold & drag" handle. */
+const themeHandSvg = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>';
 
 function themeGroupFor(grid) {
   return grid && grid.id === "user-theme-grid" ? "user" : "system";
@@ -5201,9 +5415,10 @@ for (const scrollGrid of document.querySelectorAll("[data-theme-grid-scroll]")) 
   scrollGrid.addEventListener("wheel", themeGridWheel, { passive: false });
 }
 
-function deleteUserTheme(id) {
+async function deleteUserTheme(id) {
   const index = userThemes.findIndex((theme) => theme.id === id);
   if (index < 0) return;
+  await captureUndoState({ label: "Removed a theme" });
   const [removed] = userThemes.splice(index, 1);
   delete themePresets[id];
   if (themeOverrides[id]) {
@@ -5607,6 +5822,9 @@ document.querySelector("#quotes-reset-settings").addEventListener("click", () =>
     currentQuotes = { ...quoteDefaults };
     setQuoteFont("");
     setQuoteSize(100);
+    customQuotes = [];
+    saveCustomQuotes();
+    renderCustomQuotes();
     renderQuotes();
     if (!saveQuotes()) return;
     showToast("Quotes reset");
@@ -6265,6 +6483,7 @@ const BASE_WIDGET_DEFS = [
   { id: "date",         selector: "#date",               label: "Date",             min: { w: 160, h: 40 }, scales: true },
   { id: "weather-note", selector: ".weather",            label: "Weather note",     min: { w: 170, h: 46 } },
   { id: "focus-timer",  selector: ".focus-widget",       label: "Focus timer",      min: { w: 150, h: 165 } },
+  { id: "notes",        selector: "#widget-notes",        label: "Notes",            min: { w: 250, h: 150 }, defaultHidden: true },
   { id: "greeting",     selector: ".welcome",            label: "Greeting",         min: { w: 220, h: 88 } }
 ];
 const PHOTO_WIDGET_PREFIX = "photo-";
@@ -6277,6 +6496,922 @@ const widgetElements = {};
 for (const def of BASE_WIDGET_DEFS) {
   widgetElements[def.id] = document.querySelector(def.selector);
 }
+
+/* ==================== Quick access links ==================== */
+
+/* The bar's contents, its length and its tile size all belong to the user.
+   `stillroom-quick-links` holds the ordered list (the four presets until the
+   list is edited), `…-count` how many of it the bar shows and `…-size` the
+   tile width in pixels. All three ride along in a backup and in the sync
+   folder because they are ordinary `stillroom-` localStorage keys. */
+const quickLinksStorageKey = "stillroom-quick-links";
+const quickLinksCountStorageKey = "stillroom-quick-links-count";
+const quickLinksSizeStorageKey = "stillroom-quick-links-size";
+const quickLinksDefaultCount = 4;
+const quickLinksMaxCount = 12;
+const quickLinksDefaultSize = 112;
+const quickLinksMinSize = 72;
+const quickLinksMaxSize = 160;
+const quickLinksDefaultLinks = [
+  { key: "youtube", label: "YouTube", url: "https://www.youtube.com/" },
+  { key: "google", label: "Google", url: "https://www.google.com/" },
+  { key: "pinterest", label: "Pinterest", url: "https://www.pinterest.com/" },
+  { key: "steam", label: "Steam", url: "https://store.steampowered.com/" }
+];
+const quickLinksIcons = {
+  youtube: '<svg viewBox="0 0 24 24"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>',
+  google: "G",
+  pinterest: "P",
+  steam: '<svg viewBox="0 0 24 24"><path d="M12.4 2a10 10 0 0 0-9.9 8.7l5.4 2.2a3.2 3.2 0 0 1 1.8-.5l2.4-3.5v-.1a4 4 0 1 1 4 4h-.1l-3.5 2.5a3.2 3.2 0 0 1-6.3.7L2.4 14a10 10 0 1 0 10-12Zm3.7 9.5a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM10 15.8c-.8 0-1.5.4-1.8 1.1l1.9.8a1.3 1.3 0 0 0 1.7-.7 1.3 1.3 0 0 0-.7-1.7 1.4 1.4 0 0 0-1.1 0Z"/></svg>'
+};
+
+function quickLinkUrl(value) {
+  const text = String(value || "").trim();
+  if (!text) return "";
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`;
+  try {
+    const url = new URL(withScheme);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+    return url.href;
+  } catch (error) {
+    return "";
+  }
+}
+
+function quickLinkHostLabel(url) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch (error) {
+    return "Site";
+  }
+}
+
+function quickLinkLetter(link) {
+  const source = (link.label || "").trim() || quickLinkHostLabel(quickLinkUrl(link.url));
+  const letter = source.replace(/[^a-z0-9]/i, "").charAt(0);
+  return letter ? letter.toUpperCase() : "•";
+}
+
+function readQuickLinksNumber(key, fallback, min, max) {
+  const raw = Number(localStorage.getItem(key));
+  if (localStorage.getItem(key) === null || !Number.isFinite(raw)) return fallback;
+  return Math.round(clampVal(raw, min, max));
+}
+
+function quickLinkCount() {
+  return readQuickLinksNumber(quickLinksCountStorageKey, quickLinksDefaultCount, 1, quickLinksMaxCount);
+}
+
+function quickLinkSize() {
+  return readQuickLinksNumber(quickLinksSizeStorageKey, quickLinksDefaultSize, quickLinksMinSize, quickLinksMaxSize);
+}
+
+function readQuickLinks() {
+  let stored = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(quickLinksStorageKey) || "null");
+  } catch (error) {
+    stored = null;
+  }
+  if (!Array.isArray(stored)) return quickLinksDefaultLinks.map((link) => ({ ...link }));
+  const seen = new Set();
+  const links = [];
+  for (const entry of stored) {
+    if (!entry || typeof entry !== "object") continue;
+    let key = typeof entry.key === "string" ? entry.key.trim().slice(0, 40) : "";
+    if (!key || seen.has(key)) key = `custom-${Date.now().toString(36)}-${links.length}`;
+    seen.add(key);
+    links.push({
+      key,
+      label: typeof entry.label === "string" ? entry.label.slice(0, 24) : "",
+      url: typeof entry.url === "string" ? entry.url : "",
+      /* A picture picked by hand lives with the link, so it travels in a
+         backup and through the sync folder like the name and address do. */
+      icon: typeof entry.icon === "string" && entry.icon.startsWith("data:image/") && entry.icon.length <= 400000
+        ? entry.icon
+        : ""
+    });
+  }
+  return links;
+}
+
+let quickLinks = readQuickLinks();
+
+function saveQuickLinks() {
+  try {
+    localStorage.setItem(quickLinksStorageKey, JSON.stringify(quickLinks));
+    return true;
+  } catch (error) {
+    showToast("Couldn't save your sites");
+    return false;
+  }
+}
+
+/* A picture the user picked for a site. It is held on the link itself as a
+   small PNG data URL (drawn down to 96 px when it is chosen), which keeps it
+   with the name and address in `stillroom-quick-links` — so a backup or the
+   sync folder carries it too — and makes the tile independent of whatever the
+   site serves, or fails to serve. */
+let quickLinkIconTarget = "";
+
+function quickLinkCustomIcon(link) {
+  return link && typeof link.icon === "string" && link.icon.startsWith("data:image/") ? link.icon : "";
+}
+
+function paintQuickLinkIcon(host, link) {
+  const custom = quickLinkCustomIcon(link);
+  if (custom) {
+    paintQuickLinkFavicon(host, custom, "custom");
+    return;
+  }
+  addQuickLinkFavicon(host, link);
+}
+
+function chooseQuickLinkIcon(key) {
+  quickLinkIconTarget = key;
+  const input = document.querySelector("#quick-links-icon-file");
+  if (!input) return;
+  input.value = "";
+  input.click();
+}
+
+function quickLinkIconFromFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type.startsWith("image/")) {
+      reject(new Error("Choose an image file."));
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      reject(new Error("That image is larger than 4 MB."));
+      return;
+    }
+    const source = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      try {
+        const size = 96;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d");
+        const scale = Math.min(size / image.width, size / image.height) || 1;
+        const width = Math.max(1, Math.round(image.width * scale));
+        const height = Math.max(1, Math.round(image.height * scale));
+        context.drawImage(image, Math.round((size - width) / 2), Math.round((size - height) / 2), width, height);
+        resolve(canvas.toDataURL("image/png"));
+      } catch (error) {
+        reject(new Error("That image couldn't be used."));
+      } finally {
+        URL.revokeObjectURL(source);
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(source);
+      reject(new Error("That image couldn't be read."));
+    };
+    image.src = source;
+  });
+}
+
+function setQuickLinkIcon(key, dataUrl) {
+  const link = quickLinks.find((item) => item.key === key);
+  if (!link) return;
+  link.icon = dataUrl;
+  saveQuickLinks();
+  renderQuickLinks();
+  syncQuickLinksUI();
+}
+
+function clearQuickLinkIcon(key) {
+  const link = quickLinks.find((item) => item.key === key);
+  if (!link) return;
+  link.icon = "";
+  saveQuickLinks();
+  renderQuickLinks();
+  syncQuickLinksUI();
+}
+
+/* ==================== Favicon cache ==================== */
+
+/* Icons are fetched once and kept as data URLs in their own database, so a new
+   tab paints them from disk instead of waiting on the network. localStorage is
+   deliberately not used: those keys ride along in backups and the sync folder,
+   and a cache is not something to copy between profiles. */
+const quickLinkFaviconDatabaseName = "stillroom-favicons";
+const quickLinkFaviconStoreName = "icons";
+const quickLinkFaviconMaxAge = 30 * 24 * 60 * 60 * 1000;
+const quickLinkFaviconRetryAge = 3 * 24 * 60 * 60 * 1000;
+const quickLinkFaviconPruneAge = 90 * 24 * 60 * 60 * 1000;
+let quickLinkFavicons = new Map();
+let quickLinkFaviconsLoaded = null;
+let quickLinkFaviconsReady = false;
+const quickLinkFaviconLoads = new Map();
+
+function quickLinkFaviconDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(quickLinkFaviconDatabaseName, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(quickLinkFaviconStoreName)) {
+        request.result.createObjectStore(quickLinkFaviconStoreName, { keyPath: "host" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("The favicon cache is unavailable."));
+  });
+}
+
+/* Read once per page: after this the bar paints from memory, synchronously. */
+async function loadQuickLinkFavicons() {
+  try {
+    const database = await quickLinkFaviconDatabase();
+    const records = await new Promise((resolve) => {
+      const transaction = database.transaction(quickLinkFaviconStoreName, "readonly");
+      const request = transaction.objectStore(quickLinkFaviconStoreName).getAll();
+      request.onsuccess = () => resolve(request.result || []);
+      request.onerror = () => resolve([]);
+    });
+    database.close();
+    const now = Date.now();
+    for (const record of records) {
+      if (!record || typeof record.host !== "string") continue;
+      const at = Number(record.at) || 0;
+      if (now - at > quickLinkFaviconPruneAge) continue;
+      quickLinkFavicons.set(record.host, {
+        dataUrl: typeof record.dataUrl === "string" ? record.dataUrl : "",
+        failed: Boolean(record.failed),
+        at
+      });
+    }
+  } catch (error) {
+    /* Without a cache every tile loads its icon from the network, as before. */
+  }
+}
+
+async function saveQuickLinkFavicon(record) {
+  try {
+    const database = await quickLinkFaviconDatabase();
+    await new Promise((resolve) => {
+      const transaction = database.transaction(quickLinkFaviconStoreName, "readwrite");
+      transaction.objectStore(quickLinkFaviconStoreName).put(record);
+      transaction.oncomplete = resolve;
+      transaction.onerror = resolve;
+      transaction.onabort = resolve;
+    });
+    database.close();
+  } catch (error) {
+    /* The icon is on screen already; only the next paint pays again. */
+  }
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.onerror = () => resolve("");
+    reader.readAsDataURL(blob);
+  });
+}
+
+/* The cache is read once per page. Nothing fetches an icon before that read
+   has answered, or a slow read would look like an empty cache and a site with
+   a perfectly good stored icon could be overwritten by a failed request. */
+function quickLinkFaviconBoot() {
+  if (!quickLinkFaviconsLoaded) {
+    quickLinkFaviconsLoaded = loadQuickLinkFavicons().then(() => {
+      quickLinkFaviconsReady = true;
+    });
+  }
+  return quickLinkFaviconsLoaded;
+}
+
+/* Returns the icon's data URL, fetching it at most once per session per site.
+   A site with neither file is remembered as a miss for a few days so every new
+   tab does not ask again. */
+async function ensureQuickLinkFavicon(origin) {
+  if (!quickLinkFaviconsReady) await quickLinkFaviconBoot();
+  const cached = quickLinkFavicons.get(origin);
+  const now = Date.now();
+  if (cached && cached.dataUrl && now - cached.at < quickLinkFaviconMaxAge) return cached.dataUrl;
+  if (cached && !cached.dataUrl && cached.failed && now - cached.at < quickLinkFaviconRetryAge) return "";
+  if (quickLinkFaviconLoads.has(origin)) return quickLinkFaviconLoads.get(origin);
+
+  const task = (async () => {
+    /* The site's own files, biggest first: the classic /favicon.ico and then
+       the apple-touch-icon many sites ship at a larger size. No third-party
+       icon service is asked, so only the site a link points at learns it. */
+    for (const source of [`${origin}/favicon.ico`, `${origin}/apple-touch-icon.png`]) {
+      try {
+        const response = await fetch(source, { credentials: "omit", referrerPolicy: "no-referrer" });
+        if (!response.ok) continue;
+        const blob = await response.blob();
+        if (!blob.size || blob.size > 512 * 1024) continue;
+        const dataUrl = await blobToDataUrl(blob);
+        if (!dataUrl.startsWith("data:image/")) continue;
+        const record = { host: origin, dataUrl, failed: false, at: Date.now() };
+        quickLinkFavicons.set(origin, record);
+        await saveQuickLinkFavicon(record);
+        return dataUrl;
+      } catch (error) {
+        /* Try the next source. */
+      }
+    }
+    /* A refresh that fails must never throw away an icon that already works:
+       offline new tabs keep painting what the cache had. */
+    const existing = quickLinkFavicons.get(origin);
+    if (existing && existing.dataUrl) return existing.dataUrl;
+    const record = { host: origin, dataUrl: "", failed: true, at: Date.now() };
+    quickLinkFavicons.set(origin, record);
+    await saveQuickLinkFavicon(record);
+    return "";
+  })().finally(() => quickLinkFaviconLoads.delete(origin));
+
+  quickLinkFaviconLoads.set(origin, task);
+  return task;
+}
+
+/* Puts the image where the mark is and drops the mark once it has decoded. A
+   data URL paints from disk, so this is synchronous and there is no flash. */
+function paintQuickLinkFavicon(host, dataUrl, origin) {
+  const existing = host.querySelector("img.quick-link-favicon");
+  if (existing) existing.remove();
+  const image = document.createElement("img");
+  image.className = "quick-link-favicon";
+  image.alt = "";
+  image.decoding = "async";
+  image.dataset.favicon = origin;
+  image.src = dataUrl;
+  image.addEventListener("load", () => {
+    host.classList.add("has-favicon");
+    const mark = host.querySelector(".shortcut-icon-mark, .quick-links-badge-letter");
+    if (mark) mark.remove();
+  }, { once: true });
+  image.addEventListener("error", () => image.remove(), { once: true });
+  host.append(image);
+}
+
+function refreshQuickLinkFavicon(origin, dataUrl) {
+  document.querySelectorAll("img.quick-link-favicon").forEach((image) => {
+    if (image.dataset.favicon === origin && image.src !== dataUrl) image.src = dataUrl;
+  });
+}
+
+/* Forget one site's icon so its row's Refresh really goes back to the site. */
+async function forgetQuickLinkFavicon(origin) {
+  quickLinkFavicons.delete(origin);
+  quickLinkFaviconLoads.delete(origin);
+  try {
+    const database = await quickLinkFaviconDatabase();
+    await new Promise((resolve) => {
+      const transaction = database.transaction(quickLinkFaviconStoreName, "readwrite");
+      transaction.objectStore(quickLinkFaviconStoreName).delete(origin);
+      transaction.oncomplete = resolve;
+      transaction.onerror = resolve;
+      transaction.onabort = resolve;
+    });
+    database.close();
+  } catch (error) {
+    /* The map is already empty, so the next fetch is a real one. */
+  }
+}
+
+function quickLinkIconAge(at) {
+  const seconds = Math.max(0, Math.round((Date.now() - Number(at) || 0) / 1000));
+  if (seconds < 60) return "just now";
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.round(hours / 24);
+  if (days < 60) return `${days} day${days === 1 ? "" : "s"} ago`;
+  const months = Math.round(days / 30);
+  return `${months} month${months === 1 ? "" : "s"} ago`;
+}
+
+/* What the row says under the address: where the tile's picture came from and,
+   when it came from the site, how old the copy is. */
+function quickLinkIconMeta(link) {
+  if (quickLinkCustomIcon(link)) return { text: "Using your own picture", action: "" };
+  const url = quickLinkUrl(link.url);
+  if (!url) return { text: "Add an address to fetch its icon", action: "" };
+  const record = quickLinkFavicons.get(new URL(url).origin);
+  if (!record) return { text: "Icon not fetched yet", action: "Fetch icon" };
+  if (!record.dataUrl) return { text: `No icon on that site (checked ${quickLinkIconAge(record.at)})`, action: "Try again" };
+  return { text: `Icon saved ${quickLinkIconAge(record.at)}`, action: "Refresh" };
+}
+
+function fillQuickLinkMeta(cell, link) {
+  const meta = quickLinkIconMeta(link);
+  const text = document.createElement("span");
+  text.className = "quick-links-meta-text";
+  text.textContent = meta.text;
+  cell.replaceChildren(text);
+  if (!meta.action) return;
+  const button = document.createElement("button");
+  button.className = "quick-links-icon-refresh";
+  button.type = "button";
+  button.textContent = meta.action;
+  button.title = "Fetch this site's icon again";
+  button.dataset.quickLinkIconRefresh = link.key;
+  cell.append(button);
+}
+
+function refreshAllQuickLinkIconMeta() {
+  for (const link of quickLinks) {
+    const cell = document.querySelector(`[data-quick-link-meta="${link.key}"]`);
+    if (cell) fillQuickLinkMeta(cell, link);
+  }
+}
+
+function refreshQuickLinkIconMeta(origin) {
+  for (const link of quickLinks) {
+    const url = quickLinkUrl(link.url);
+    if (!url) continue;
+    if (new URL(url).origin !== origin) continue;
+    const cell = document.querySelector(`[data-quick-link-meta="${link.key}"]`);
+    if (cell) fillQuickLinkMeta(cell, link);
+  }
+}
+
+/* One site only: drop its record, then fetch it again and say how that went. */
+async function refreshQuickLinkIcon(key) {
+  const link = quickLinks.find((item) => item.key === key);
+  const url = link ? quickLinkUrl(link.url) : "";
+  if (!link || !url) return;
+  const origin = new URL(url).origin;
+  await forgetQuickLinkFavicon(origin);
+  refreshQuickLinkIconMeta(origin);
+  renderQuickLinks();
+  const dataUrl = await ensureQuickLinkFavicon(origin);
+  renderQuickLinks();
+  refreshQuickLinkIconMeta(origin);
+  const label = (link.label || "").trim() || quickLinkHostLabel(url);
+  showToast(dataUrl ? `Fetched a new icon for ${label}` : `No icon found for ${label}`);
+}
+
+/* Forget every downloaded icon and fetch them again: the map goes first so a
+   cleared icon cannot be painted from memory afterwards. Custom pictures live
+   on the links, so they are untouched. */
+async function clearQuickLinkFaviconCache() {
+  quickLinkFavicons = new Map();
+  quickLinkFaviconLoads.clear();
+  try {
+    const database = await quickLinkFaviconDatabase();
+    await new Promise((resolve) => {
+      const transaction = database.transaction(quickLinkFaviconStoreName, "readwrite");
+      transaction.objectStore(quickLinkFaviconStoreName).clear();
+      transaction.oncomplete = resolve;
+      transaction.onerror = resolve;
+      transaction.onabort = resolve;
+    });
+    database.close();
+  } catch (error) {
+    /* The empty map already forces a refetch; the next write rebuilds what it can. */
+  }
+  renderQuickLinks();
+  syncQuickLinksUI();
+  const fetching = quickLinks.filter((link) => quickLinkUrl(link.url) && !quickLinkCustomIcon(link)).length;
+  showToast(fetching
+    ? `Icon cache cleared — fetching ${fetching} icon${fetching === 1 ? "" : "s"} again`
+    : "Icon cache cleared");
+}
+
+function addQuickLinkFavicon(host, link) {
+  const url = quickLinkUrl(link.url);
+  if (!url) return;
+  let origin;
+  try {
+    origin = new URL(url).origin;
+  } catch (error) {
+    return;
+  }
+  if (!quickLinkFaviconsReady) {
+    quickLinkFaviconBoot().then(() => {
+      if (host.isConnected) addQuickLinkFavicon(host, link);
+    });
+    return;
+  }
+  const cached = quickLinkFavicons.get(origin);
+  if (cached && cached.dataUrl) {
+    paintQuickLinkFavicon(host, cached.dataUrl, origin);
+    if (Date.now() - cached.at > quickLinkFaviconMaxAge) {
+      ensureQuickLinkFavicon(origin).then((dataUrl) => {
+        if (dataUrl) refreshQuickLinkFavicon(origin, dataUrl);
+      });
+    }
+    return;
+  }
+  ensureQuickLinkFavicon(origin).then((dataUrl) => {
+    refreshQuickLinkIconMeta(origin);
+    if (!dataUrl || !host.isConnected) return;
+    if (!host.querySelector("img.quick-link-favicon")) paintQuickLinkFavicon(host, dataUrl, origin);
+  });
+}
+
+/* One anchor per site. While a favicon loads the tile shows the mark it used
+   to have — the preset's symbol, or the site's initial in a square — and that
+   mark is replaced only once the image has actually arrived. */
+function quickLinkAnchor(link) {
+  const anchor = document.createElement("a");
+  anchor.className = "shortcut";
+  anchor.href = quickLinkUrl(link.url);
+  anchor.dataset.quickLink = link.key;
+  const icon = document.createElement("span");
+  const preset = quickLinksIcons[link.key] ? link.key : "";
+  icon.className = `shortcut-icon${preset ? ` ${preset}` : " custom"}`;
+  icon.setAttribute("aria-hidden", "true");
+  const mark = document.createElement("span");
+  mark.className = "shortcut-icon-mark";
+  if (preset) mark.innerHTML = quickLinksIcons[preset];
+  else mark.textContent = quickLinkLetter(link);
+  icon.append(mark);
+  paintQuickLinkIcon(icon, link);
+  const label = document.createElement("span");
+  label.textContent = (link.label || "").trim() || quickLinkHostLabel(quickLinkUrl(link.url));
+  anchor.append(icon, label);
+  return anchor;
+}
+
+/* Redraws the bar from the list: the first `count` sites with a usable address
+   appear, and the tile width is handed to CSS as one variable. */
+function renderQuickLinks() {
+  const nav = document.querySelector(".shortcuts");
+  if (!nav) return;
+  nav.style.setProperty("--shortcut-tile", `${quickLinkSize()}px`);
+  const ready = quickLinks
+    .filter((link) => quickLinkUrl(link.url))
+    .slice(0, quickLinkCount())
+    .map(quickLinkAnchor);
+  nav.replaceChildren(...ready);
+}
+
+/* Count and size drive the tile geometry, so the widget box is refitted to the
+   content the user just chose — otherwise a bigger tile would spill out of the
+   box it was positioned in. */
+function fitQuickAccessWidget() {
+  const element = widgetElements.shortcuts;
+  const state = widgetState && widgetState.shortcuts;
+  if (!element || !state || !state.visible) return;
+  const natural = widgetNatural.shortcuts;
+  const scale = natural && natural.scale ? natural.scale : 1;
+  /* Measured with the height released. The element is a fixed-size box, so its
+     own scrollHeight just repeats the height it already has: the box could grow
+     for a bigger tile and then never come back down. */
+  const previousHeight = element.style.height;
+  element.style.height = "auto";
+  const width = element.offsetWidth;
+  const height = element.offsetHeight;
+  element.style.height = previousHeight;
+  if (!width || !height) return;
+  const min = widgetMin("shortcuts");
+  const nextWidth = Math.max(min.w, Math.ceil(width * scale));
+  const nextHeight = Math.max(min.h, Math.ceil(height * scale));
+  if (Math.abs(nextWidth - state.w) < 2 && Math.abs(nextHeight - state.h) < 2) return;
+  state.w = nextWidth;
+  state.h = nextHeight;
+  saveWidgetState();
+  applyWidgetPositions();
+}
+
+function setQuickLinkCount(value) {
+  const next = Math.round(clampVal(Number(value) || quickLinksDefaultCount, 1, quickLinksMaxCount));
+  localStorage.setItem(quickLinksCountStorageKey, String(next));
+  renderQuickLinks();
+  fitQuickAccessWidget();
+  syncQuickLinksUI();
+}
+
+function setQuickLinkSize(value) {
+  const next = Math.round(clampVal(Number(value) || quickLinksDefaultSize, quickLinksMinSize, quickLinksMaxSize));
+  localStorage.setItem(quickLinksSizeStorageKey, String(next));
+  renderQuickLinks();
+  fitQuickAccessWidget();
+  syncQuickLinksUI();
+}
+
+function updateQuickLink(key, field, value) {
+  const link = quickLinks.find((item) => item.key === key);
+  if (!link) return;
+  if (field === "label") link.label = value.slice(0, 24);
+  else link.url = value;
+  saveQuickLinks();
+  renderQuickLinks();
+}
+
+function normalizeQuickLinkField(key) {
+  const link = quickLinks.find((item) => item.key === key);
+  if (!link) return;
+  const normalized = quickLinkUrl(link.url);
+  if (normalized) link.url = normalized;
+  saveQuickLinks();
+  renderQuickLinks();
+  syncQuickLinksUI();
+}
+
+function removeQuickLink(key) {
+  quickLinks = quickLinks.filter((item) => item.key !== key);
+  saveQuickLinks();
+  renderQuickLinks();
+  fitQuickAccessWidget();
+  syncQuickLinksUI();
+}
+
+function addQuickLink() {
+  if (quickLinks.length >= quickLinksMaxCount) {
+    showToast(`${quickLinksMaxCount} sites is the most the bar holds`);
+    return;
+  }
+  const key = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  quickLinks.push({ key, label: "", url: "" });
+  saveQuickLinks();
+  syncQuickLinksUI();
+  const field = document.querySelector(`[data-quick-link-name="${key}"]`);
+  if (field) {
+    field.focus();
+    field.select();
+  }
+}
+
+/* The rows reorder by dragging their hand — or, for a keyboard, with the arrow
+   keys while it has focus. The array order is the order on the bar, so a drag
+   is a splice in the array plus the matching DOM move. */
+let quickLinkDrag = null;
+
+function moveQuickLinkTo(key, index) {
+  const from = quickLinks.findIndex((link) => link.key === key);
+  if (from < 0) return false;
+  const target = Math.max(0, Math.min(quickLinks.length - 1, index));
+  if (target === from) return false;
+  const [moved] = quickLinks.splice(from, 1);
+  quickLinks.splice(target, 0, moved);
+  return true;
+}
+
+function quickLinkDragStart(event, handle) {
+  if (event.pointerType === "mouse" && event.button !== 0) return;
+  const row = handle.closest("[data-quick-link-row]");
+  if (!row) return;
+  event.preventDefault();
+  quickLinkDrag = {
+    key: row.dataset.quickLinkRow,
+    row,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+    moved: false
+  };
+  row.classList.add("is-dragging");
+  try {
+    if (handle.setPointerCapture) handle.setPointerCapture(event.pointerId);
+  } catch (error) {
+    /* A pointer Chrome no longer tracks: the list still follows the moves. */
+  }
+}
+
+function quickLinkDragMove(event) {
+  const drag = quickLinkDrag;
+  if (!drag || drag.pointerId !== event.pointerId) return;
+  if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) return;
+  drag.moved = true;
+  const list = drag.row.parentElement;
+  if (!list) return;
+  const others = [...list.querySelectorAll("[data-quick-link-row]")].filter((row) => row !== drag.row);
+  let reference = null;
+  for (const row of others) {
+    const bounds = row.getBoundingClientRect();
+    if (event.clientY < bounds.top + bounds.height / 2) {
+      reference = row;
+      break;
+    }
+  }
+  if (drag.row.nextElementSibling === reference) return;
+  if (reference) list.insertBefore(drag.row, reference);
+  else list.appendChild(drag.row);
+  /* The DOM is now the new order; copy it back onto the array so a drop is
+     nothing more than saving what is already on screen. */
+  const order = [...list.querySelectorAll("[data-quick-link-row]")].map((row) => row.dataset.quickLinkRow);
+  quickLinks.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  renderQuickLinks();
+}
+
+function quickLinkDragEnd(event) {
+  const drag = quickLinkDrag;
+  if (!drag || (event && drag.pointerId !== event.pointerId)) return;
+  quickLinkDrag = null;
+  drag.row.classList.remove("is-dragging");
+  if (!drag.moved) return;
+  saveQuickLinks();
+  renderQuickLinks();
+  fitQuickAccessWidget();
+  syncQuickLinksUI();
+}
+
+function nudgeQuickLink(key, step) {
+  const index = quickLinks.findIndex((link) => link.key === key);
+  if (index < 0 || !moveQuickLinkTo(key, index + step)) return;
+  saveQuickLinks();
+  renderQuickLinks();
+  syncQuickLinksUI();
+  const handle = document.querySelector(`[data-quick-link-handle="${key}"]`);
+  if (handle) handle.focus();
+}
+
+function quickLinksEditorRow(link) {
+  const row = document.createElement("div");
+  row.className = "quick-links-row";
+  row.dataset.quickLinkRow = link.key;
+
+  const handle = document.createElement("button");
+  handle.className = "quick-links-handle";
+  handle.type = "button";
+  handle.title = "Hold & drag to reorder, or use the arrow keys";
+  handle.dataset.quickLinkHandle = link.key;
+  handle.setAttribute("aria-label", `${(link.label || "").trim() || quickLinkHostLabel(quickLinkUrl(link.url))} — hold and drag to reorder, or use the arrow keys`);
+  handle.innerHTML = themeHandSvg;
+
+  const badge = document.createElement("button");
+  badge.className = "quick-links-badge";
+  badge.type = "button";
+  badge.dataset.quickLinkBadge = link.key;
+  badge.dataset.quickLinkIcon = link.key;
+  badge.title = "Choose an icon for this site";
+  badge.setAttribute("aria-label", `Choose an icon for ${(link.label || "").trim() || quickLinkHostLabel(quickLinkUrl(link.url))}`);
+  const badgeLetter = document.createElement("span");
+  badgeLetter.className = "quick-links-badge-letter";
+  badgeLetter.textContent = quickLinkLetter(link);
+  badge.append(badgeLetter);
+  paintQuickLinkIcon(badge, link);
+
+  const name = document.createElement("input");
+  name.className = "quick-links-field quick-links-name";
+  name.type = "text";
+  name.maxLength = 24;
+  name.placeholder = "Name";
+  name.value = link.label;
+  name.setAttribute("aria-label", "Site name");
+  name.dataset.quickLinkName = link.key;
+
+  const url = document.createElement("input");
+  url.className = "quick-links-field quick-links-url";
+  url.type = "text";
+  url.placeholder = "https://example.com";
+  url.spellcheck = false;
+  url.value = link.url;
+  url.setAttribute("aria-label", "Site address");
+  url.dataset.quickLinkUrl = link.key;
+
+  const clear = document.createElement("button");
+  clear.className = "quick-links-icon-clear";
+  clear.type = "button";
+  clear.textContent = "Clear icon";
+  clear.title = "Go back to the site's own icon";
+  clear.dataset.quickLinkIconClear = link.key;
+  clear.hidden = !quickLinkCustomIcon(link);
+
+  const remove = document.createElement("button");
+  remove.className = "quick-links-remove";
+  remove.type = "button";
+  remove.textContent = "Remove";
+  remove.dataset.quickLinkRemove = link.key;
+
+  const meta = document.createElement("div");
+  meta.className = "quick-links-meta";
+  meta.dataset.quickLinkMeta = link.key;
+  fillQuickLinkMeta(meta, link);
+
+  row.append(handle, badge, name, url, clear, remove, meta);
+  return row;
+}
+
+function syncQuickLinksUI() {
+  const count = quickLinkCount();
+  const size = quickLinkSize();
+  const countRange = document.querySelector("#quick-links-count");
+  const countValue = document.querySelector("#quick-links-count-value");
+  if (countRange) countRange.value = String(count);
+  if (countValue) countValue.textContent = `${Math.min(count, quickLinks.length)} of ${quickLinks.length}`;
+  const iconFile = document.querySelector("#quick-links-icon-file");
+  if (iconFile && !iconFile.dataset.wired) {
+    iconFile.dataset.wired = "1";
+    iconFile.addEventListener("change", async () => {
+      const file = iconFile.files && iconFile.files[0];
+      const key = quickLinkIconTarget;
+      iconFile.value = "";
+      if (!file || !key) return;
+      try {
+        setQuickLinkIcon(key, await quickLinkIconFromFile(file));
+      } catch (error) {
+        showToast(error.message);
+      }
+    });
+  }
+
+  const clearIcons = document.querySelector("#quick-links-clear-icons");
+  if (clearIcons && !clearIcons.dataset.wired) {
+    clearIcons.dataset.wired = "1";
+    clearIcons.addEventListener("click", async () => {
+      clearIcons.disabled = true;
+      try {
+        await clearQuickLinkFaviconCache();
+      } finally {
+        clearIcons.disabled = false;
+      }
+    });
+  }
+
+  const sizeRange = document.querySelector("#quick-links-size");
+  const sizeValue = document.querySelector("#quick-links-size-value");
+  if (sizeRange) sizeRange.value = String(size);
+  if (sizeValue) sizeValue.textContent = `${size}px`;
+
+  const list = document.querySelector("#quick-links-list");
+  if (list) list.replaceChildren(...quickLinks.map(quickLinksEditorRow));
+  const empty = document.querySelector("#quick-links-empty");
+  if (empty) empty.hidden = quickLinks.length > 0;
+  const add = document.querySelector("#quick-links-add");
+  if (add) add.disabled = quickLinks.length >= quickLinksMaxCount;
+}
+
+function wireQuickLinksControls() {
+  const list = document.querySelector("#quick-links-list");
+  if (list && !list.dataset.wired) {
+    list.dataset.wired = "1";
+    list.addEventListener("input", (event) => {
+      const nameInput = event.target.closest("[data-quick-link-name]");
+      if (nameInput) {
+        const key = nameInput.dataset.quickLinkName;
+        updateQuickLink(key, "label", nameInput.value);
+        const letter = list.querySelector(`[data-quick-link-badge="${key}"] .quick-links-badge-letter`);
+        if (letter) letter.textContent = quickLinkLetter({ label: nameInput.value, url: "" });
+        return;
+      }
+      const urlInput = event.target.closest("[data-quick-link-url]");
+      if (urlInput) updateQuickLink(urlInput.dataset.quickLinkUrl, "url", urlInput.value);
+    });
+    list.addEventListener("change", (event) => {
+      const urlInput = event.target.closest("[data-quick-link-url]");
+      if (urlInput) normalizeQuickLinkField(urlInput.dataset.quickLinkUrl);
+      const nameInput = event.target.closest("[data-quick-link-name]");
+      if (nameInput) normalizeQuickLinkField(nameInput.dataset.quickLinkName);
+    });
+    list.addEventListener("click", (event) => {
+      const iconButton = event.target.closest("[data-quick-link-icon]");
+      if (iconButton) {
+        chooseQuickLinkIcon(iconButton.dataset.quickLinkIcon);
+        return;
+      }
+      const clearIcon = event.target.closest("[data-quick-link-icon-clear]");
+      if (clearIcon) {
+        clearQuickLinkIcon(clearIcon.dataset.quickLinkIconClear);
+        return;
+      }
+      const refresh = event.target.closest("[data-quick-link-icon-refresh]");
+      if (refresh) {
+        refreshQuickLinkIcon(refresh.dataset.quickLinkIconRefresh);
+        return;
+      }
+      const remove = event.target.closest("[data-quick-link-remove]");
+      if (remove) removeQuickLink(remove.dataset.quickLinkRemove);
+    });
+    list.addEventListener("pointerdown", (event) => {
+      const handle = event.target.closest("[data-quick-link-handle]");
+      if (handle) quickLinkDragStart(event, handle);
+    });
+    list.addEventListener("pointermove", quickLinkDragMove);
+    list.addEventListener("pointerup", quickLinkDragEnd);
+    list.addEventListener("pointercancel", quickLinkDragEnd);
+    list.addEventListener("keydown", (event) => {
+      const handle = event.target.closest("[data-quick-link-handle]");
+      if (!handle || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+      event.preventDefault();
+      nudgeQuickLink(handle.dataset.quickLinkHandle, event.key === "ArrowUp" ? -1 : 1);
+    });
+  }
+
+  const add = document.querySelector("#quick-links-add");
+  if (add && !add.dataset.wired) {
+    add.dataset.wired = "1";
+    add.addEventListener("click", addQuickLink);
+  }
+
+  const countRange = document.querySelector("#quick-links-count");
+  if (countRange && !countRange.dataset.wired) {
+    countRange.dataset.wired = "1";
+    countRange.addEventListener("input", () => setQuickLinkCount(countRange.value));
+  }
+
+  const sizeRange = document.querySelector("#quick-links-size");
+  if (sizeRange && !sizeRange.dataset.wired) {
+    sizeRange.dataset.wired = "1";
+    sizeRange.addEventListener("input", () => setQuickLinkSize(sizeRange.value));
+  }
+}
+
+renderQuickLinks();
+syncQuickLinksUI();
+quickLinkFaviconBoot().then(() => {
+  renderQuickLinks();
+  refreshAllQuickLinkIconMeta();
+});
 
 function isPhotoWidgetId(id) {
   if (typeof id !== "string" || !id.startsWith(PHOTO_WIDGET_PREFIX)) return false;
@@ -6430,7 +7565,7 @@ const WIDGET_CHROME_MARKUP = `
   <div class="widget-chrome">
     <button class="widget-drag-handle" type="button" data-drag-handle aria-label="Move widget" title="Drag to move">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path transform="translate(-2 0)" d="M8 12V5.5a2 2 0 0 1 4 0V12v-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.2-1.7l-3.6-3.6a2 2 0 0 1 2.8-2.8l1.7 1.7"/>
+        <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
       </svg>
     </button>
     <span class="widget-resize" data-handle="nw" aria-hidden="true"></span>
@@ -6507,19 +7642,24 @@ function widgetDefaults() {
         w: width,
         h: 236,
         transparency: 0,
-        blur: 50
+        blur: 50,
+        color: ""
       };
       continue;
     }
 
     const rect = {
-      visible: true,
+      /* Notes starts switched off: it is an opt-in pad, not part of the
+         first impression. Turning it on in Settings → Widgets persists it. */
+      visible: !def.defaultHidden,
       x: natural ? natural.x : WIDGET_MARGIN,
       y: natural ? natural.y : WIDGET_MARGIN,
       w: natural && natural.w ? natural.w : def.min.w,
       h: natural && natural.h ? natural.h : def.min.h,
       transparency: 0,
       blur: 50,
+      // A widget's own colour, empty until the user picks one.
+      color: "",
       // Text and time widgets have no glass; their own fade starts at 0.
       textTransparency: 0,
       textBlur: 0,
@@ -6588,6 +7728,7 @@ function loadWidgetState() {
       h: saved && Number.isFinite(saved.h) ? saved.h : base.h,
       transparency: saved && Number.isFinite(saved.transparency) ? saved.transparency : base.transparency,
       blur: saved && Number.isFinite(saved.blur) ? saved.blur : base.blur,
+      color: saved && typeof saved.color === "string" && /^#[0-9a-f]{6}$/i.test(saved.color) ? saved.color.toLowerCase() : "",
       textTransparency: saved && Number.isFinite(saved.textTransparency) ? saved.textTransparency : (base.textTransparency || 0),
       textBlur: saved && Number.isFinite(saved.textBlur) ? saved.textBlur : (base.textBlur || 0),
       textColor: saved && typeof saved.textColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.textColor) ? saved.textColor.toLowerCase() : "",
@@ -6950,20 +8091,34 @@ function applyWidgetBackgrounds() {
     const blur = clampVal(globalBlur !== null ? globalBlur : (Number.isFinite(state.blur) ? state.blur : 50), 0, 100);
     element.style.setProperty("--widget-blur", `${Number(widgetBlurPx(blur).toFixed(1))}px`);
 
+    /* The widget's own colour wins over the theme's widget colour, which in
+       turn wins over the palette's own tint for that surface. */
+    const widgetRgb = hexToRgb(state.color);
+
     if (id === "weather-bar") {
-      element.style.setProperty("--widget-bg", widgetRgba(overrideRgb || tintRgb || theme.widget, theme.widgetAlpha * factor));
+      element.style.setProperty("--widget-bg", widgetRgba(widgetRgb || overrideRgb || tintRgb || theme.widget, theme.widgetAlpha * factor));
     } else if (id === "search") {
-      const searchRgb = overrideRgb || tintRgb || theme.search;
+      const searchRgb = widgetRgb || overrideRgb || tintRgb || theme.search;
       element.style.setProperty("--search-bg", widgetRgba(searchRgb, theme.searchAlpha * factor));
       element.style.setProperty("--search-bg-focus", widgetRgba(searchRgb, Math.min(1, theme.searchAlpha * 1.35) * factor));
     } else if (id === "shortcuts") {
-      const shortcutRgb = overrideRgb || tintRgb || theme.shortcut;
+      const shortcutRgb = widgetRgb || overrideRgb || tintRgb || theme.shortcut;
       element.style.setProperty("--shortcut-bg", widgetRgba(shortcutRgb, theme.shortcutAlpha * factor));
       element.style.setProperty("--shortcut-bg-hover", widgetRgba(shortcutRgb, Math.min(1, theme.shortcutAlpha * 1.9) * factor));
     } else if (isMediaWidgetId(id)) {
       // The frame's glass behind (or around) the photo/video — the media
       // itself is never faded, only the card it sits on.
-      element.style.setProperty("--widget-bg", widgetRgba(overrideRgb || tintRgb || [255, 255, 255], theme.mediaAlpha * factor));
+      element.style.setProperty("--widget-bg", widgetRgba(widgetRgb || overrideRgb || tintRgb || [255, 255, 255], theme.mediaAlpha * factor));
+    } else if (element.classList.contains("app-widget")) {
+      // Any other glass card (the notes pad today) follows a custom widget
+      // colour or glass tint. With neither set it keeps its own background,
+      // so a theme like ios still gets its light card.
+      const customRgb = widgetRgb || overrideRgb || tintRgb;
+      if (customRgb) {
+        element.style.setProperty("--widget-bg", widgetRgba(customRgb, theme.widgetAlpha * factor));
+      } else {
+        element.style.removeProperty("--widget-bg");
+      }
     }
 
   }
@@ -7059,6 +8214,17 @@ function setWidgetTextColor(id, value) {
   if (!state) return;
   state.textColor = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
   /* Dragging in the picker only repaints the text; the commit does the rest. */
+  if (!colourPickerPreviewing) saveWidgetState();
+  applyWidgetPositions();
+  if (!colourPickerPreviewing) syncWidgetsSettingsUI();
+}
+
+/* A widget's own colour, or "" to fall back to the theme's widget colour. */
+function setWidgetColor(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.color = typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : "";
+  /* Dragging in the picker only repaints the glass; the commit saves. */
   if (!colourPickerPreviewing) saveWidgetState();
   applyWidgetPositions();
   if (!colourPickerPreviewing) syncWidgetsSettingsUI();
@@ -7218,6 +8384,15 @@ function syncWidgetsSettingsUI() {
     const element = widgetElements[id];
     const fallback = element ? cssColorToHex(getComputedStyle(element).color) : "#ffffff";
     input.value = state.textColor || fallback;
+  });
+  /* With no colour of its own a widget shows the theme's widget colour, so
+     that is what its picker starts on. */
+  const themeWidgetHex = rgbToHex(hexToRgb(themeOverride(themeId).widgetColor) || themePreset().widget);
+  document.querySelectorAll("[data-widget-color]").forEach((input) => {
+    const id = input.dataset.widgetColor;
+    const state = widgetState[id];
+    if (!state || document.activeElement === input) return;
+    input.value = state.color || themeWidgetHex;
   });
   document.querySelectorAll("[data-media-name]").forEach((input) => {
     if (input === document.activeElement) return;
@@ -8116,6 +9291,11 @@ function createMediaSettingsRow(id) {
         <input type="range" id="${id}-blur" min="0" max="100" step="5" value="50" data-widget-blur="${id}">
         <output id="${id}-blur-value" for="${id}-blur">50%</output>
       </label>
+      <div class="widget-transparency-row widget-text-color-row">
+        <span>Widget colour</span>
+        <input id="${id}-widget-color" type="color" value="#ffffff" data-widget-color="${id}" aria-label="${noun} ${number} colour">
+        <button class="option-setting-button" type="button" data-widget-color-reset="${id}">Reset</button>
+      </div>
       <div class="widget-option-row">
         <span>Orientation</span>
         <span class="widget-segmented" role="group" aria-label="Orientation for this widget">
@@ -8445,8 +9625,12 @@ function addMediaWidget(kind) {
   showToast(`${noun} ${nextNumber} added — press the + on it to choose ${kind === "video" ? "a video" : "a picture"}`);
 }
 
-function deleteMediaWidget(id) {
+async function deleteMediaWidget(id) {
   if (!isMediaWidgetId(id) || !widgetState || !widgetState[id]) return;
+  await captureUndoState({
+    label: `Removed a ${mediaWidgetKind(id)} widget`,
+    stores: [{ store: "photo-images", ids: [id] }]
+  });
   if (widgetEdit) finishWidgetEdit(true);
   delete widgetState[id];
   rebuildWidgetRegistry();
@@ -8563,6 +9747,16 @@ function wireWidgetSettingsControls() {
     if (input.dataset.wired) return;
     input.dataset.wired = "1";
     input.addEventListener("input", () => setWidgetTextColor(input.dataset.widgetTextColor, input.value));
+  });
+  document.querySelectorAll("[data-widget-color]").forEach((input) => {
+    if (input.dataset.wired) return;
+    input.dataset.wired = "1";
+    input.addEventListener("input", () => setWidgetColor(input.dataset.widgetColor, input.value));
+  });
+  document.querySelectorAll("[data-widget-color-reset]").forEach((button) => {
+    if (button.dataset.wired) return;
+    button.dataset.wired = "1";
+    button.addEventListener("click", () => setWidgetColor(button.dataset.widgetColorReset, ""));
   });
   document.querySelectorAll("[data-widget-text-color-reset]").forEach((button) => {
     if (button.dataset.wired) return;
@@ -8705,6 +9899,7 @@ const bindClick = (selector, handler) => {
 
 injectWidgetResetButtons();
 wireWidgetSettingsControls();
+wireQuickLinksControls();
 
 // --- Widgets section switches: right-click menu + settings card appearance ---
 const widgetRightclickToggle = document.querySelector("#widget-rightclick-toggle");
@@ -8952,3 +10147,2195 @@ loadZen();
 renderZenList();
 syncZenList();
 applyZen();
+
+/* ---------------------------------------------------------------------------
+   Backup: one file with everything you have set up
+
+   localStorage holds the settings and the widget layout; IndexedDB holds the
+   images and audio, which can be far too large for localStorage. Exporting
+   therefore collects both: every localStorage entry as a plain string, and
+   every record of the known stores with blobs tunnelled through base64. The
+   schema is deliberately dumb - the file is a copy of the storage, not a
+   re-interpretation of it - so a backup stays valid across app versions that
+   add settings, and an import restores exactly what was there.
+--------------------------------------------------------------------------- */
+
+const backupFormatId = "crystal-wall-backup";
+const backupSchemaVersion = 1;
+const backupDatabaseConfig = {
+  "stillroom-wallpapers": {
+    version: 3,
+    stores: { wallpapers: "id", preferences: "key", "music-tracks": "id", "photo-images": "id" }
+  },
+  "stillroom-search-history": { version: 1, stores: { history: "id" } }
+};
+
+function setBackupStatus(message, isError = false) {
+  if (!backupStatus) return;
+  backupStatus.textContent = message || "";
+  backupStatus.hidden = !message;
+  backupStatus.classList.toggle("is-error", Boolean(isError));
+}
+
+function setBackupSummary(message) {
+  if (!backupSummary) return;
+  backupSummary.textContent = message || "";
+  backupSummary.hidden = !message;
+}
+
+function backupRecordCount(payload, store) {
+  const wallpaperDump = payload.databases && payload.databases["stillroom-wallpapers"];
+  return wallpaperDump && Array.isArray(wallpaperDump[store]) ? wallpaperDump[store].length : 0;
+}
+
+function pluralCount(count, word) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}
+
+/* A plain sentence about the chosen file, so the import is not a guess: what
+   it holds, and when it was written. */
+function describeBackup(file, payload) {
+  const settingCount = Object.keys(payload.storage || {}).length;
+  const parts = [pluralCount(settingCount, "setting")];
+  const wallpapers = backupRecordCount(payload, "wallpapers");
+  const photos = backupRecordCount(payload, "photo-images");
+  const tracks = backupRecordCount(payload, "music-tracks");
+  if (wallpapers) parts.push(pluralCount(wallpapers, "wallpaper"));
+  if (photos) parts.push(`${pluralCount(photos, "photo")} in widgets`);
+  if (tracks) parts.push(pluralCount(tracks, "music track"));
+  if (!wallpapers && !photos && !tracks) parts.push("no uploaded media");
+
+  const exported = payload.exportedAt ? new Date(payload.exportedAt) : null;
+  const when = exported && !Number.isNaN(exported.getTime())
+    ? exported.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
+    : "unknown date";
+  return `${file.name} — ${parts.join(" · ")} · exported ${when}`;
+}
+
+/* The file name carries the same summary as the panel line, so a folder of
+   backups can be told apart without opening each one. */
+function backupFileName(payload) {
+  const date = new Date().toISOString().slice(0, 10);
+  const parts = [pluralCount(Object.keys(payload.storage || {}).length, "setting").replace(" ", "-")];
+  const wallpapers = backupRecordCount(payload, "wallpapers");
+  const photos = backupRecordCount(payload, "photo-images");
+  const tracks = backupRecordCount(payload, "music-tracks");
+  if (wallpapers) parts.push(pluralCount(wallpapers, "wallpaper").replace(" ", "-"));
+  if (photos) parts.push(pluralCount(photos, "photo").replace(" ", "-"));
+  if (tracks) parts.push(pluralCount(tracks, "track").replace(" ", "-"));
+  if (!wallpapers && !photos && !tracks) parts.push("no-media");
+  return `crystal-wall-backup-${date}_${parts.join("_")}.json`;
+}
+
+function showBackupLibrary() {
+  clearWallpaperNotice();
+  wallpaperEditor.hidden = true;
+  wallpaperLibrary.hidden = true;
+  musicLibrary.hidden = true;
+  quotesLibrary.hidden = true;
+  timeWeatherLibrary.hidden = true;
+  widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
+  zenLibrary.hidden = true;
+  shortcutsLibrary.hidden = true;
+  backupLibrary.hidden = false;
+  backupSettingsTab.classList.add("is-active");
+  backupSettingsTab.setAttribute("aria-current", "page");
+  wallpaperDialog.style.display = "grid";
+  syncBackupLastLine();
+  folderSyncLabel();
+  syncUndoUI();
+  animateSettingsPanel(backupLibrary);
+}
+
+/* Every show*Library() deactivates the tabs it knows about and activates its
+   own; running this first means the Backup tab is cleared too without editing
+   all seven of them. */
+const settingsNav = document.querySelector(".settings-sidebar");
+if (settingsNav) {
+  settingsNav.addEventListener("click", (event) => {
+    if (!event.target.closest(".settings-nav-item")) return;
+    settingsNav.querySelectorAll(".settings-nav-item").forEach((tab) => {
+      tab.classList.remove("is-active");
+      tab.removeAttribute("aria-current");
+    });
+  }, true);
+}
+
+if (backupSettingsTab) {
+  backupSettingsTab.addEventListener("click", () => showBackupLibrary());
+}
+
+/* The cheat-sheet only lists keys; nothing is bound here, so the panel and the
+   real handlers can never drift out of step in behaviour. */
+function showShortcutsLibrary() {
+  clearWallpaperNotice();
+  wallpaperEditor.hidden = true;
+  wallpaperLibrary.hidden = true;
+  musicLibrary.hidden = true;
+  quotesLibrary.hidden = true;
+  timeWeatherLibrary.hidden = true;
+  widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
+  zenLibrary.hidden = true;
+  backupLibrary.hidden = true;
+  shortcutsLibrary.hidden = false;
+  shortcutsSettingsTab.classList.add("is-active");
+  shortcutsSettingsTab.setAttribute("aria-current", "page");
+  wallpaperDialog.style.display = "grid";
+  renderCustomShortcuts();
+  animateSettingsPanel(shortcutsLibrary);
+}
+
+if (shortcutsSettingsTab) {
+  shortcutsSettingsTab.addEventListener("click", () => showShortcutsLibrary());
+}
+
+/* ---------------------------------------------------------------------------
+   Sync bookkeeping
+
+   These keys describe this profile and its folder rather than a setting
+   someone chose, so they never travel in a backup or the sync file and they
+   never count as a change worth syncing.
+--------------------------------------------------------------------------- */
+const folderSyncAutoKey = "stillroom-folder-auto";
+const folderSyncHashKey = "stillroom-folder-sync-hash";
+const folderSyncSeenKey = "stillroom-folder-sync-seen";
+const syncStampsKey = "stillroom-sync-stamps";
+const folderSyncLocalKeys = new Set([
+  "stillroom-folder-name",
+  "stillroom-folder-sync-at",
+  folderSyncAutoKey,
+  folderSyncHashKey,
+  folderSyncSeenKey,
+  syncStampsKey,
+  "stillroom-backup-nudge",
+  "stillroom-last-backup"
+]);
+
+/* ---------------------------------------------------------------------------
+   Stamping writes
+
+   A sync between two profiles is a merge, and a merge needs to know which side
+   touched a value since the last exchange. Every setting written gets a stamp,
+   whether the write came from a click or from an applied file, and every
+   removal leaves a tombstone so that deleting a setting travels like any edit.
+   The stamp is one number per key, so the whole map is a few hundred bytes.
+--------------------------------------------------------------------------- */
+const storageSetItem = Storage.prototype.setItem;
+const storageRemoveItem = Storage.prototype.removeItem;
+
+function readSyncStamps() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(syncStampsKey) || "{}");
+    return {
+      set: parsed && parsed.set && typeof parsed.set === "object" ? parsed.set : {},
+      del: parsed && parsed.del && typeof parsed.del === "object" ? parsed.del : {}
+    };
+  } catch (error) {
+    return { set: {}, del: {} };
+  }
+}
+
+function writeSyncStamps(stamps) {
+  try {
+    /* Written with the untouched function: stamping a stamp would recurse. */
+    storageSetItem.call(localStorage, syncStampsKey, JSON.stringify(stamps));
+  } catch (error) {
+    /* A full quota must never break the write that was being stamped. */
+  }
+}
+
+function noteSyncWrite(id, removed = false) {
+  const stamps = readSyncStamps();
+  delete stamps.set[id];
+  delete stamps.del[id];
+  (removed ? stamps.del : stamps.set)[id] = Date.now();
+  writeSyncStamps(stamps);
+}
+
+function trackSettingWrites() {
+  try {
+    Storage.prototype.setItem = function setItem(key, value) {
+      const result = storageSetItem.call(this, key, value);
+      try {
+        if (this === localStorage && typeof key === "string" && key.startsWith("stillroom-") && !folderSyncLocalKeys.has(key)) {
+          noteSyncWrite(`ls:${key}`);
+        }
+      } catch (error) {
+        /* A stamp is a convenience; failing to record one must not fail the write. */
+      }
+      return result;
+    };
+    Storage.prototype.removeItem = function removeItem(key) {
+      const result = storageRemoveItem.call(this, key);
+      try {
+        if (this === localStorage && typeof key === "string" && key.startsWith("stillroom-") && !folderSyncLocalKeys.has(key)) {
+          noteSyncWrite(`ls:${key}`, true);
+        }
+      } catch (error) {
+        /* See above. */
+      }
+      return result;
+    };
+
+    /* The preferences store and the media stores are written straight through
+       IndexedDB, so their records are stamped at the same door. */
+    const originalPut = IDBObjectStore.prototype.put;
+    const originalDelete = IDBObjectStore.prototype.delete;
+    const recordId = (store, value, key) => {
+      if (key !== undefined && key !== null) return String(key);
+      if (typeof store.keyPath === "string" && value) return String(value[store.keyPath]);
+      return "";
+    };
+    const noteRecord = (store, value, key, removed) => {
+      try {
+        if (store.name === "preferences") {
+          noteSyncWrite(`pref:${store.name}:${recordId(store, value, key)}`, removed);
+        } else if (backupMediaStores.has(store.name)) {
+          noteSyncWrite(`media:${store.name}:${recordId(store, value, key)}`, removed);
+        }
+      } catch (error) {
+        /* See above. */
+      }
+    };
+    IDBObjectStore.prototype.put = function put(value, key) {
+      noteRecord(this, value, key, false);
+      return key === undefined ? originalPut.call(this, value) : originalPut.call(this, value, key);
+    };
+    IDBObjectStore.prototype.delete = function deleteRecord(key) {
+      noteRecord(this, null, key, true);
+      return originalDelete.call(this, key);
+    };
+  } catch (error) {
+    /* Without the hooks a sync still works; it just cannot tell which side
+       changed a value, so both sides fall back to the push/pull direction. */
+  }
+}
+
+trackSettingWrites();
+
+function readBackupStorage() {
+  const storage = {};
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (key && !folderSyncLocalKeys.has(key)) storage[key] = localStorage.getItem(key);
+  }
+  return storage;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = String(reader.result || "");
+      resolve(result.slice(result.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(reader.error || new Error("Could not read a stored file."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function base64ToBlob(base64, type) {
+  const binary = atob(base64 || "");
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  return new Blob([bytes], { type: type || "application/octet-stream" });
+}
+
+/* Stored records mix plain values with File and Blob objects, which JSON
+   cannot hold, so those are tagged and carried as base64. */
+async function encodeBackupValue(value) {
+  if (value instanceof Blob) {
+    return {
+      __crystalWallFile: true,
+      type: value.type || "",
+      name: value.name || "",
+      data: await blobToBase64(value)
+    };
+  }
+  if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
+    return { __crystalWallBytes: true, data: await blobToBase64(new Blob([value])) };
+  }
+  if (value instanceof Date) return { __crystalWallDate: value.toISOString() };
+  if (Array.isArray(value)) return Promise.all(value.map((item) => encodeBackupValue(item)));
+  if (value && typeof value === "object") {
+    const encoded = {};
+    for (const [key, item] of Object.entries(value)) encoded[key] = await encodeBackupValue(item);
+    return encoded;
+  }
+  return value;
+}
+
+async function decodeBackupValue(value) {
+  if (Array.isArray(value)) return Promise.all(value.map((item) => decodeBackupValue(item)));
+  if (value && typeof value === "object") {
+    if (value.__crystalWallFile) {
+      const blob = base64ToBlob(value.data, value.type);
+      return value.name ? new File([blob], value.name, { type: value.type }) : blob;
+    }
+    if (value.__crystalWallBytes) return base64ToBlob(value.data, "").arrayBuffer();
+    if (value.__crystalWallDate) return new Date(value.__crystalWallDate);
+    const decoded = {};
+    for (const [key, item] of Object.entries(value)) decoded[key] = await decodeBackupValue(item);
+    return decoded;
+  }
+  return value;
+}
+
+function openBackupDatabase(name) {
+  const config = backupDatabaseConfig[name];
+  return new Promise((resolve, reject) => {
+    const request = window.indexedDB.open(name, config.version);
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      for (const [store, keyPath] of Object.entries(config.stores)) {
+        if (!database.objectStoreNames.contains(store)) database.createObjectStore(store, { keyPath });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error(`Could not open ${name}.`));
+    request.onblocked = () => reject(new Error(`Storage for ${name} is locked by another tab.`));
+  });
+}
+
+async function backupDatabaseExists(name) {
+  if (typeof indexedDB.databases !== "function") return true;
+  const databases = await indexedDB.databases();
+  return databases.some((entry) => entry.name === name);
+}
+
+/* Stores whose records are mostly image or audio bytes: these are what make a
+   backup big, so they can be left out. Settings live in localStorage and in
+   the preferences store, which are always included. */
+const backupMediaStores = new Set(["wallpapers", "music-tracks", "photo-images"]);
+
+/* Without the media, an imported preferences record would still point at a
+   wallpaper or track that is not in the file, so those pointers fall back to
+   the bundled wallpaper and the bundled music. */
+function settingsOnlyPreferences(records) {
+  return records.map((record) => {
+    if (record && record.key === "wallpaper-settings") {
+      return { ...record, activeId: builtinWallpaperId, defaultId: builtinWallpaperId, userOrder: [] };
+    }
+    if (record && record.key === "music-settings" && typeof builtinRainTrack !== "undefined") {
+      return { ...record, defaultId: builtinRainTrack.id };
+    }
+    return record;
+  });
+}
+
+async function readBackupDatabase(name, includeMedia) {
+  /* Opening a database that was never created would create an empty one, so a
+     fresh profile does not end up with storage it never needed. */
+  if (!(await backupDatabaseExists(name))) return null;
+  const config = backupDatabaseConfig[name];
+  const database = await openBackupDatabase(name);
+  try {
+    const dump = {};
+    for (const store of Object.keys(config.stores)) {
+      if (!database.objectStoreNames.contains(store)) continue;
+      if (!includeMedia && backupMediaStores.has(store)) continue;
+      const records = await new Promise((resolve, reject) => {
+        const transaction = database.transaction(store, "readonly");
+        const request = transaction.objectStore(store).getAll();
+        transaction.oncomplete = () => resolve(request.result || []);
+        transaction.onerror = () => reject(transaction.error || new Error(`Could not read ${store}.`));
+      });
+      dump[store] = await encodeBackupValue(
+        !includeMedia && store === "preferences" ? settingsOnlyPreferences(records) : records
+      );
+    }
+    return dump;
+  } finally {
+    database.close();
+  }
+}
+
+async function writeBackupDatabase(name, dump) {
+  const config = backupDatabaseConfig[name];
+  const stores = Object.keys(config.stores).filter((store) => dump[store]);
+  if (!stores.length) return 0;
+  const database = await openBackupDatabase(name);
+  try {
+    const records = {};
+    for (const store of stores) records[store] = await decodeBackupValue(dump[store]);
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(stores, "readwrite");
+      for (const store of stores) {
+        const objectStore = transaction.objectStore(store);
+        objectStore.clear();
+        for (const record of records[store]) objectStore.put(record);
+      }
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error(`Could not restore ${name}.`));
+      transaction.onabort = () => reject(transaction.error || new Error(`Restoring ${name} was interrupted.`));
+    });
+    return stores.reduce((total, store) => total + records[store].length, 0);
+  } finally {
+    database.close();
+  }
+}
+
+/* One payload shape for both doors: the downloaded file and the sync folder. */
+async function buildBackupPayload(includeMedia) {
+  const payload = {
+    format: backupFormatId,
+    schema: backupSchemaVersion,
+    exportedAt: new Date().toISOString(),
+    /* The dev server is a plain page with no chrome.* API, so the version is
+       optional rather than a reason to fail the export. */
+    appVersion: typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest
+      ? chrome.runtime.getManifest().version
+      : "dev",
+    /* Recorded so the import can say what is missing instead of leaving the
+       person wondering where their wallpaper and music went. */
+    includesMedia: includeMedia,
+    storage: readBackupStorage(),
+    databases: {}
+  };
+  for (const name of Object.keys(backupDatabaseConfig)) {
+    const dump = await readBackupDatabase(name, includeMedia);
+    if (dump) payload.databases[name] = dump;
+  }
+  return payload;
+}
+
+async function exportBackup() {
+  if (!backupExportButton) return;
+  const label = backupExportButton.textContent;
+  const includeMedia = !backupIncludeMedia || backupIncludeMedia.checked;
+  backupExportButton.disabled = true;
+  backupExportButton.textContent = "Preparing…";
+  setBackupSummary(null);
+  setBackupStatus(includeMedia
+    ? "Collecting your settings, wallpapers, photos and music…"
+    : "Collecting your settings — uploaded media is left out…");
+  try {
+    const payload = await buildBackupPayload(includeMedia);
+
+    const blob = new Blob([JSON.stringify(payload)], { type: "application/json" });
+    const fileName = backupFileName(payload);
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+
+    const size = blob.size >= 1024 * 1024
+      ? `${(blob.size / (1024 * 1024)).toFixed(1)} MB`
+      : `${Math.max(1, Math.round(blob.size / 1024))} KB`;
+    setBackupStatus(includeMedia
+      ? `Saved ${fileName} (${size}). Import it on the other profile to get everything back.`
+      : `Saved ${fileName} (${size}) without your media. Import it to restore every setting; wallpapers, photos and music you added stay behind.`);
+    localStorage.setItem(lastBackupStorageKey, String(Date.now()));
+    syncBackupLastLine();
+  } catch (error) {
+    setBackupStatus(`Couldn't create the backup: ${error.message}`, true);
+  } finally {
+    backupExportButton.disabled = false;
+    backupExportButton.textContent = label;
+  }
+}
+
+/* The part that actually replaces the tab. Kept separate from the file dialog
+   so the sync folder can apply a payload without asking for confirmation. */
+async function applyBackupPayload(payload) {
+  /* The chosen folder and the auto switch belong to this device, not to the
+     file, so they survive the wipe that makes the import exact. Everything
+     else in the file becomes this profile's state. */
+  const kept = {};
+  for (const key of ["stillroom-folder-name", folderSyncAutoKey]) {
+    const value = localStorage.getItem(key);
+    if (value !== null) kept[key] = value;
+  }
+  const previousKeys = Object.keys(readBackupStorage());
+
+  localStorage.clear();
+  for (const [key, value] of Object.entries(payload.storage || {})) {
+    if (typeof value === "string") localStorage.setItem(key, value);
+  }
+  for (const [key, value] of Object.entries(kept)) localStorage.setItem(key, value);
+
+  /* An import is a change this profile made, so every key it writes is stamped
+     and every key it drops leaves a tombstone: the folder picks up the import
+     instead of quietly undoing it on the next sync. */
+  const importedAt = Date.now();
+  const importedStamps = { set: {}, del: {} };
+  for (const key of Object.keys(payload.storage || {})) importedStamps.set[`ls:${key}`] = importedAt;
+  for (const key of previousKeys) {
+    if (!payload.storage || !(key in payload.storage)) importedStamps.del[`ls:${key}`] = importedAt;
+  }
+  writeSyncStamps(importedStamps);
+
+  let stored = 0;
+  for (const [name, dump] of Object.entries(payload.databases || {})) {
+    if (!backupDatabaseConfig[name] || !dump) continue;
+    stored += await writeBackupDatabase(name, dump);
+  }
+
+  const wallpaperDump = payload.databases && payload.databases["stillroom-wallpapers"];
+  const hasMedia = typeof payload.includesMedia === "boolean"
+    ? payload.includesMedia
+    : Boolean(wallpaperDump && Object.keys(wallpaperDump).some((store) => backupMediaStores.has(store)));
+
+  return { settingCount: Object.keys(payload.storage || {}).length, stored, hasMedia };
+}
+
+/* ---------------------------------------------------------------------------
+   Undo
+
+   One step back for the changes that cannot simply be clicked again: deleting
+   a wallpaper, photo, music track or theme, importing a backup, and a manual
+   merge with the sync folder. The snapshot lives in its own database because
+   it can hold megabytes of media, and a new snapshot replaces the old one, so
+   this is one step rather than a history.
+--------------------------------------------------------------------------- */
+const undoDatabaseName = "stillroom-undo";
+const undoRecordId = "last";
+const backupUndo = document.querySelector("#backup-undo");
+const backupUndoButton = document.querySelector("#backup-undo-button");
+const backupUndoCopy = document.querySelector("#backup-undo-copy");
+
+function undoDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(undoDatabaseName, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("snapshots")) {
+        request.result.createObjectStore("snapshots", { keyPath: "id" });
+      }
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Undo storage is unavailable."));
+  });
+}
+
+async function readUndoRecord() {
+  try {
+    const database = await undoDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = database.transaction("snapshots", "readonly");
+        const request = transaction.objectStore("snapshots").get(undoRecordId);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error("Couldn't read the undo record."));
+      });
+    } finally {
+      database.close();
+    }
+  } catch (error) {
+    return null;
+  }
+}
+
+async function writeUndoRecord(record) {
+  const database = await undoDatabase();
+  try {
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction("snapshots", "readwrite");
+      transaction.objectStore("snapshots").put(record);
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Couldn't keep the undo record."));
+    });
+  } finally {
+    database.close();
+  }
+}
+
+async function clearUndoRecord() {
+  try {
+    const database = await undoDatabase();
+    try {
+      await new Promise((resolve) => {
+        const transaction = database.transaction("snapshots", "readwrite");
+        transaction.objectStore("snapshots").delete(undoRecordId);
+        transaction.oncomplete = resolve;
+        transaction.onerror = resolve;
+      });
+    } finally {
+      database.close();
+    }
+  } catch (error) {
+    /* Nothing to clear. */
+  }
+}
+
+/* Reads whole stores when no ids are given, or just the named records. */
+function readUndoRecords(database, store, ids) {
+  if (!database.objectStoreNames.contains(store)) return Promise.resolve([]);
+  return new Promise((resolve) => {
+    const transaction = database.transaction(store, "readonly");
+    const objectStore = transaction.objectStore(store);
+    const found = [];
+    if (ids && ids.length) {
+      for (const id of ids) {
+        const request = objectStore.get(id);
+        request.onsuccess = () => {
+          if (request.result !== undefined) found.push(request.result);
+        };
+      }
+    } else {
+      const request = objectStore.getAll();
+      request.onsuccess = () => found.push(...(request.result || []));
+    }
+    transaction.oncomplete = () => resolve(found);
+    transaction.onerror = () => resolve(found);
+  });
+}
+
+/* Snapshot before a delete: the settings that pointed at the item come along,
+   and so does the whole settings map, because a photo widget's position lives
+   there. */
+async function captureUndoState({ label, stores = [] }) {
+  try {
+    const record = {
+      id: undoRecordId,
+      at: Date.now(),
+      label,
+      storage: readBackupStorage(),
+      stores: [],
+      preferences: []
+    };
+    if (stores.length) {
+      const database = await openBackupDatabase("stillroom-wallpapers");
+      try {
+        record.preferences = await readUndoRecords(database, "preferences", []);
+        for (const entry of stores) {
+          record.stores.push({
+            store: entry.store,
+            records: await readUndoRecords(database, entry.store, entry.ids || [])
+          });
+        }
+      } finally {
+        database.close();
+      }
+    }
+    await writeUndoRecord(record);
+    syncUndoUI();
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+/* Snapshot before a wholesale replace: a whole payload, media included, taken
+   from the state that is about to be overwritten. */
+async function captureUndoPayload(label, payload) {
+  try {
+    await writeUndoRecord({
+      id: undoRecordId,
+      at: Date.now(),
+      label,
+      payload,
+      storage: {},
+      stores: [],
+      preferences: []
+    });
+    syncUndoUI();
+  } catch (error) {
+    /* No snapshot still means the change the person asked for happens. */
+  }
+}
+
+async function syncUndoUI() {
+  if (!backupUndo) return;
+  const record = await readUndoRecord();
+  if (!record) {
+    backupUndo.hidden = true;
+    if (backupUndoCopy) backupUndoCopy.textContent = "";
+    return;
+  }
+  const when = new Date(record.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  backupUndo.hidden = false;
+  if (backupUndoCopy) {
+    backupUndoCopy.textContent = `${record.label} (${when}). Undo puts everything back the way it was before it.`;
+  }
+}
+
+async function undoLastChange() {
+  const record = await readUndoRecord();
+  if (!record) {
+    setBackupStatus("There is nothing to undo.");
+    return;
+  }
+  try {
+    if (record.payload) {
+      await applyBackupPayload(record.payload);
+    } else {
+      const database = await openBackupDatabase("stillroom-wallpapers");
+      try {
+        const names = new Set(["preferences"]);
+        for (const entry of record.stores || []) names.add(entry.store);
+        const stores = [...names].filter((name) => database.objectStoreNames.contains(name));
+        await new Promise((resolve, reject) => {
+          const transaction = database.transaction(stores, "readwrite");
+          const preferences = transaction.objectStore("preferences");
+          for (const item of record.preferences || []) preferences.put(item);
+          for (const entry of record.stores || []) {
+            if (!database.objectStoreNames.contains(entry.store)) continue;
+            const objectStore = transaction.objectStore(entry.store);
+            for (const item of entry.records || []) objectStore.put(item);
+          }
+          transaction.oncomplete = resolve;
+          transaction.onerror = () => reject(transaction.error || new Error("Could not restore the deleted items."));
+        });
+      } finally {
+        database.close();
+      }
+      for (const [key, value] of Object.entries(record.storage || {})) {
+        if (typeof value === "string") localStorage.setItem(key, value);
+      }
+    }
+    await clearUndoRecord();
+    setBackupStatus(`Undone: ${record.label}. Reloading…`);
+    setTimeout(() => location.reload(), 700);
+  } catch (error) {
+    setBackupStatus(`Couldn't undo that: ${error.message}`, true);
+  }
+  await syncUndoUI();
+}
+
+if (backupUndoButton) {
+  backupUndoButton.addEventListener("click", () => runFolderButton(backupUndoButton, "Undoing…", () => undoLastChange()));
+}
+syncUndoUI();
+
+async function importBackup(file) {
+  setBackupSummary(null);
+  setBackupStatus(`Reading ${file.name}…`);
+  let payload;
+  try {
+    payload = JSON.parse(await file.text());
+  } catch {
+    throw new Error("That file is not readable JSON.");
+  }
+  if (!payload || payload.format !== backupFormatId) {
+    throw new Error("That file is not a Crystal Wall backup.");
+  }
+  if (!payload.storage || typeof payload.storage !== "object") {
+    throw new Error("The backup contains no settings.");
+  }
+
+  const settingCount = Object.keys(payload.storage).length;
+  setBackupSummary(describeBackup(file, payload));
+  /* Paint the summary before the confirm dialog covers the page; otherwise the
+     line appears only after the question has already been answered. */
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  /* Backups made before the option existed carry no flag, so the stores in the
+     file are used instead: no media store means there is no media in it. */
+  const wallpaperDump = payload.databases && payload.databases["stillroom-wallpapers"];
+  const hasMedia = typeof payload.includesMedia === "boolean"
+    ? payload.includesMedia
+    : Boolean(wallpaperDump && Object.keys(wallpaperDump).some((store) => backupMediaStores.has(store)));
+
+  const confirmed = window.confirm(
+    `Import "${file.name}"?\n\n` +
+    `This replaces everything on this new tab: ${pluralCount(settingCount, "setting")}` +
+    (hasMedia
+      ? " plus the wallpapers, photos and music in the file.\n\n"
+      : ".\n\nThis backup was made without uploaded media — your wallpapers, photos and music are not in it, " +
+        "and anything already stored here is left as it is.\n\n") +
+    "The page reloads when it finishes."
+  );
+  if (!confirmed) {
+    setBackupStatus("Import cancelled — nothing was changed.");
+    return;
+  }
+
+  await captureUndoPayload(`Imported ${file.name}`, await readLocalSnapshot(true));
+  const applied = await applyBackupPayload(payload);
+  setBackupStatus(applied.hasMedia
+    ? `Imported ${applied.settingCount} settings and ${applied.stored} stored items. Reloading…`
+    : `Imported ${applied.settingCount} settings. This backup had no uploaded media, so your wallpapers, photos and music were left alone. Reloading…`);
+  setTimeout(() => location.reload(), 700);
+}
+
+if (backupExportButton) {
+  backupExportButton.addEventListener("click", () => exportBackup());
+}
+
+if (backupImportButton && backupFileInput) {
+  backupImportButton.addEventListener("click", () => backupFileInput.click());
+  backupFileInput.addEventListener("change", async () => {
+    const file = backupFileInput.files && backupFileInput.files[0];
+    backupFileInput.value = "";
+    if (!file) return;
+    backupImportButton.disabled = true;
+    try {
+      await importBackup(file);
+    } catch (error) {
+      setBackupSummary(null);
+      setBackupStatus(`Couldn't import the backup: ${error.message}`, true);
+    } finally {
+      backupImportButton.disabled = false;
+    }
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Backup reminder
+   A backup is only useful if it exists when you need it, so the panel shows
+   when the last one was taken and a quiet toast appears after a month
+   without one — at most once a week, and never on a fresh profile.
+--------------------------------------------------------------------------- */
+
+const lastBackupStorageKey = "stillroom-last-backup";
+const backupNudgeStorageKey = "stillroom-backup-nudge";
+const backupReminderAge = 30 * 24 * 60 * 60 * 1000;
+const backupNudgeGap = 7 * 24 * 60 * 60 * 1000;
+
+function syncBackupLastLine() {
+  if (!backupLast) return;
+  const stored = Number(localStorage.getItem(lastBackupStorageKey) || 0);
+  if (!stored) {
+    backupLast.textContent = "No backup has been taken from this profile yet.";
+    return;
+  }
+  const when = new Date(stored).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+  const days = Math.floor((Date.now() - stored) / (24 * 60 * 60 * 1000));
+  const age = days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+  backupLast.textContent = `Last backup: ${when} (${age}).`;
+}
+
+function maybeNudgeBackup() {
+  const now = Date.now();
+  const last = Number(localStorage.getItem(lastBackupStorageKey) || 0);
+  if (last && now - last < backupReminderAge) return;
+  const nudged = Number(localStorage.getItem(backupNudgeStorageKey) || 0);
+  if (nudged && now - nudged < backupNudgeGap) return;
+  /* Nothing worth saving on a brand-new profile. */
+  if (Object.keys(readBackupStorage()).length < 4) return;
+  localStorage.setItem(backupNudgeStorageKey, String(now));
+  window.setTimeout(() => {
+    showToast("Your new tab hasn't been backed up in a while — Settings → Backup");
+  }, 2600);
+}
+
+syncBackupLastLine();
+maybeNudgeBackup();
+
+/* ---------------------------------------------------------------------------
+   Notes
+   A plain pad stored as one string; the widget chrome (move, resize, fade,
+   hide, Zen row) comes from the widget registry like every other widget.
+--------------------------------------------------------------------------- */
+
+const notesInput = document.querySelector("#notes-input");
+const notesStorageKey = "stillroom-notes";
+
+if (notesInput) {
+  notesInput.value = localStorage.getItem(notesStorageKey) || "";
+  notesInput.addEventListener("input", () => {
+    localStorage.setItem(notesStorageKey, notesInput.value);
+  });
+}
+
+/* ---------------------------------------------------------------------------
+   Keyboard shortcuts
+   Ctrl/Cmd+K or / focuses search, Alt+Z toggles Zen view, and the arrow keys
+   step between quick links once one of them has focus. Anything typed into a
+   field is left alone, and the settings dialog keeps its own key handling.
+--------------------------------------------------------------------------- */
+
+function isTypingTarget(target) {
+  if (!target || !target.tagName) return false;
+  const tag = target.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
+}
+
+function focusSearchBox() {
+  if (!searchInput) return;
+  searchInput.focus();
+  searchInput.select();
+}
+
+document.addEventListener("keydown", (event) => {
+  if (wallpaperDialog && wallpaperDialog.open) return;
+  const customShortcut = matchCustomShortcut(event);
+  if (customShortcut) {
+    event.preventDefault();
+    runCustomShortcut(customShortcut);
+    return;
+  }
+  if (event.key === "Escape" && document.activeElement === searchInput) {
+    searchInput.blur();
+    return;
+  }
+
+  const key = event.key.toLowerCase();
+  if (event.altKey && !event.ctrlKey && !event.metaKey && key === "z") {
+    event.preventDefault();
+    setZenActive(!zenActive);
+    return;
+  }
+  if ((event.metaKey || event.ctrlKey) && !event.altKey && key === "k") {
+    event.preventDefault();
+    focusSearchBox();
+    return;
+  }
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    if (isTypingTarget(event.target)) return;
+    event.preventDefault();
+    focusSearchBox();
+    return;
+  }
+  if (isTypingTarget(event.target)) return;
+  if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+  const shortcuts = [...document.querySelectorAll(".shortcuts .shortcut")];
+  const current = shortcuts.indexOf(document.activeElement);
+  if (current === -1) return;
+  event.preventDefault();
+  const step = event.key === "ArrowRight" ? 1 : -1;
+  shortcuts[(current + step + shortcuts.length) % shortcuts.length].focus();
+});
+
+
+/* ---------------------------------------------------------------------------
+   Folder sync
+
+   A folder the user picks is the meeting point between profiles: one writes
+   crystal-wall-sync.json into it, another chooses the same folder and applies
+   what is inside. The directory handle is kept in IndexedDB because a
+   FileSystemHandle cannot be serialised into localStorage; the permission is
+   re-requested from the click that uses it, which Chrome accepts because that
+   click is a user gesture.
+--------------------------------------------------------------------------- */
+
+const folderSyncStatusElement = document.querySelector("#backup-folder-status");
+const folderSyncChooseButton = document.querySelector("#backup-folder-choose");
+const folderSyncPushButton = document.querySelector("#backup-folder-push");
+const folderSyncPullButton = document.querySelector("#backup-folder-pull");
+const folderSyncAutoToggle = document.querySelector("#backup-folder-auto");
+const folderSyncMediaToggle = document.querySelector("#backup-folder-media");
+const folderSyncFileName = "crystal-wall-sync.json";
+const folderSyncStampKey = "stillroom-folder-sync-at";
+const folderSyncNameKey = "stillroom-folder-name";
+const folderSyncDatabaseName = "stillroom-folder-sync";
+
+function setFolderSyncStatus(message, isError = false) {
+  if (!folderSyncStatusElement) return;
+  folderSyncStatusElement.textContent = message;
+  folderSyncStatusElement.classList.toggle("is-error", Boolean(isError));
+}
+
+function folderSyncDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(folderSyncDatabaseName, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains("handles")) request.result.createObjectStore("handles");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Folder storage is unavailable."));
+  });
+}
+
+async function readFolderHandle() {
+  try {
+    const database = await folderSyncDatabase();
+    return await new Promise((resolve, reject) => {
+      const transaction = database.transaction("handles", "readonly");
+      const request = transaction.objectStore("handles").get("folder");
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("Couldn't read the saved folder."));
+    });
+  } catch (error) {
+    return null;
+  }
+}
+
+async function storeFolderHandle(handle) {
+  const database = await folderSyncDatabase();
+  await new Promise((resolve, reject) => {
+    const transaction = database.transaction("handles", "readwrite");
+    transaction.objectStore("handles").put(handle, "folder");
+    transaction.oncomplete = resolve;
+    transaction.onerror = () => reject(transaction.error || new Error("Couldn't remember that folder."));
+  });
+}
+
+async function ensureFolderPermission(handle) {
+  const options = { mode: "readwrite" };
+  if ((await handle.queryPermission(options)) === "granted") return true;
+  return (await handle.requestPermission(options)) === "granted";
+}
+
+async function readFolderSyncFile(handle) {
+  let fileHandle;
+  try {
+    fileHandle = await handle.getFileHandle(folderSyncFileName);
+  } catch (error) {
+    if (error.name === "NotFoundError") return null;
+    throw error;
+  }
+  const file = await fileHandle.getFile();
+  const text = await file.text();
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error("The sync file in that folder is not readable JSON.");
+  }
+}
+
+async function writeFolderSyncFile(handle, payload) {
+  const fileHandle = await handle.getFileHandle(folderSyncFileName, { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(JSON.stringify(payload));
+  await writable.close();
+}
+
+function folderSyncLabel() {
+  const name = localStorage.getItem(folderSyncNameKey) || "";
+  if (!name) {
+    setFolderSyncStatus("No folder chosen yet.");
+    return;
+  }
+  const stamp = Number(localStorage.getItem(folderSyncStampKey) || 0);
+  const auto = folderSyncAutoOn() ? " Auto sync is on." : "";
+  setFolderSyncStatus(stamp
+    ? `Folder: ${name} — last synced ${new Date(stamp).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}.${auto}`
+    : `Folder: ${name} — press Sync push to save here or Sync pull to take what is in it.${auto}`);
+}
+
+async function chooseSyncFolder() {
+  if (typeof window.showDirectoryPicker !== "function") {
+    setFolderSyncStatus("This Chrome build doesn't let the extension open folders. Use Export and Import instead.", true);
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ id: "crystal-wall-sync", mode: "readwrite" });
+    await storeFolderHandle(handle);
+    localStorage.setItem(folderSyncNameKey, handle.name);
+    /* The stamp is left as it is: a profile that has never synced has none, so
+       its first press takes the folder's copy, while the profile that wrote it
+       keeps pushing because its stamp matches the file. */
+    syncFolderAutoState();
+    folderSyncLabel();
+    showToast(`Folder set to ${handle.name}`);
+  } catch (error) {
+    if (error && error.name === "AbortError") return;
+    setFolderSyncStatus(`Couldn't use that folder: ${error.message}`, true);
+  }
+}
+
+function folderSyncHash(text) {
+  let hash = 5381;
+  for (let index = 0; index < text.length; index += 1) {
+    hash = ((hash << 5) + hash + text.charCodeAt(index)) | 0;
+  }
+  return `${text.length}:${hash}`;
+}
+
+function folderSyncAutoOn() {
+  return localStorage.getItem(folderSyncAutoKey) === "on";
+}
+
+function folderSyncMediaSelected() {
+  return !folderSyncMediaToggle || folderSyncMediaToggle.checked;
+}
+
+function folderSyncFingerprint() {
+  const storage = readBackupStorage();
+  const keys = Object.keys(storage).sort();
+  return JSON.stringify(keys.map((key) => [key, storage[key]]));
+}
+
+/* Record counts stand in for the media itself: an uploaded wallpaper or track
+   shows up here without reading the blobs every four seconds. */
+async function folderMediaSignature() {
+  try {
+    const database = await openBackupDatabase("stillroom-wallpapers");
+    const stores = ["wallpapers", "music-tracks", "photo-images"];
+    const counts = await Promise.all(stores.map((store) => new Promise((resolve) => {
+      const request = database.transaction(store, "readonly").objectStore(store).count();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => resolve(0);
+    })));
+    database.close();
+    return counts.join("/");
+  } catch (error) {
+    return "";
+  }
+}
+
+async function folderSyncSignature() {
+  return `${folderSyncFingerprint()}|${await folderMediaSignature()}`;
+}
+
+/* What a file holds, as one short string: its settings and how many records
+   each store has. A tick uses it to notice a changed file without trusting the
+   clock of the machine that wrote it. */
+function folderRemoteFingerprint(payload) {
+  if (!payload) return "";
+  const counts = [];
+  const dumps = payload.databases || {};
+  for (const name of Object.keys(dumps).sort()) {
+    const stores = dumps[name] || {};
+    for (const store of Object.keys(stores).sort()) {
+      counts.push(`${name}/${store}:${Array.isArray(stores[store]) ? stores[store].length : 0}`);
+    }
+  }
+  return folderSyncHash(`${folderSyncHash(JSON.stringify(payload.storage || {}))}|${counts.join(",")}`);
+}
+
+/* ---------------------------------------------------------------------------
+   Merging
+
+   A sync is a merge, not a copy. Each profile stamps every value it writes
+   (trackSettingWrites) and the file carries those stamps, so a value only one
+   side touched takes that side, a value nobody touched keeps its agreement,
+   and a removal leaves a tombstone that travels like any edit. Only the same
+   setting changed on both sides needs a winner, and then the newer stamp wins.
+--------------------------------------------------------------------------- */
+function syncStampAt(stamps, id) {
+  if (!stamps) return 0;
+  const set = stamps.set ? Number(stamps.set[id] || 0) : 0;
+  const removed = stamps.del ? Number(stamps.del[id] || 0) : 0;
+  return Math.max(set, removed);
+}
+
+function syncRemovedSince(stamps, id, syncPoint) {
+  return Boolean(stamps && stamps.del && Number(stamps.del[id] || 0) > syncPoint);
+}
+
+function syncValueHash(value) {
+  return value === null || value === undefined ? "none" : folderSyncHash(String(value));
+}
+
+function syncPickSide(id, localValue, remoteValue, context) {
+  if (syncValueHash(localValue) === syncValueHash(remoteValue)) return "same";
+  const localAt = syncStampAt(context.localStamps, id);
+  const remoteAt = syncStampAt(context.remoteStamps, id);
+  const localChanged = localAt > context.syncPoint;
+  const remoteChanged = remoteAt > context.syncPoint;
+  if (localChanged && !remoteChanged) return "local";
+  if (remoteChanged && !localChanged) return "remote";
+  if (!localChanged && !remoteChanged) return context.prefer;
+  if (remoteAt > localAt) return "remote";
+  if (localAt > remoteAt) return "local";
+  return context.prefer;
+}
+
+function syncStorageDiffers(left, right) {
+  const keys = new Set([...Object.keys(left), ...Object.keys(right)]);
+  for (const key of keys) {
+    if (folderSyncLocalKeys.has(key)) continue;
+    const a = key in left ? left[key] : null;
+    const b = key in right ? right[key] : null;
+    if (a !== b) return true;
+  }
+  return false;
+}
+
+function folderSyncAppVersion() {
+  return typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest
+    ? chrome.runtime.getManifest().version
+    : "dev";
+}
+
+async function mergeFolderDatabases(remote, context, includeMedia) {
+  const remoteDumps = remote.databases || {};
+  const merged = {};
+  const writes = {};
+  let localDirty = false;
+  let fileDirty = false;
+  let pushRecords = 0;
+  let takeRecords = 0;
+
+  for (const name of Object.keys(backupDatabaseConfig)) {
+    const config = backupDatabaseConfig[name];
+    const localDump = await readBackupDatabase(name, includeMedia);
+    const remoteDump = remoteDumps[name] || null;
+    if (!localDump && !remoteDump) continue;
+    const stores = new Set([...Object.keys(localDump || {}), ...Object.keys(remoteDump || {})]);
+    const mergedStores = {};
+
+    for (const store of stores) {
+      const keyPath = config.stores[store];
+      if (!keyPath) continue;
+      /* Media left out of this profile's folder copy cannot be compared, and a
+         pull must not delete wallpapers just because the file has none. */
+      if (!includeMedia && backupMediaStores.has(store)) continue;
+      const localRecords = (localDump && localDump[store]) || [];
+      const remoteRecords = remoteDump && Array.isArray(remoteDump[store]) ? remoteDump[store] : null;
+      const localMap = new Map(localRecords.map((record) => [String(record[keyPath]), record]));
+      const remoteMap = new Map((remoteRecords || []).map((record) => [String(record[keyPath]), record]));
+      const keep = [];
+      const put = [];
+      const remove = [];
+      /* The preferences store holds a handful of small named records, so those
+         are merged value by value. Every other store is a bag of records with
+         random ids, where one side having a record the other lacks simply
+         means it was added there. */
+      const fieldBased = store === "preferences";
+
+      for (const id of new Set([...localMap.keys(), ...remoteMap.keys()])) {
+        const localRecord = localMap.get(id) || null;
+        const remoteRecord = remoteMap.get(id) || null;
+        if (fieldBased) {
+          const localValue = localRecord ? JSON.stringify(localRecord) : null;
+          const remoteValue = remoteRecord ? JSON.stringify(remoteRecord) : null;
+          const side = syncPickSide(`pref:${store}:${id}`, localValue, remoteValue, context);
+          const chosen = side === "remote" ? remoteRecord : localRecord;
+          if (chosen) keep.push(chosen);
+          if (side === "remote") {
+            takeRecords += 1;
+            if (remoteRecord) { put.push(remoteRecord); localDirty = true; }
+            else { remove.push(id); localDirty = true; }
+          } else if (side === "local") {
+            pushRecords += 1;
+            fileDirty = true;
+          }
+          continue;
+        }
+        if (localRecord && remoteRecord) {
+          keep.push(localRecord);
+          continue;
+        }
+        if (localRecord) {
+          if (syncRemovedSince(context.remoteStamps, `media:${store}:${id}`, context.syncPoint)) {
+            remove.push(id);
+            localDirty = true;
+            continue;
+          }
+          keep.push(localRecord);
+          fileDirty = true;
+          pushRecords += 1;
+          continue;
+        }
+        if (syncRemovedSince(context.localStamps, `media:${store}:${id}`, context.syncPoint)) {
+          /* This profile removed it: the removal is what the file should get. */
+          fileDirty = true;
+          continue;
+        }
+        keep.push(remoteRecord);
+        put.push(remoteRecord);
+        takeRecords += 1;
+        localDirty = true;
+      }
+
+      mergedStores[store] = keep;
+      if (put.length || remove.length) {
+        if (!writes[name]) writes[name] = {};
+        writes[name][store] = { put, remove };
+      }
+    }
+    merged[name] = mergedStores;
+  }
+
+  return { merged, writes, localDirty, fileDirty, pushRecords, takeRecords };
+}
+
+async function mergeFolderPayload(remote, { prefer, includeMedia }) {
+  const local = readBackupStorage();
+  const remoteStorage = remote.storage || {};
+  const context = {
+    prefer,
+    syncPoint: Number(localStorage.getItem(folderSyncStampKey) || 0),
+    localStamps: readSyncStamps(),
+    remoteStamps: remote.stamps && typeof remote.stamps === "object" ? remote.stamps : { set: {}, del: {} }
+  };
+
+  const storage = {};
+  let sendCount = 0;
+  let takeCount = 0;
+  for (const key of new Set([...Object.keys(local), ...Object.keys(remoteStorage)])) {
+    if (folderSyncLocalKeys.has(key)) continue;
+    const localValue = key in local ? local[key] : null;
+    const remoteValue = key in remoteStorage ? remoteStorage[key] : null;
+    const side = syncPickSide(`ls:${key}`, localValue, remoteValue, context);
+    const chosen = side === "remote" ? remoteValue : localValue;
+    if (chosen !== null) storage[key] = chosen;
+    if (side === "remote") takeCount += 1;
+    else if (side === "local") sendCount += 1;
+  }
+
+  const databases = await mergeFolderDatabases(remote, context, includeMedia);
+  return {
+    storage,
+    databases: databases.merged,
+    writes: databases.writes,
+    sendCount,
+    takeCount,
+    pushRecords: databases.pushRecords,
+    takeRecords: databases.takeRecords,
+    localDirty: syncStorageDiffers(storage, local) || databases.localDirty,
+    fileDirty: syncStorageDiffers(storage, remoteStorage) || databases.fileDirty
+  };
+}
+
+async function applyDatabaseWrites(name, stores) {
+  const config = backupDatabaseConfig[name];
+  const storeNames = Object.keys(stores).filter((store) => config.stores[store]);
+  if (!storeNames.length) return 0;
+  const database = await openBackupDatabase(name);
+  try {
+    const records = {};
+    for (const store of storeNames) records[store] = await decodeBackupValue(stores[store].put || []);
+    let count = 0;
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(storeNames, "readwrite");
+      for (const store of storeNames) {
+        const objectStore = transaction.objectStore(store);
+        for (const record of records[store]) {
+          objectStore.put(record);
+          count += 1;
+        }
+        for (const id of stores[store].remove || []) {
+          objectStore.delete(id);
+          count += 1;
+        }
+      }
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error(`Could not update ${name}.`));
+      transaction.onabort = () => reject(transaction.error || new Error(`Updating ${name} was interrupted.`));
+    });
+    return count;
+  } finally {
+    database.close();
+  }
+}
+
+async function applyMergedFolderState(plan) {
+  const current = readBackupStorage();
+  for (const [key, value] of Object.entries(plan.storage || {})) {
+    if (current[key] !== value) localStorage.setItem(key, value);
+  }
+  for (const key of Object.keys(current)) {
+    if (folderSyncLocalKeys.has(key)) continue;
+    if (!(key in (plan.storage || {}))) localStorage.removeItem(key);
+  }
+  for (const [name, stores] of Object.entries(plan.writes || {})) {
+    if (!backupDatabaseConfig[name]) continue;
+    await applyDatabaseWrites(name, stores);
+  }
+}
+
+async function rememberFolderSync(savedAt, payload) {
+  localStorage.setItem(folderSyncStampKey, String(savedAt));
+  localStorage.setItem(folderSyncSeenKey, folderRemoteFingerprint(payload));
+  localStorage.setItem(folderSyncHashKey, folderSyncHash(await folderSyncSignature()));
+}
+
+async function readLocalSnapshot(includeMedia) {
+  const payload = await buildBackupPayload(includeMedia);
+  payload.stamps = readSyncStamps();
+  return payload;
+}
+
+function folderSyncPayload(plan, includeMedia) {
+  return {
+    format: backupFormatId,
+    schema: backupSchemaVersion,
+    exportedAt: new Date().toISOString(),
+    appVersion: folderSyncAppVersion(),
+    includesMedia: includeMedia,
+    storage: plan.storage,
+    databases: plan.databases,
+    stamps: readSyncStamps()
+  };
+}
+
+async function runFolderButton(button, busyLabel, task) {
+  if (!button) return task();
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = busyLabel;
+  try {
+    return await task();
+  } finally {
+    button.disabled = false;
+    button.textContent = label;
+  }
+}
+
+async function folderHandleWithPermission() {
+  const handle = await readFolderHandle();
+  if (!handle) {
+    setFolderSyncStatus("Choose a folder first — the button next to Sync push.", true);
+    return null;
+  }
+  if (!(await ensureFolderPermission(handle))) {
+    setFolderSyncStatus("Chrome didn't grant access to that folder. Press the button again and allow it.", true);
+    return null;
+  }
+  return handle;
+}
+
+/* Auto sync may only use a folder Chrome already allows: asking for permission
+   without a click would fail, so the tick says what to do instead. */
+async function folderHandleForTick() {
+  const handle = await readFolderHandle();
+  if (!handle) return null;
+  if ((await handle.queryPermission({ mode: "readwrite" })) !== "granted") {
+    setFolderSyncStatus("Auto sync is paused: Chrome needs one click on Sync push to allow the folder again.", true);
+    return null;
+  }
+  return handle;
+}
+
+/* One merge for all three buttons. "push" and "pull" only decide who wins a
+   setting both profiles changed; either way the other profile's edits are
+   carried over instead of being overwritten. */
+async function syncWithFolder({ mode = "pull", silent = false } = {}) {
+  const handle = await folderHandleWithPermission();
+  if (!handle) return false;
+  const includeMedia = folderSyncMediaSelected();
+
+  try {
+    const remote = await readFolderSyncFile(handle);
+    if (!remote) {
+      if (mode === "pull") {
+        setFolderSyncStatus("That folder has no settings file yet — press Sync push here first.", true);
+        return false;
+      }
+      const payload = await readLocalSnapshot(includeMedia);
+      payload.savedAt = Date.now();
+      await writeFolderSyncFile(handle, payload);
+      await rememberFolderSync(payload.savedAt, payload);
+      if (!silent) {
+        setFolderSyncStatus(`Pushed ${pluralCount(Object.keys(payload.storage).length, "setting")} to ${handle.name}.`);
+        showToast("Saved to the sync folder");
+      }
+      return true;
+    }
+    if (!remote.storage || typeof remote.storage !== "object") {
+      setFolderSyncStatus("The settings file in that folder is empty.", true);
+      return false;
+    }
+
+    const localStamp = Number(localStorage.getItem(folderSyncStampKey) || 0);
+    const remoteStamp = Number(remote.savedAt || 0);
+    const prefer = mode === "pull"
+      ? "remote"
+      : mode === "push"
+        ? "local"
+        : remoteStamp > localStamp ? "remote" : "local";
+
+    const plan = await mergeFolderPayload(remote, { prefer, includeMedia });
+    if (plan.localDirty) {
+      /* Only an explicit press keeps a step to undo: background merges happen on
+         their own, and the folder still holds the copy they came from. */
+      if (!silent) await captureUndoPayload(`Merged with ${handle.name}`, await readLocalSnapshot(true));
+      await applyMergedFolderState(plan);
+    }
+
+    let finalStamp = localStamp;
+    let finalPayload = remote;
+    if (plan.fileDirty) {
+      finalPayload = folderSyncPayload(plan, includeMedia);
+      finalPayload.savedAt = Math.max(Date.now(), remoteStamp + 1);
+      await writeFolderSyncFile(handle, finalPayload);
+      finalStamp = finalPayload.savedAt;
+    } else {
+      finalStamp = remoteStamp || localStamp;
+    }
+    await rememberFolderSync(finalStamp, finalPayload);
+
+    const parts = [];
+    if (plan.sendCount) parts.push(`sent ${pluralCount(plan.sendCount, "setting")}`);
+    if (plan.takeCount) parts.push(`took ${pluralCount(plan.takeCount, "setting")}`);
+    if (plan.pushRecords) parts.push(`sent ${pluralCount(plan.pushRecords, "item")}`);
+    if (plan.takeRecords) parts.push(`took ${pluralCount(plan.takeRecords, "item")}`);
+
+    if (!parts.length) {
+      setFolderSyncStatus(silent
+        ? `Auto sync: ${handle.name} is in step with this profile.`
+        : `Already in sync with ${handle.name} — nothing to merge.`);
+    } else if (silent) {
+      setFolderSyncStatus(`Auto sync: ${parts.join(", ")} with ${handle.name}.`);
+    } else {
+      setFolderSyncStatus(`Merged with ${handle.name}: ${parts.join(", ")}.`);
+    }
+    if (!silent) showToast(mode === "push" ? "Saved to the sync folder" : "Folder settings merged");
+    if (plan.localDirty) setTimeout(() => location.reload(), 700);
+    return true;
+  } catch (error) {
+    setFolderSyncStatus(`Couldn't sync with that folder: ${error.message}`, true);
+    return false;
+  }
+}
+
+/* Auto sync: merge when either side moved — a newer file in the folder, a file
+   whose contents changed, or a setting edited here since the last exchange. */
+async function autoFolderTick() {
+  if (!folderSyncAutoOn()) return;
+  const handle = await folderHandleForTick();
+  if (!handle) return;
+  try {
+    const remote = await readFolderSyncFile(handle);
+    const localStamp = Number(localStorage.getItem(folderSyncStampKey) || 0);
+    const remoteStamp = remote ? Number(remote.savedAt || 0) : 0;
+    const localHash = folderSyncHash(await folderSyncSignature());
+    const lastHash = localStorage.getItem(folderSyncHashKey);
+    if (lastHash === null) localStorage.setItem(folderSyncHashKey, localHash);
+    const localDirty = lastHash !== null && localHash !== lastHash;
+    const remoteDirty = Boolean(remote)
+      && (remoteStamp > localStamp || folderRemoteFingerprint(remote) !== localStorage.getItem(folderSyncSeenKey));
+    if (!localDirty && !remoteDirty) return;
+    await syncWithFolder({ mode: "auto", silent: true });
+  } catch (error) {
+    /* A transient read or write failure must not kill the loop; the next tick
+       tries again and the panel shows the folder's state regardless. */
+  }
+}
+
+let folderAutoTimer = null;
+
+function startFolderAutoSync() {
+  if (folderAutoTimer) return;
+  folderAutoTimer = window.setInterval(() => { autoFolderTick(); }, 4000);
+}
+
+function stopFolderAutoSync() {
+  if (!folderAutoTimer) return;
+  window.clearInterval(folderAutoTimer);
+  folderAutoTimer = null;
+}
+
+function syncFolderAutoState() {
+  if (!folderSyncAutoToggle) return;
+  folderSyncAutoToggle.checked = folderSyncAutoOn();
+  if (folderSyncAutoOn()) startFolderAutoSync();
+  else stopFolderAutoSync();
+}
+
+if (folderSyncAutoToggle) {
+  folderSyncAutoToggle.addEventListener("change", async () => {
+    if (!folderSyncAutoToggle.checked) {
+      localStorage.removeItem(folderSyncAutoKey);
+      stopFolderAutoSync();
+      setFolderSyncStatus("Auto sync is off. Use Sync push and Sync pull when you want to exchange settings.");
+      return;
+    }
+    const handle = await folderHandleWithPermission();
+    if (!handle) {
+      folderSyncAutoToggle.checked = false;
+      return;
+    }
+    localStorage.setItem(folderSyncAutoKey, "on");
+    startFolderAutoSync();
+    setFolderSyncStatus(`Auto sync is on for ${handle.name}. Changes merge with the folder in both directions.`);
+  });
+}
+
+if (folderSyncChooseButton) {
+  folderSyncChooseButton.addEventListener("click", () => chooseSyncFolder());
+}
+if (folderSyncPushButton) {
+  folderSyncPushButton.addEventListener("click", () => runFolderButton(folderSyncPushButton, "Pushing…", () => syncWithFolder({ mode: "push" })));
+}
+if (folderSyncPullButton) {
+  folderSyncPullButton.addEventListener("click", () => runFolderButton(folderSyncPullButton, "Pulling…", () => syncWithFolder({ mode: "pull" })));
+}
+
+folderSyncLabel();
+syncFolderAutoState();
+/* ---------------------------------------------------------------------------
+   Custom shortcuts
+
+   The recorder captures one combination and binds it to an action. A
+   combination needs Ctrl, Alt or Cmd — Shift alone would catch ordinary
+   typing — and a combination Chrome keeps for itself is refused rather than
+   saved as a binding that can never fire. Abbreviations are stored in
+   stillroom-custom-shortcuts, so they travel in a backup or the sync folder.
+--------------------------------------------------------------------------- */
+
+const customShortcutsKey = "stillroom-custom-shortcuts";
+const customShortcutList = document.querySelector("#shortcut-custom-list");
+const customShortcutAction = document.querySelector("#shortcut-custom-action");
+const customShortcutRecord = document.querySelector("#shortcut-custom-record");
+const customShortcutAdd = document.querySelector("#shortcut-custom-add");
+const customShortcutStatus = document.querySelector("#shortcut-custom-status");
+
+const customShortcutActions = {
+  search: "Focus the search box",
+  zen: "Turn Zen view on or off",
+  settings: "Open settings",
+
+  "panel-wallpaper": "Open the Wallpaper panel",
+  "panel-themes": "Open the Themes panel",
+  "panel-music": "Open the Music panel",
+  "panel-quotes": "Open the Quotes panel",
+  "panel-time-weather": "Open the Time & Weather panel",
+  "panel-widgets": "Open the Widgets panel",
+  "panel-zen": "Open the Zen view panel",
+  "panel-shortcuts": "Open the Shortcuts panel",
+  "panel-backup": "Open the Backup panel",
+
+  "widget-clock": "Show or hide the clock",
+  "widget-weather": "Show or hide the weather card",
+  "widget-links": "Show or hide the quick access bar",
+  "widget-timer": "Show or hide the focus timer",
+  "widget-notes": "Show or hide the notes pad",
+
+  timer: "Start or pause the focus timer",
+  "timer-reset": "Reset the focus timer",
+  sound: "Toggle ambient sound",
+  "temperature-unit": "Switch between °C and °F",
+  "time-format": "Switch between 12h and 24h"
+};
+
+/* The order the dropdown offers them in: one group per place you would be
+   when you reach for a shortcut. */
+const customShortcutGroups = [
+  ["Anywhere", ["search", "zen", "settings"]],
+  ["Open a settings panel", [
+    "panel-wallpaper", "panel-themes", "panel-music", "panel-quotes", "panel-time-weather",
+    "panel-widgets", "panel-zen", "panel-shortcuts", "panel-backup"
+  ]],
+  ["On the new tab", ["widget-clock", "widget-weather", "widget-links", "widget-timer", "widget-notes"]],
+  ["Focus timer", ["timer", "timer-reset"]],
+  ["Sound and time", ["sound", "temperature-unit", "time-format"]]
+];
+
+const customShortcutWidgets = {
+  "widget-clock": "clock",
+  "widget-weather": "weather-bar",
+  "widget-links": "shortcuts",
+  "widget-timer": "focus-timer",
+  "widget-notes": "notes"
+};
+
+const customShortcutPanels = {
+  "panel-wallpaper": () => showWallpaperLibrary(),
+  "panel-themes": () => showThemesLibrary(),
+  "panel-music": () => showMusicLibrary(),
+  "panel-quotes": () => showQuotesLibrary(),
+  "panel-time-weather": () => showTimeWeatherLibrary(),
+  "panel-widgets": () => showWidgetsLibrary(),
+  "panel-zen": () => showZenLibrary(),
+  "panel-shortcuts": () => showShortcutsLibrary(),
+  "panel-backup": () => showBackupLibrary()
+};
+
+const customShortcutPicker = document.querySelector("#shortcut-action-select");
+const customShortcutMenu = document.querySelector("#shortcut-action-menu");
+const customShortcutValue = document.querySelector("#shortcut-action-value");
+
+/* The keys the panel itself lists. Binding one would leave two handlers on the
+   same combination, so they stay reserved. */
+const builtinShortcutCombos = new Set(["ctrl+k", "alt+z"]);
+
+/* Combinations Chrome handles before the page sees them: a binding here would
+   look saved and never run, so the recorder says why instead. */
+const chromeOwnedShortcuts = new Set([
+  "ctrl+t", "ctrl+shift+t", "ctrl+w", "ctrl+shift+w", "ctrl+n", "ctrl+shift+n",
+  "ctrl+shift+tab", "ctrl+l", "ctrl+shift+i", "ctrl+shift+j", "ctrl+shift+c",
+  "ctrl+u", "ctrl+d", "ctrl+shift+d", "ctrl+f", "ctrl+g", "ctrl+shift+g",
+  "ctrl+h", "ctrl+j", "ctrl+p", "ctrl+r", "ctrl+shift+r", "ctrl+s",
+  "ctrl+shift+s", "ctrl+o", "ctrl+shift+o", "ctrl+shift+b", "ctrl+shift+delete",
+  "ctrl+f5", "shift+f5", "f5", "f11", "f12", "alt+f4",
+  "alt+left", "alt+right", "alt+home", "ctrl+tab"
+]);
+
+const shortcutModifierKeys = new Set(["Control", "Alt", "Shift", "Meta", "AltGraph", "CapsLock", "OS", "MetaGraph"]);
+
+function readCustomShortcuts() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(customShortcutsKey) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry) => entry
+      && typeof entry.combo === "string"
+      && Object.prototype.hasOwnProperty.call(customShortcutActions, entry.action));
+  } catch (error) {
+    return [];
+  }
+}
+
+function writeCustomShortcuts(list) {
+  localStorage.setItem(customShortcutsKey, JSON.stringify(list));
+}
+
+/* Cmd and Ctrl share one spelling so a binding made on a Mac reads the same as
+   one made on Windows. */
+function shortcutComboFromEvent(event) {
+  if (!event.key || shortcutModifierKeys.has(event.key)) return "";
+  const modifiers = [];
+  if (event.ctrlKey || event.metaKey) modifiers.push("ctrl");
+  if (event.altKey) modifiers.push("alt");
+  if (event.shiftKey) modifiers.push("shift");
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key.toLowerCase();
+  return [...modifiers, key].join("+");
+}
+
+function shortcutComboParts(combo) {
+  const parts = String(combo || "").split("+").filter(Boolean);
+  const labels = [];
+  for (const part of parts) {
+    if (part === "ctrl") labels.push("Ctrl");
+    else if (part === "alt") labels.push("Alt");
+    else if (part === "shift") labels.push("Shift");
+    else if (part === " ") labels.push("Space");
+    else if (part === "arrowup") labels.push("↑");
+    else if (part === "arrowdown") labels.push("↓");
+    else if (part === "arrowleft") labels.push("←");
+    else if (part === "arrowright") labels.push("→");
+    else labels.push(part.length === 1 ? part.toUpperCase() : part[0].toUpperCase() + part.slice(1));
+  }
+  return labels;
+}
+
+function shortcutComboLabel(combo) {
+  return shortcutComboParts(combo).join(" + ");
+}
+
+function shortcutKeysElement(combo) {
+  const keys = document.createElement("span");
+  keys.className = "shortcut-keys";
+  for (const label of shortcutComboParts(combo)) {
+    const cap = document.createElement("kbd");
+    cap.textContent = label;
+    keys.append(cap);
+  }
+  return keys;
+}
+
+function setCustomShortcutStatus(message, isError = false) {
+  if (!customShortcutStatus) return;
+  customShortcutStatus.textContent = message || "";
+  customShortcutStatus.classList.toggle("is-error", Boolean(isError));
+}
+
+function renderCustomShortcuts() {
+  if (!customShortcutList) return;
+  const shortcuts = readCustomShortcuts();
+  if (editingShortcutCombo && !shortcuts.some((entry) => entry.combo === editingShortcutCombo)) {
+    editingShortcutCombo = null;
+  }
+  /* The action picker belongs to the form and a row only borrows it while it
+     is being edited, so there is still one listbox to keep working. */
+  returnShortcutPickerToForm();
+  if (customShortcutForm) customShortcutForm.classList.toggle("is-editing", Boolean(editingShortcutCombo));
+  customShortcutList.textContent = "";
+  if (!shortcuts.length) {
+    const empty = document.createElement("p");
+    empty.className = "shortcut-custom-empty";
+    empty.textContent = "No shortcuts of your own yet — record one below.";
+    customShortcutList.append(empty);
+    return;
+  }
+  for (const entry of shortcuts) {
+    customShortcutList.append(editingShortcutCombo === entry.combo
+      ? customShortcutEditorRow(entry)
+      : customShortcutRow(entry));
+  }
+  const slot = customShortcutList.querySelector(".shortcut-custom-picker-slot");
+  if (slot && customShortcutPickerGroup) slot.append(customShortcutPickerGroup);
+}
+
+function customShortcutRow(entry) {
+  const row = document.createElement("div");
+  row.className = "shortcut-custom-row";
+  const action = document.createElement("span");
+  action.className = "shortcut-action";
+  action.textContent = customShortcutActions[entry.action];
+  const buttons = document.createElement("div");
+  buttons.className = "shortcut-custom-row-actions";
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "shortcut-custom-edit";
+  edit.textContent = "Edit";
+  edit.addEventListener("click", () => beginShortcutEdit(entry));
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "shortcut-custom-remove";
+  remove.textContent = "Remove";
+  remove.addEventListener("click", () => {
+    writeCustomShortcuts(readCustomShortcuts().filter((item) => item.combo !== entry.combo));
+    if (editingShortcutCombo === entry.combo) {
+      editingShortcutCombo = null;
+      customShortcutPending = "";
+      setCustomShortcutAction(customShortcutFormAction);
+      setCustomShortcutStatus(`Removed ${shortcutComboLabel(entry.combo)}.`);
+      renderCustomShortcuts();
+      return;
+    }
+    setCustomShortcutStatus(`Removed ${shortcutComboLabel(entry.combo)}.`);
+    renderCustomShortcuts();
+  });
+  buttons.append(edit, remove);
+  row.append(shortcutKeysElement(entry.combo), action, buttons);
+  return row;
+}
+
+function customShortcutEditorRow(entry) {
+  const row = document.createElement("div");
+  row.className = "shortcut-custom-row is-editing";
+  const editor = document.createElement("div");
+  editor.className = "shortcut-custom-editor";
+  const keysButton = document.createElement("button");
+  keysButton.type = "button";
+  keysButton.className = "shortcut-custom-keys-button";
+  keysButton.title = "Record a different combination";
+  keysButton.setAttribute("aria-label", "Record a different combination");
+  const repaint = () => {
+    keysButton.textContent = "";
+    keysButton.append(shortcutKeysElement(customShortcutPending || entry.combo));
+  };
+  repaint();
+  keysButton.addEventListener("click", () => startCustomShortcutRecording(keysButton, repaint, null));
+  const slot = document.createElement("div");
+  slot.className = "shortcut-custom-picker-slot";
+  const buttons = document.createElement("div");
+  buttons.className = "shortcut-custom-row-actions";
+  const save = document.createElement("button");
+  save.type = "button";
+  save.className = "shortcut-custom-save";
+  save.textContent = "Save";
+  save.addEventListener("click", () => saveShortcutEdit());
+  const cancel = document.createElement("button");
+  cancel.type = "button";
+  cancel.className = "shortcut-custom-remove";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("click", () => cancelShortcutEdit());
+  buttons.append(save, cancel);
+  editor.append(keysButton, slot, buttons);
+  row.append(editor);
+  return row;
+}
+
+function beginShortcutEdit(entry) {
+  if (!entry) return;
+  customShortcutFormAction = customShortcutAction ? customShortcutAction.value : "search";
+  editingShortcutCombo = entry.combo;
+  customShortcutPending = entry.combo;
+  setCustomShortcutAction(entry.action);
+  renderCustomShortcuts();
+  setCustomShortcutStatus(`Editing ${shortcutComboLabel(entry.combo)} — press the keys again, pick another action, then Save.`);
+  const keys = customShortcutList && customShortcutList.querySelector(".shortcut-custom-keys-button");
+  if (keys) keys.focus({ preventScroll: true });
+}
+
+function saveShortcutEdit() {
+  if (!editingShortcutCombo) return;
+  const combo = customShortcutPending || editingShortcutCombo;
+  const action = customShortcutAction ? customShortcutAction.value : "search";
+  if (!Object.prototype.hasOwnProperty.call(customShortcutActions, action)) return;
+  const shortcuts = readCustomShortcuts();
+  if (shortcuts.some((entry) => entry.combo === combo && entry.combo !== editingShortcutCombo)) {
+    setCustomShortcutStatus(`${shortcutComboLabel(combo)} is already bound to another action. Record a different combination.`, true);
+    return;
+  }
+  writeCustomShortcuts(shortcuts.map((entry) => (
+    entry.combo === editingShortcutCombo ? { combo, action } : entry
+  )));
+  editingShortcutCombo = null;
+  customShortcutPending = "";
+  stopCustomShortcutRecording();
+  setCustomShortcutAction(customShortcutFormAction);
+  setCustomShortcutStatus(`Saved ${shortcutComboLabel(combo)} for ${customShortcutActions[action].toLowerCase()}.`);
+  renderCustomShortcuts();
+}
+
+function cancelShortcutEdit() {
+  if (!editingShortcutCombo) return;
+  editingShortcutCombo = null;
+  customShortcutPending = "";
+  stopCustomShortcutRecording();
+  setCustomShortcutAction(customShortcutFormAction);
+  setCustomShortcutStatus("Editing cancelled — nothing changed.");
+  renderCustomShortcuts();
+}
+function matchCustomShortcut(event) {
+  if (isTypingTarget(event.target)) return null;
+  const combo = shortcutComboFromEvent(event);
+  if (!combo) return null;
+  const parts = combo.split("+");
+  if (!parts.slice(0, -1).some((part) => part === "ctrl" || part === "alt")) return null;
+  return readCustomShortcuts().find((entry) => entry.combo === combo) || null;
+}
+
+/* A panel shortcut has to open the dialog first: show*Library() only swaps
+   which section is visible inside it. */
+async function openShortcutSettingsPanel(open) {
+  if (!wallpaperDialog) return;
+  if (!wallpaperDialog.open) {
+    await Promise.all([wallpaperReady, musicReady]);
+    renderWallpaperGrid();
+    wallpaperDialog.style.display = "grid";
+    wallpaperDialog.showModal();
+  }
+  open();
+}
+
+async function runCustomShortcut(entry) {
+  if (!entry) return;
+  const action = entry.action;
+  try {
+    if (action === "search") return focusSearchBox();
+    if (action === "zen") return setZenActive(!zenActive);
+    if (action === "settings") return settingsToggle ? settingsToggle.click() : undefined;
+    if (action === "timer") return timerToggle ? timerToggle.click() : undefined;
+    if (action === "timer-reset") {
+      const reset = document.querySelector("#timer-reset");
+      if (reset) reset.click();
+      return undefined;
+    }
+    if (action === "sound") return soundToggle ? soundToggle.click() : undefined;
+    if (action === "temperature-unit") return toggleTemperatureUnit();
+    if (action === "time-format") return toggleTimeFormat();
+    const widget = customShortcutWidgets[action];
+    if (widget) {
+      /* The checkbox in the Widgets panel is the single switch for a widget, so
+         using it keeps the saved layout and the panel in step. */
+      const toggle = document.querySelector(`[data-widget-toggle="${widget}"]`);
+      if (toggle) toggle.click();
+      return undefined;
+    }
+    const panel = customShortcutPanels[action];
+    if (panel) await openShortcutSettingsPanel(panel);
+  } catch (error) {
+    showToast(`That shortcut couldn't run: ${error.message}`);
+  }
+}
+
+let editingShortcutCombo = null;
+let customShortcutPending = "";
+let customShortcutListening = false;
+let customShortcutRepaint = null;
+let customShortcutAccept = null;
+let customShortcutRecordTarget = null;
+let customShortcutFormAction = "search";
+
+const customShortcutPickerGroup = customShortcutPicker ? customShortcutPicker.closest(".shortcut-action-picker") : null;
+const customShortcutForm = document.querySelector(".shortcut-custom-form");
+
+function returnShortcutPickerToForm() {
+  if (!customShortcutPickerGroup || !customShortcutForm) return;
+  if (customShortcutForm.contains(customShortcutPickerGroup)) return;
+  customShortcutForm.insertBefore(customShortcutPickerGroup, customShortcutRecord || null);
+}
+
+function startCustomShortcutRecording(target, repaint, accept) {
+  customShortcutListening = true;
+  customShortcutRecordTarget = target;
+  customShortcutRepaint = repaint || null;
+  customShortcutAccept = accept || null;
+  if (target === customShortcutRecord) {
+    customShortcutPending = "";
+    target.textContent = "Listening…";
+    if (customShortcutAdd) customShortcutAdd.disabled = true;
+  } else if (target) {
+    target.classList.add("is-listening");
+  }
+  setCustomShortcutStatus("Hold Ctrl, Alt or Cmd and press a key. Escape cancels.");
+}
+
+function stopCustomShortcutRecording() {
+  customShortcutListening = false;
+  customShortcutAccept = null;
+  const target = customShortcutRecordTarget;
+  customShortcutRecordTarget = null;
+  if (customShortcutRepaint) {
+    customShortcutRepaint();
+    customShortcutRepaint = null;
+  } else if (customShortcutRecord) {
+    customShortcutRecord.textContent = "Press keys…";
+  }
+  if (target && target.classList) target.classList.remove("is-listening");
+}
+
+if (customShortcutRecord) {
+  customShortcutRecord.addEventListener("click", () => {
+    startCustomShortcutRecording(customShortcutRecord, null, customShortcutAdd);
+  });
+}
+
+/* Capture phase, so a combination being recorded cannot also run the page
+   shortcut it spells. */
+document.addEventListener("keydown", (event) => {
+  if (!customShortcutListening) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === "Escape") {
+    customShortcutPending = editingShortcutCombo || "";
+    stopCustomShortcutRecording();
+    setCustomShortcutStatus("Recording cancelled.");
+    return;
+  }
+  if (shortcutModifierKeys.has(event.key)) return;
+  const combo = shortcutComboFromEvent(event);
+  if (!combo) return;
+  const parts = combo.split("+");
+  if (!parts.slice(0, -1).some((part) => part === "ctrl" || part === "alt")) {
+    setCustomShortcutStatus("Add Ctrl, Alt or Cmd too — Shift on its own would catch ordinary typing.", true);
+    return;
+  }
+  if (builtinShortcutCombos.has(combo)) {
+    setCustomShortcutStatus(`${shortcutComboLabel(combo)} already has a meaning here. Pick another combination.`, true);
+    return;
+  }
+  if (chromeOwnedShortcuts.has(combo) || parts[parts.length - 1].startsWith("f") && parts.length === 1) {
+    setCustomShortcutStatus(`Chrome keeps ${shortcutComboLabel(combo)} for itself, so the new tab would never see it. Pick another combination.`, true);
+    return;
+  }
+  if (readCustomShortcuts().some((entry) => entry.combo === combo && entry.combo !== editingShortcutCombo)) {
+    setCustomShortcutStatus(`${shortcutComboLabel(combo)} is already bound below. Edit or remove that one first.`, true);
+    return;
+  }
+  customShortcutPending = combo;
+  customShortcutListening = false;
+  const target = customShortcutRecordTarget;
+  customShortcutRecordTarget = null;
+  if (customShortcutRepaint) {
+    customShortcutRepaint();
+    customShortcutRepaint = null;
+  } else if (customShortcutRecord) {
+    customShortcutRecord.textContent = shortcutComboLabel(combo);
+  }
+  if (target && target.classList) target.classList.remove("is-listening");
+  if (customShortcutAccept) customShortcutAccept.disabled = false;
+  setCustomShortcutStatus(editingShortcutCombo
+    ? `Ready: ${shortcutComboLabel(combo)}. Press Save to keep it.`
+    : `Ready: ${shortcutComboLabel(combo)}. Choose an action and press Add.`);
+}, true);
+
+if (customShortcutAdd) {
+  customShortcutAdd.addEventListener("click", () => {
+    const combo = customShortcutPending;
+    if (!combo) return;
+    const action = customShortcutAction ? customShortcutAction.value : "search";
+    if (!Object.prototype.hasOwnProperty.call(customShortcutActions, action)) return;
+    writeCustomShortcuts([...readCustomShortcuts(), { combo, action }]);
+    customShortcutPending = "";
+    stopCustomShortcutRecording();
+    customShortcutAdd.disabled = true;
+    setCustomShortcutStatus(`Saved ${shortcutComboLabel(combo)} for ${customShortcutActions[action].toLowerCase()}.`);
+    renderCustomShortcuts();
+  });
+}
+/* ---------------------------------------------------------------------------
+   The action dropdown
+
+   A native select cannot carry the groups, the accent highlight or the tick
+   this list needs, so it is a listbox built from the same action map the
+   recorder saves — one source, so a new action appears in the menu and in saved
+   shortcuts without a second list to keep in step.
+--------------------------------------------------------------------------- */
+function setCustomShortcutAction(action) {
+  if (!Object.prototype.hasOwnProperty.call(customShortcutActions, action)) return;
+  if (customShortcutAction) customShortcutAction.value = action;
+  if (customShortcutValue) customShortcutValue.textContent = customShortcutActions[action];
+  if (!customShortcutMenu) return;
+  for (const option of customShortcutMenu.querySelectorAll("[data-shortcut-action]")) {
+    const selected = option.dataset.shortcutAction === action;
+    option.classList.toggle("is-selected", selected);
+    option.setAttribute("aria-selected", String(selected));
+  }
+}
+
+function buildCustomShortcutMenu() {
+  if (!customShortcutMenu) return;
+  customShortcutMenu.textContent = "";
+  for (const [label, actions] of customShortcutGroups) {
+    const group = document.createElement("div");
+    group.className = "shortcut-action-group";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", label);
+    const heading = document.createElement("p");
+    heading.className = "shortcut-action-group-label";
+    heading.textContent = label;
+    group.append(heading);
+    for (const action of actions) {
+      if (!Object.prototype.hasOwnProperty.call(customShortcutActions, action)) continue;
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "shortcut-action-option";
+      option.dataset.shortcutAction = action;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      const text = document.createElement("span");
+      text.className = "shortcut-action-option-label";
+      text.textContent = customShortcutActions[action];
+      const check = document.createElement("span");
+      check.className = "shortcut-action-check";
+      check.setAttribute("aria-hidden", "true");
+      check.textContent = "✓";
+      option.append(text, check);
+      option.addEventListener("click", () => {
+        setCustomShortcutAction(action);
+        closeCustomShortcutMenu();
+        if (customShortcutPicker) customShortcutPicker.focus();
+      });
+      group.append(option);
+    }
+    customShortcutMenu.append(group);
+  }
+  setCustomShortcutAction(customShortcutAction ? customShortcutAction.value : "search");
+}
+
+function openCustomShortcutMenu() {
+  if (!customShortcutMenu || !customShortcutPicker) return;
+  customShortcutMenu.hidden = false;
+  customShortcutPicker.classList.add("is-open");
+  customShortcutPicker.setAttribute("aria-expanded", "true");
+  const selected = customShortcutMenu.querySelector(".is-selected")
+    || customShortcutMenu.querySelector("[data-shortcut-action]");
+  if (selected) {
+    selected.focus({ preventScroll: true });
+    selected.scrollIntoView({ block: "nearest" });
+  }
+}
+
+function closeCustomShortcutMenu() {
+  if (!customShortcutMenu || !customShortcutPicker) return;
+  customShortcutMenu.hidden = true;
+  customShortcutPicker.classList.remove("is-open");
+  customShortcutPicker.setAttribute("aria-expanded", "false");
+}
+
+if (customShortcutPicker) {
+  customShortcutPicker.addEventListener("click", () => {
+    if (customShortcutMenu && customShortcutMenu.hidden) openCustomShortcutMenu();
+    else closeCustomShortcutMenu();
+  });
+  customShortcutPicker.addEventListener("keydown", (event) => {
+    if (!["ArrowDown", "ArrowUp", "Enter", " "].includes(event.key)) return;
+    if (!customShortcutMenu || !customShortcutMenu.hidden) return;
+    event.preventDefault();
+    openCustomShortcutMenu();
+  });
+}
+
+if (customShortcutMenu) {
+  customShortcutMenu.addEventListener("keydown", (event) => {
+    const options = [...customShortcutMenu.querySelectorAll("[data-shortcut-action]")];
+    const index = options.indexOf(document.activeElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      options[Math.min(index + 1, options.length - 1)].focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      options[Math.max(index - 1, 0)].focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      options[0].focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      options[options.length - 1].focus();
+    } else if (event.key === "Escape") {
+      /* Escape closes the list, not the settings dialog behind it. */
+      event.preventDefault();
+      event.stopPropagation();
+      closeCustomShortcutMenu();
+      if (customShortcutPicker) customShortcutPicker.focus();
+    } else if (event.key === "Tab") {
+      closeCustomShortcutMenu();
+    }
+  });
+}
+
+/* Clicking anywhere else, including another field in the panel, closes the
+   list the way a native select would. */
+document.addEventListener("click", (event) => {
+  if (!customShortcutMenu || customShortcutMenu.hidden) return;
+  if (customShortcutPicker && customShortcutPicker.contains(event.target)) return;
+  if (customShortcutMenu.contains(event.target)) return;
+  closeCustomShortcutMenu();
+});
+
+buildCustomShortcutMenu();

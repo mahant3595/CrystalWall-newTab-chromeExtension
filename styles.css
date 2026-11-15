@@ -1232,6 +1232,31 @@ button { color: inherit; }
    responsive scale() the design applies to short windows; that scale is
    re-applied inline by applyWidgetPositions, so `transform: none` here is
    only the fallback for a widget that was never measured. */
+.notes-widget {
+  right: 4.1%;
+  top: 46%;
+  gap: 6px;
+  padding: 13px 15px 11px;
+  box-sizing: border-box;
+}
+.notes-label { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: rgba(255, 255, 255, .55); }
+.notes-input {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: none;
+  outline: none;
+  scrollbar-width: thin;
+}
+.notes-input::placeholder { color: rgba(255, 255, 255, .38); }
+
 .is-widget {
   position: absolute;
   pointer-events: auto;
@@ -1711,6 +1736,54 @@ button { color: inherit; }
 
 /* --- Themes settings: picker cards --- */
 .themes-library[hidden] { display: none; }
+.shortcuts-library[hidden] { display: none; }
+.shortcut-sheet { display: grid; gap: 2px; margin: 22px 0 4px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; overflow: hidden; }
+.shortcut-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 14px; font-size: 13px; background: rgba(255, 255, 255, .03); }
+.shortcut-row + .shortcut-row { border-top: 1px solid rgba(255, 255, 255, .08); }
+.shortcut-keys { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; }
+.shortcut-keys kbd { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 25px; padding: 0 7px; border: 1px solid rgba(255, 255, 255, .22); border-bottom-width: 2px; border-radius: 7px; background: rgba(255, 255, 255, .08); font: inherit; font-size: 11.5px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.shortcut-or { font-size: 11px; color: rgba(255, 255, 255, .45); }
+.shortcut-action { color: rgba(255, 255, 255, .76); text-align: right; }
+.shortcuts-hint { margin-top: 18px; }
+.shortcut-custom { margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.shortcut-custom h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.shortcut-custom-copy { margin: 0; font-size: 12.5px; line-height: 1.55; color: rgba(255, 255, 255, .58); }
+.shortcut-custom-list { display: grid; gap: 8px; margin: 14px 0 0; }
+.shortcut-custom-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 12px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 10px; background: rgba(255, 255, 255, .04); }
+.shortcut-custom-row .shortcut-keys { flex: 0 0 auto; }
+.shortcut-custom-row .shortcut-action { flex: 1 1 auto; text-align: left; }
+.shortcut-custom-remove { padding: 4px 9px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; background: transparent; color: rgba(255, 255, 255, .7); font: inherit; font-size: 11.5px; cursor: pointer; }
+.shortcut-custom-remove:hover { border-color: rgba(255, 120, 120, .6); color: #ffb4b4; }
+.shortcut-custom-empty { margin: 10px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, .4); }
+.shortcut-custom-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.shortcut-custom-field { display: flex; flex-direction: column; gap: 5px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+.shortcut-custom-field select { min-height: 38px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .9); font: inherit; font-size: 13px; text-transform: none; letter-spacing: 0; }
+.shortcut-custom-field select option { background: #10161c; color: #fff; }
+.shortcut-custom-status { margin: 12px 0 0; min-height: 1.2em; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .55); }
+.shortcut-custom-status.is-error { color: #ffb4b4; }
+.backup-library[hidden] { display: none; }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
+.backup-option { display: flex; align-items: flex-start; gap: 10px; margin: 22px 0 0; font-size: 13px; line-height: 1.45; color: rgba(255, 255, 255, .82); cursor: pointer; }
+.backup-option input { margin: 2px 0 0; accent-color: #8fb8ff; }
+.backup-option strong { display: block; font-weight: 600; color: rgba(255, 255, 255, .94); }
+.backup-option em { display: block; margin-top: 2px; font-style: normal; color: rgba(255, 255, 255, .6); }
+.backup-folder { margin: 22px 0 6px; padding: 16px 16px 4px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 14px; background: rgba(255, 255, 255, .04); }
+.backup-folder h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; letter-spacing: .01em; color: rgba(255, 255, 255, .92); }
+.backup-folder-copy { margin: 0 0 14px; font-size: 12.5px; line-height: 1.55; color: rgba(255, 255, 255, .6); }
+.backup-folder-copy strong { font-weight: 600; color: rgba(255, 255, 255, .82); }
+.backup-folder-button { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .88); font: inherit; font-size: 13px; cursor: pointer; }
+.backup-folder-button:hover { border-color: rgba(255, 255, 255, .34); background: rgba(255, 255, 255, .1); }
+.backup-folder-button:disabled { opacity: .55; cursor: default; }
+.backup-folder-auto-row { margin-top: 16px; }
+.backup-folder-auto-row em { display: block; }
+.backup-folder-status { margin: 12px 0 10px; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .58); }
+.backup-folder-status.is-error { color: #ffb4b4; }
+.backup-last { margin: 14px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .58); }
+.backup-summary { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 18px 0 0; padding: 11px 13px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 10px; background: rgba(255, 255, 255, .05); font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .8); }
+.backup-summary[hidden] { display: none; }
+.backup-status { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, .82); }
+.backup-status.is-error { color: #ffb4a8; }
+.backup-hint { margin-top: 20px; }
 .theme-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
 .theme-choice {
   padding: 12px;
@@ -3568,3 +3641,544 @@ body.is-zen .scene-caption {
 [data-theme="ios"] .colour-picker-chip { border-color: rgba(16, 42, 50, .22); }
 [data-theme="ios"] .colour-picker-action { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .84); }
 [data-theme="ios"] .colour-picker-action.is-confirm { border-color: transparent; color: #ffffff; background: #0a84ff; }
+/* ---------------------------------------------------------------------------
+   Every theme covers the newer surfaces
+
+   The Backup and Shortcuts panels and the notes widget were written after the
+   per-theme blocks, so they kept the default mint-on-glass palette: on the
+   light iOS theme that meant pale text on a white card, and on the accent
+   themes a colour that belonged to no theme. These rules tint those surfaces
+   with each theme's own accent and ink, which is all a theme already states,
+   and give their buttons and fields the focus ring the rest of the UI has.
+--------------------------------------------------------------------------- */
+
+/* Text: the ink of the theme at three strengths. */
+[data-theme] .backup-option,
+[data-theme] .backup-option strong,
+[data-theme] .backup-folder h4,
+[data-theme] .shortcut-custom h4 { color: color-mix(in srgb, var(--theme-font-color, #fff) 94%, transparent); }
+[data-theme] .backup-option em,
+[data-theme] .backup-folder-copy,
+[data-theme] .backup-last,
+[data-theme] .backup-folder-status,
+[data-theme] .shortcut-custom-status,
+[data-theme] .shortcut-custom-copy,
+[data-theme] .shortcuts-hint { color: color-mix(in srgb, var(--theme-font-color, #fff) 66%, transparent); }
+[data-theme] .shortcut-custom-empty { color: color-mix(in srgb, var(--theme-font-color, #fff) 50%, transparent); }
+[data-theme] .shortcut-custom-field { color: color-mix(in srgb, var(--theme-font-color, #fff) 56%, transparent); }
+[data-theme] .shortcut-action { color: color-mix(in srgb, var(--theme-font-color, #fff) 80%, transparent); }
+[data-theme] .shortcut-or { color: color-mix(in srgb, var(--theme-font-color, #fff) 52%, transparent); }
+[data-theme] .shortcut-custom-row .shortcut-action { color: color-mix(in srgb, var(--theme-font-color, #fff) 90%, transparent); }
+[data-theme] .backup-folder-copy strong { color: var(--accent-text); }
+[data-theme] .backup-option input { accent-color: rgb(var(--accent-rgb)); }
+
+/* Cards and rows: a wash of the theme accent instead of plain white. */
+[data-theme] .backup-folder,
+[data-theme] .backup-summary,
+[data-theme] .shortcut-custom-row {
+  border-color: rgba(var(--accent-rgb), .26);
+  background: rgba(var(--accent-rgb), .08);
+}
+[data-theme] .shortcut-sheet { border-color: rgba(var(--accent-rgb), .28); }
+[data-theme] .shortcut-row { background: rgba(var(--accent-rgb), .05); }
+[data-theme] .shortcut-row + .shortcut-row { border-top-color: rgba(var(--accent-rgb), .16); }
+
+/* Key caps: the theme accent, with the same pressed-in edge the panel uses. */
+[data-theme] .shortcut-keys kbd {
+  border-color: rgba(var(--accent-rgb), .42);
+  background: rgba(var(--accent-rgb), .14);
+  color: var(--accent-text);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .32);
+}
+[data-theme] .shortcut-custom-row .shortcut-keys kbd { background: rgba(var(--accent-rgb), .18); }
+
+/* Buttons and fields. */
+[data-theme] .backup-folder-button,
+[data-theme] .shortcut-custom-field select {
+  border-color: rgba(var(--accent-rgb), .34);
+  background: rgba(var(--accent-rgb), .1);
+  color: color-mix(in srgb, var(--theme-font-color, #fff) 92%, transparent);
+}
+[data-theme] .backup-folder-button:hover,
+[data-theme] .shortcut-custom-field select:hover {
+  border-color: rgba(var(--accent-rgb), .6);
+  background: rgba(var(--accent-rgb), .18);
+}
+[data-theme] .backup-folder-button:focus-visible,
+[data-theme] .shortcut-custom-field select:focus-visible,
+[data-theme] .shortcut-custom-remove:focus-visible,
+[data-theme] .backup-option input:focus-visible {
+  outline: 2px solid rgba(var(--accent-rgb), .85);
+  outline-offset: 2px;
+}
+[data-theme] .shortcut-custom-remove {
+  border-color: rgba(var(--accent-rgb), .28);
+  background: transparent;
+  color: color-mix(in srgb, var(--theme-font-color, #fff) 74%, transparent);
+}
+[data-theme] .shortcut-custom-remove:hover {
+  border-color: rgba(255, 110, 110, .65);
+  background: rgba(255, 90, 90, .12);
+  color: #ffb4b4;
+}
+[data-theme] .shortcut-custom-status.is-error,
+[data-theme] .backup-folder-status.is-error,
+[data-theme] .shortcut-custom-remove:hover { color: #ffb4b4; }
+[data-theme] .shortcut-custom-field select option {
+  background: var(--glass, #14181d);
+  color: color-mix(in srgb, var(--theme-font-color, #fff) 92%, transparent);
+}
+
+/* The notes pad borrows the widget text colour the theme already sets. */
+[data-theme] .notes-label { color: var(--w-muted, rgba(255, 255, 255, .55)); }
+[data-theme] .notes-input::placeholder { color: color-mix(in srgb, var(--theme-font-color, #fff) 40%, transparent); }
+
+/* A toast that carries the theme accent, without touching the light theme's
+   own white pill. */
+[data-theme]:not([data-theme="ios"]) .toast { border-color: rgba(var(--accent-rgb), .34); }
+
+/* The light theme needs surfaces lighter than its accent wash, and dark ink in
+   the dropdown, or the fields read as blue-on-blue. */
+[data-theme="ios"] .backup-folder,
+[data-theme="ios"] .backup-summary,
+[data-theme="ios"] .shortcut-custom-row {
+  border-color: rgba(10, 132, 255, .26);
+  background: rgba(255, 255, 255, .78);
+}
+[data-theme="ios"] .backup-folder-button,
+[data-theme="ios"] .shortcut-custom-field select {
+  border-color: rgba(10, 132, 255, .34);
+  background: rgba(255, 255, 255, .96);
+  color: #0b1c22;
+}
+[data-theme="ios"] .backup-folder-button:hover,
+[data-theme="ios"] .shortcut-custom-field select:hover { background: #ffffff; border-color: rgba(10, 132, 255, .55); }
+[data-theme="ios"] .shortcut-custom-field select option { background: #ffffff; color: #0b1c22; }
+[data-theme="ios"] .shortcut-keys kbd {
+  border-color: rgba(10, 132, 255, .36);
+  background: rgba(10, 132, 255, .1);
+  color: #0a5fbf;
+  box-shadow: inset 0 -1px 0 rgba(10, 40, 60, .14);
+}
+[data-theme="ios"] .shortcut-custom-remove {
+  border-color: rgba(10, 40, 60, .18);
+  background: rgba(255, 255, 255, .9);
+  color: rgba(11, 28, 34, .78);
+}
+[data-theme="ios"] .shortcut-custom-remove:hover { border-color: rgba(179, 38, 30, .5); background: rgba(255, 236, 234, .95); color: #b3261e; }
+[data-theme="ios"] .shortcut-custom-status.is-error,
+[data-theme="ios"] .backup-folder-status.is-error { color: #b3261e; }
+[data-theme="ios"] .backup-folder-copy strong { color: #0a5fbf; }
+/* Selection, scrollbars and hover feedback follow the accent too: the white
+   bars the panels used to draw are invisible on the light theme, and a
+   selection in the default mint reads better than a browser blue. */
+[data-theme] ::selection { background: rgba(var(--accent-rgb), .34); }
+[data-theme] .settings-content,
+[data-theme] .settings-sidebar,
+[data-theme] .wallpaper-dialog,
+[data-theme] .theme-scroll-grid { scrollbar-color: rgba(var(--accent-rgb), .55) transparent; }
+[data-theme] .theme-scroll-grid::-webkit-scrollbar-thumb { background: rgba(var(--accent-rgb), .5); background-clip: content-box; }
+[data-theme] .theme-scroll-grid::-webkit-scrollbar-thumb:hover { background: rgba(var(--accent-rgb), .75); background-clip: content-box; }
+[data-theme] .shortcut-custom-row:hover { border-color: rgba(var(--accent-rgb), .48); }
+[data-theme] .backup-folder:focus-within { border-color: rgba(var(--accent-rgb), .42); }
+/* The action dropdown: a field that opens a grouped list instead of a native
+   select, so a list of twenty actions stays legible and can show the theme's
+   accent. */
+.shortcut-action-picker { position: relative; display: flex; flex: 1 1 240px; flex-direction: column; gap: 5px; min-width: 0; }
+.shortcut-action-picker-label { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .5); }
+.shortcut-action-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: rgba(255, 255, 255, .92);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.shortcut-action-select:hover { border-color: rgba(var(--accent-rgb), .5); }
+.shortcut-action-select.is-open { border-color: rgba(var(--accent-rgb), .65); background: rgba(var(--accent-rgb), .14); }
+.shortcut-action-select:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .85); outline-offset: 2px; }
+.shortcut-action-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcut-action-chevron {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .7;
+  transition: transform .18s ease;
+}
+.shortcut-action-select.is-open .shortcut-action-chevron { transform: rotate(180deg); }
+.shortcut-action-menu {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max(100%, 320px);
+  max-height: 276px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid rgba(var(--accent-rgb), .38);
+  border-radius: 12px;
+  background: color-mix(in srgb, #0f151b 92%, rgb(var(--accent-rgb)));
+  box-shadow: 0 22px 48px rgba(0, 0, 0, .5);
+  scrollbar-color: rgba(var(--accent-rgb), .5) transparent;
+  animation: shortcut-menu-in .14s ease both;
+}
+.shortcut-action-menu[hidden] { display: none; }
+@keyframes shortcut-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.shortcut-action-group + .shortcut-action-group { margin-top: 4px; }
+.shortcut-action-group-label {
+  margin: 0;
+  padding: 7px 10px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: rgba(var(--accent-rgb), .9);
+}
+.shortcut-action-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, .86);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.shortcut-action-option:hover, .shortcut-action-option:focus-visible { background: rgba(var(--accent-rgb), .16); color: #ffffff; outline: none; }
+.shortcut-action-option.is-selected { color: var(--accent-text); }
+.shortcut-action-option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shortcut-action-check { flex: 0 0 auto; font-size: 12px; opacity: 0; }
+.shortcut-action-option.is-selected .shortcut-action-check { opacity: 1; }
+
+/* Theme ink and accent for the field and the list. */
+[data-theme] .shortcut-action-picker-label { color: color-mix(in srgb, var(--theme-font-color, #fff) 56%, transparent); }
+[data-theme] .shortcut-action-select {
+  border-color: rgba(var(--accent-rgb), .34);
+  background: rgba(var(--accent-rgb), .1);
+  color: color-mix(in srgb, var(--theme-font-color, #fff) 92%, transparent);
+}
+[data-theme] .shortcut-action-option { color: color-mix(in srgb, var(--theme-font-color, #fff) 88%, transparent); }
+[data-theme] .shortcut-action-option:hover,
+[data-theme] .shortcut-action-option:focus-visible {
+  background: rgba(var(--accent-rgb), .2);
+  color: color-mix(in srgb, var(--theme-font-color, #fff) 98%, transparent);
+}
+
+/* The light theme needs a white sheet and dark rows behind the list. */
+[data-theme="ios"] .shortcut-action-select { background: rgba(255, 255, 255, .96); border-color: rgba(10, 132, 255, .34); color: #0b1c22; }
+[data-theme="ios"] .shortcut-action-menu { background: #ffffff; border-color: rgba(10, 132, 255, .28); box-shadow: 0 18px 40px rgba(16, 42, 50, .2); }
+[data-theme="ios"] .shortcut-action-group-label { color: #0a5fbf; }
+[data-theme="ios"] .shortcut-action-option { color: rgba(11, 28, 34, .88); }
+[data-theme="ios"] .shortcut-action-option:hover,
+[data-theme="ios"] .shortcut-action-option:focus-visible { background: rgba(10, 132, 255, .12); color: #0a5fbf; }
+[data-theme="ios"] .shortcut-action-option.is-selected { color: #0a5fbf; }
+/* Editing a saved shortcut where it sits: the row grows a keys button that
+   records a new combination, the action dropdown slides over from the form for
+   the length of the edit, and Save replaces the binding in place. */
+.shortcut-custom-row-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.shortcut-custom-edit {
+  padding: 4px 9px;
+  border: 1px solid rgba(var(--accent-rgb), .32);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, .74);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.shortcut-custom-edit:hover { border-color: rgba(var(--accent-rgb), .6); background: rgba(var(--accent-rgb), .14); color: var(--accent-text); }
+.shortcut-custom-edit:focus-visible,
+.shortcut-custom-save:focus-visible,
+.shortcut-custom-keys-button:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .85); outline-offset: 2px; }
+.shortcut-custom-save {
+  padding: 4px 11px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgb(var(--accent-rgb));
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.shortcut-custom-save:hover { background: var(--accent-bright); }
+.shortcut-custom-editor { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }
+.shortcut-custom-keys-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px dashed rgba(var(--accent-rgb), .55);
+  border-radius: 9px;
+  background: rgba(var(--accent-rgb), .08);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.shortcut-custom-keys-button:hover { border-color: rgba(var(--accent-rgb), .8); background: rgba(var(--accent-rgb), .16); }
+.shortcut-custom-keys-button.is-listening {
+  border-style: solid;
+  border-color: rgb(var(--accent-rgb));
+  background: rgba(var(--accent-rgb), .18);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .22);
+}
+.shortcut-custom-picker-slot { display: flex; flex: 1 1 220px; min-width: 0; }
+.shortcut-custom-picker-slot .shortcut-action-picker { flex: 1 1 auto; }
+.shortcut-custom-row.is-editing { align-items: stretch; gap: 0; }
+.shortcut-custom-form.is-editing { display: none; }
+
+/* Theme ink for the edit controls. */
+[data-theme] .shortcut-custom-edit { color: color-mix(in srgb, var(--theme-font-color, #fff) 76%, transparent); }
+[data-theme] .shortcut-custom-edit:hover { color: var(--accent-text); }
+[data-theme="ios"] .shortcut-custom-edit {
+  border-color: rgba(10, 40, 60, .18);
+  background: rgba(255, 255, 255, .9);
+  color: rgba(11, 28, 34, .78);
+}
+[data-theme="ios"] .shortcut-custom-edit:hover { border-color: rgba(10, 132, 255, .5); background: #ffffff; color: #0a5fbf; }
+/* The one-step undo offer in the Backup panel. */
+.backup-undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 18px 0 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .05);
+}
+.backup-undo[hidden] { display: none; }
+.backup-undo-text { flex: 1 1 220px; min-width: 0; }
+.backup-undo-text strong { display: block; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.backup-undo-text em { display: block; margin-top: 3px; font-style: normal; font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .62); }
+[data-theme] .backup-undo { border-color: rgba(var(--accent-rgb), .3); background: rgba(var(--accent-rgb), .08); }
+[data-theme] .backup-undo-text strong { color: color-mix(in srgb, var(--theme-font-color, #fff) 94%, transparent); }
+[data-theme] .backup-undo-text em { color: color-mix(in srgb, var(--theme-font-color, #fff) 66%, transparent); }
+[data-theme="ios"] .backup-undo { border-color: rgba(10, 132, 255, .26); background: rgba(255, 255, 255, .78); }
+/* --- quick access bar: tile size is one number, set in the widget's settings --- */
+.shortcuts { --shortcut-tile: 112px; }
+.shortcut {
+  width: var(--shortcut-tile, 112px);
+  min-height: calc(var(--shortcut-tile, 112px) * 1.07);
+}
+.shortcut > span:last-child { font-size: calc(var(--shortcut-tile, 112px) * .116); }
+.shortcut-icon {
+  width: calc(var(--shortcut-tile, 112px) * .24);
+  height: calc(var(--shortcut-tile, 112px) * .24);
+  font-size: calc(var(--shortcut-tile, 112px) * .24);
+}
+.shortcut-icon svg { width: 100%; height: 100%; }
+.google, .pinterest { font-size: calc(var(--shortcut-tile, 112px) * .27); }
+.shortcut-icon.custom { border-radius: 8px; background: rgba(255, 255, 255, .16); font-size: calc(var(--shortcut-tile, 112px) * .17); }
+
+/* --- the sites list inside the Quick access bar dropdown --- */
+.quick-links-editor { display: grid; gap: 10px; padding-top: 12px; margin-top: 4px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.widget-transparency-row.quick-links-range { grid-template-columns: 96px minmax(0, 1fr) 64px; }
+.quick-links-list { display: grid; gap: 8px; }
+.quick-links-list:empty { display: none; }
+.quick-links-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1.5fr) auto; align-items: center; gap: 8px; }
+.quick-links-badge {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .12);
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, .9);
+}
+.quick-links-field {
+  min-width: 0;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .92);
+  font: inherit;
+  font-size: 12.5px;
+}
+.quick-links-field::placeholder { color: rgba(255, 255, 255, .4); }
+.quick-links-field:focus { outline: 2px solid rgba(var(--accent-rgb), .6); outline-offset: 1px; }
+.quick-links-remove {
+  padding: 6px 9px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, .68);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.quick-links-remove:hover { border-color: rgba(255, 120, 120, .6); color: #ffb4b4; }
+.quick-links-empty { margin: 0; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, .45); }
+.quick-links-add { justify-self: start; }
+.quick-links-add:disabled { opacity: .45; cursor: default; }
+
+/* The same rows on the light iOS theme, where the panel is paper-white. */
+[data-theme="ios"] .quick-links-editor { border-top-color: rgba(16, 24, 32, .12); }
+[data-theme="ios"] .quick-links-field { border-color: rgba(16, 24, 32, .16); background: rgba(255, 255, 255, .92); color: #10202c; }
+[data-theme="ios"] .quick-links-field::placeholder { color: rgba(16, 32, 44, .4); }
+[data-theme="ios"] .quick-links-badge { background: rgba(10, 132, 255, .14); color: #0a5cbf; }
+[data-theme="ios"] .quick-links-remove { border-color: rgba(16, 24, 32, .18); color: rgba(16, 32, 44, .7); }
+[data-theme="ios"] .quick-links-empty { color: rgba(16, 32, 44, .5); }
+/* --- reordering the quick access list ------------------------------------
+   Same gesture as the theme lists: hold the hand and drag, or focus it and
+   use the arrow keys. */
+.quick-links-row { grid-template-columns: 26px 26px minmax(0, 1fr) minmax(0, 1.5fr) auto; }
+.quick-links-handle {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .7);
+  line-height: 0;
+  touch-action: none;
+  cursor: grab;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+.quick-links-handle svg { display: block; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+.quick-links-handle:hover, .quick-links-handle:focus-visible { border-color: rgba(255, 255, 255, .45); background: rgba(var(--accent-rgb), .28); color: #fff; }
+.quick-links-handle:active { cursor: grabbing; }
+.quick-links-row.is-dragging { position: relative; z-index: 2; border-radius: 10px; background: rgba(255, 255, 255, .07); box-shadow: 0 14px 30px rgba(0, 0, 0, .35); }
+[data-theme="ios"] .quick-links-handle { border-color: rgba(16, 24, 32, .18); background: rgba(16, 24, 32, .05); color: rgba(16, 32, 44, .62); }
+/* --- real favicons on the quick access tiles ------------------------------
+   The image sits where the brand mark or initial letter used to be and
+   replaces it once it has loaded; a site without an icon keeps the mark. */
+.shortcut-icon { position: relative; }
+.shortcut-icon-mark { display: grid; place-items: center; width: 100%; height: 100%; }
+.quick-link-favicon { width: 100%; height: 100%; object-fit: contain; border-radius: 4px; }
+.shortcut-icon.has-favicon.custom { background: transparent; }
+.quick-links-badge { position: relative; }
+.quick-links-badge-letter { display: grid; place-items: center; width: 100%; height: 100%; }
+.quick-links-badge .quick-link-favicon { width: 18px; height: 18px; border-radius: 4px; }
+.quick-links-badge.has-favicon { background: transparent; }
+[data-theme="ios"] .quick-links-badge.has-favicon { background: transparent; }
+/* --- a picture picked for a quick access site -----------------------------
+   The badge in each row is the picker, and a Clear icon button appears once
+   a picture is set. */
+.quick-links-row { grid-template-columns: 26px 26px minmax(0, 1fr) minmax(0, 1.5fr) auto auto; }
+.quick-links-badge { padding: 0; border: 1px solid transparent; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.quick-links-badge:hover, .quick-links-badge:focus-visible { border-color: rgba(255, 255, 255, .45); outline: none; }
+.quick-links-badge.has-favicon { border-color: transparent; }
+.quick-links-icon-clear {
+  justify-self: end;
+  padding: 5px 8px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, .6);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.quick-links-icon-clear[hidden] { display: none; }
+.quick-links-icon-clear:hover { border-color: rgba(255, 255, 255, .4); color: #fff; }
+[data-theme="ios"] .quick-links-badge:hover, [data-theme="ios"] .quick-links-badge:focus-visible { border-color: rgba(16, 24, 32, .28); }
+[data-theme="ios"] .quick-links-icon-clear { border-color: rgba(16, 24, 32, .18); color: rgba(16, 32, 44, .66); }
+
+/* Two footer actions under the site list: add a site, or forget the cache. */
+.quick-links-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-links-actions .quick-links-add { justify-self: auto; }
+/* --- the icon state line under each quick access row ---------------------- */
+.quick-links-meta {
+  grid-column: 3 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -2px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, .45);
+}
+.quick-links-icon-refresh {
+  padding: 2px 7px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 7px;
+  background: transparent;
+  color: rgba(255, 255, 255, .66);
+  font: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.quick-links-icon-refresh:hover, .quick-links-icon-refresh:focus-visible { border-color: rgba(var(--accent-rgb), .6); color: #fff; outline: none; }
+[data-theme="ios"] .quick-links-meta { color: rgba(16, 32, 44, .48); }
+[data-theme="ios"] .quick-links-icon-refresh { border-color: rgba(16, 24, 32, .18); color: rgba(16, 32, 44, .68); }
+
+/* The tile is a rectangle a touch taller than it is wide (the proportions the
+   bar was designed with), and its height follows its width, so Tile size shrinks
+   and grows both directions. Without this the flex line stretches the tiles to
+   the widget box's height and only the width appears to change. */
+.shortcuts { align-items: center; align-content: center; }
+.shortcut {
+  flex: 0 0 auto;
+  height: calc(var(--shortcut-tile, 112px) * 1.07);
+  min-height: 0;
+}
+/* --- the custom quote library in the Quotes panel ------------------------- */
+.quote-custom { margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .1); }
+.quote-custom-copy h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: rgba(255, 255, 255, .92); }
+.quote-custom-copy p { margin: 0; font-size: 12.5px; line-height: 1.55; color: rgba(255, 255, 255, .58); }
+.quote-custom-list { display: grid; gap: 8px; margin-top: 14px; }
+.quote-custom-list:empty { display: none; }
+.quote-custom-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px) auto; align-items: center; gap: 8px; }
+.quote-custom-text,
+.quote-custom-author {
+  min-width: 0;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  color: rgba(255, 255, 255, .92);
+  font: inherit;
+  font-size: 13px;
+}
+.quote-custom-text::placeholder,
+.quote-custom-author::placeholder { color: rgba(255, 255, 255, .4); }
+.quote-custom-text:focus,
+.quote-custom-author:focus { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 1px; }
+.quote-custom-remove { min-height: 38px; }
+.quote-custom-empty { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .42); }
+.quote-custom-empty[hidden] { display: none; }
+.quote-custom-add { margin-top: 12px; }
+[data-theme="ios"] .quote-custom { border-top-color: rgba(16, 24, 32, .12); }
+[data-theme="ios"] .quote-custom-copy h4 { color: #10202c; }
+[data-theme="ios"] .quote-custom-copy p,
+[data-theme="ios"] .quote-custom-empty { color: rgba(16, 32, 44, .55); }
+[data-theme="ios"] .quote-custom-text,
+[data-theme="ios"] .quote-custom-author { border-color: rgba(16, 24, 32, .16); background: rgba(255, 255, 255, .92); color: #10202c; }
+[data-theme="ios"] .quote-custom-text::placeholder,
+[data-theme="ios"] .quote-custom-author::placeholder { color: rgba(16, 32, 44, .4); }

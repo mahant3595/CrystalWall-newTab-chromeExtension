@@ -114,6 +114,11 @@
         </form>
       </section>
 
+      <section class="app-widget notes-widget" id="widget-notes" aria-label="Notes">
+        <label class="notes-label" for="notes-input">Notes</label>
+        <textarea class="notes-input" id="notes-input" placeholder="Jot something down…" spellcheck="true"></textarea>
+      </section>
+
       <div class="scene-caption" aria-hidden="true">A quiet place to begin</div>
 
       <!-- Floating widgets (weather card + quick settings) live in this layer -->
@@ -123,7 +128,7 @@
           <div class="widget-chrome">
             <button class="widget-drag-handle" type="button" data-drag-handle aria-label="Move weather card" title="Drag to move">
               <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path transform="translate(-2 0)" d="M8 12V5.5a2 2 0 0 1 4 0V12v-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.2-1.7l-3.6-3.6a2 2 0 0 1 2.8-2.8l1.7 1.7"/>
+                <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
               </svg>
             </button>
             <span class="widget-resize" data-handle="nw" aria-hidden="true"></span>
@@ -246,6 +251,14 @@
           <button class="settings-nav-item" id="zen-settings-tab" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
             <span>Zen view</span>
+          </button>
+          <button class="settings-nav-item" id="shortcuts-settings-tab" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M6.5 13.4h.01M17 13.4h.01M9.5 16.2h5"/></svg>
+            <span>Shortcuts</span>
+          </button>
+          <button class="settings-nav-item" id="backup-settings-tab" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Backup</span>
           </button>
         </nav>
         <section class="settings-content">
@@ -402,6 +415,15 @@
                 <button class="wallpaper-action secondary quote-reset" type="button" data-quote-reset="size">Reset</button>
               </div>
             </div>
+            <div class="quote-custom">
+              <div class="quote-custom-copy">
+                <h4>Custom quotes</h4>
+                <p>Write your own lines, with an author if you like. Each new tab shows one of them as the main quote; the main quote above is used while this list is empty.</p>
+              </div>
+              <div class="quote-custom-list" id="custom-quote-list" aria-label="Your custom quotes"></div>
+              <p class="quote-custom-empty" id="custom-quote-empty">No quotes yet — add one below.</p>
+              <button class="option-setting-button quote-custom-add" id="custom-quote-add" type="button">Add a quote</button>
+            </div>
           </section>
 
           <section class="time-weather-library" id="time-weather-library" aria-labelledby="time-weather-section-title" hidden>
@@ -451,6 +473,11 @@
                     <input type="range" id="weather-bar-blur" min="0" max="100" step="5" value="50" data-widget-blur="weather-bar">
                     <output id="weather-bar-blur-value" for="weather-bar-blur">50%</output>
                   </label>
+                    <div class="widget-transparency-row widget-text-color-row">
+                      <span>Widget colour</span>
+                      <input id="weather-bar-widget-color" type="color" value="#ffffff" data-widget-color="weather-bar" aria-label="Weather card colour">
+                      <button class="option-setting-button" type="button" data-widget-color-reset="weather-bar">Reset</button>
+                    </div>
                   <div class="widget-option-row">
                     <span>Temperature unit</span>
                     <button type="button" class="option-setting-button" id="temperature-unit-widget-toggle">°C</button>
@@ -671,7 +698,7 @@
             </div>
 
             <button class="upload-button widgets-edit-button" id="widgets-edit-button" type="button" title="Edit widgets on your new tab">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(-2 0)" d="M8 12V5.5a2 2 0 0 1 4 0V12v-2a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v2-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.2-1.7l-3.6-3.6a2 2 0 0 1 2.8-2.8l1.7 1.7"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg>
               <span>Edit widgets</span>
             </button>
 
@@ -701,6 +728,11 @@
                     <input type="range" id="search-blur" min="0" max="100" step="5" value="50" data-widget-blur="search">
                     <output id="search-blur-value" for="search-blur">50%</output>
                   </label>
+                    <div class="widget-transparency-row widget-text-color-row">
+                      <span>Widget colour</span>
+                      <input id="search-widget-color" type="color" value="#ffffff" data-widget-color="search" aria-label="Search bar colour">
+                      <button class="option-setting-button" type="button" data-widget-color-reset="search">Reset</button>
+                    </div>
                 </div>
               </div>
 
@@ -711,7 +743,7 @@
                   </button>
                   <div class="widget-setting-copy">
                     <strong>Quick access bar</strong>
-                    <p>YouTube, Google, Pinterest and Steam shortcuts.</p>
+                    <p>Your own sites, how many show, and how big the tiles are.</p>
                   </div>
                   <label class="toggle-switch">
                     <input type="checkbox" role="switch" data-widget-toggle="shortcuts" aria-label="Show quick access bar">
@@ -728,6 +760,30 @@
                     <input type="range" id="shortcuts-blur" min="0" max="100" step="5" value="50" data-widget-blur="shortcuts">
                     <output id="shortcuts-blur-value" for="shortcuts-blur">50%</output>
                   </label>
+                    <div class="widget-transparency-row widget-text-color-row">
+                      <span>Widget colour</span>
+                      <input id="shortcuts-widget-color" type="color" value="#ffffff" data-widget-color="shortcuts" aria-label="Quick access bar colour">
+                      <button class="option-setting-button" type="button" data-widget-color-reset="shortcuts">Reset</button>
+                    </div>
+                  <div class="quick-links-editor">
+                    <label class="widget-transparency-row quick-links-range" for="quick-links-count">
+                      <span>Links shown</span>
+                      <input type="range" id="quick-links-count" min="1" max="12" step="1" value="4">
+                      <output id="quick-links-count-value" for="quick-links-count">4 of 4</output>
+                    </label>
+                    <label class="widget-transparency-row quick-links-range" for="quick-links-size">
+                      <span>Tile size</span>
+                      <input type="range" id="quick-links-size" min="72" max="160" step="4" value="112">
+                      <output id="quick-links-size-value" for="quick-links-size">112px</output>
+                    </label>
+                    <div class="quick-links-list" id="quick-links-list"></div>
+                    <input class="visually-hidden" id="quick-links-icon-file" type="file" accept="image/*" hidden>
+                    <p class="quick-links-empty" id="quick-links-empty" hidden>No sites yet — add one and it appears in the bar.</p>
+                    <div class="quick-links-actions">
+                      <button class="option-setting-button quick-links-add" id="quick-links-add" type="button">Add a website</button>
+                      <button class="option-setting-button" id="quick-links-clear-icons" type="button" title="Forget every downloaded icon and fetch them again">Clear icon cache</button>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -882,6 +938,38 @@
 
             </div>
 
+            <div class="widget-setting-item" data-widget-item="notes">
+              <div class="widget-setting-head">
+                <button class="widget-setting-triangle" type="button" data-widget-triangle="notes" aria-expanded="false" aria-label="Notes settings" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+                <div class="widget-setting-copy">
+                  <strong>Notes</strong>
+                  <p>A small pad on your new tab for a thought, a list or a reminder.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" role="switch" data-widget-toggle="notes" aria-label="Show notes">
+                </label>
+              </div>
+              <div class="widget-setting-dropdown" data-widget-dropdown="notes" hidden>
+                <label class="widget-transparency-row" for="notes-transparency">
+                  <span>Transparency</span>
+                  <input type="range" id="notes-transparency" min="0" max="100" step="5" value="0" data-widget-transparency="notes">
+                  <output id="notes-transparency-value" for="notes-transparency">0%</output>
+                </label>
+                <label class="widget-transparency-row" for="notes-blur">
+                  <span>Blur</span>
+                  <input type="range" id="notes-blur" min="0" max="100" step="5" value="50" data-widget-blur="notes">
+                  <output id="notes-blur-value" for="notes-blur">50%</output>
+                </label>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Widget colour</span>
+                    <input id="notes-widget-color" type="color" value="#ffffff" data-widget-color="notes" aria-label="Notes colour">
+                    <button class="option-setting-button" type="button" data-widget-color-reset="notes">Reset</button>
+                  </div>
+              </div>
+            </div>
+
             <p class="widgets-hint">Tip: right-click a widget on your new tab to edit or remove it. Use the hand icon to move it, and drag its edges or corners to resize.</p>
           </section>
 
@@ -898,6 +986,119 @@
             </div>
             <div class="widget-setting-list" id="zen-keep-list" role="group" aria-label="What stays visible in Zen view"></div>
             <p class="wallpaper-empty zen-hint">The wallpaper always stays — it is the scene, not a widget. Every floating widget you switch on (the weather card, and each photo or video widget you add) gets its own row here. The eye always remains so you can leave Zen view.</p>
+          </section>
+
+          <section class="shortcuts-library" id="shortcuts-library" aria-labelledby="shortcuts-section-title" hidden>
+            <div class="wallpaper-section-header">
+              <div>
+                <h3 id="shortcuts-section-title">Keyboard shortcuts</h3>
+                <p>Every key works from anywhere on the new tab, and is ignored while you are typing in a field.</p>
+              </div>
+            </div>
+            <div class="shortcut-sheet">
+              <div class="shortcut-row">
+                <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-or">or</span><kbd>⌘</kbd><kbd>K</kbd></span>
+                <span class="shortcut-action">Focus the search box</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-keys"><kbd>/</kbd></span>
+                <span class="shortcut-action">Focus the search box with one key</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-keys"><kbd>Alt</kbd><kbd>Z</kbd></span>
+                <span class="shortcut-action">Turn Zen view on or off</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-keys"><kbd>←</kbd><kbd>→</kbd></span>
+                <span class="shortcut-action">Move between quick links once one has focus</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-keys"><kbd>Enter</kbd></span>
+                <span class="shortcut-action">Open the focused quick link</span>
+              </div>
+              <div class="shortcut-row">
+                <span class="shortcut-keys"><kbd>Esc</kbd></span>
+                <span class="shortcut-action">Leave the search box, or come back from Zen view</span>
+              </div>
+            </div>
+            <p class="wallpaper-empty shortcuts-hint">The search box also accepts its own suggestions with the arrow keys; Escape closes them before it leaves the box.</p>
+
+            <div class="shortcut-custom">
+              <h4>Your shortcuts</h4>
+              <p class="shortcut-custom-copy">Give one of these actions a key combination of your own. Use at least one modifier (Ctrl, Alt or Shift) so ordinary typing is never caught.</p>
+              <div class="shortcut-custom-list" id="shortcut-custom-list"></div>
+              <div class="shortcut-custom-form">
+                <div class="shortcut-action-picker">
+                  <span class="shortcut-action-picker-label" id="shortcut-action-label">Action</span>
+                  <button class="shortcut-action-select" id="shortcut-action-select" type="button"
+                    aria-haspopup="listbox" aria-expanded="false" aria-labelledby="shortcut-action-label shortcut-action-value">
+                    <span class="shortcut-action-value" id="shortcut-action-value">Focus the search box</span>
+                    <svg class="shortcut-action-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <input id="shortcut-custom-action" type="hidden" value="search">
+                  <div class="shortcut-action-menu" id="shortcut-action-menu" role="listbox" aria-labelledby="shortcut-action-label" hidden></div>
+                </div>
+                <button class="backup-folder-button" id="shortcut-custom-record" type="button">Press keys…</button>
+                <button class="upload-button" id="shortcut-custom-add" type="button" disabled>Add</button>
+              </div>
+              <p class="shortcut-custom-status" id="shortcut-custom-status" role="status" aria-live="polite"></p>
+            </div>
+          </section>
+
+          <section class="backup-library" id="backup-library" aria-labelledby="backup-section-title" hidden>
+            <div class="wallpaper-section-header">
+              <div>
+                <h3 id="backup-section-title">Backup</h3>
+                <p>Save every setting, wallpaper, photo and music track into one file, then import it on another profile or after reinstalling to get it all back.</p>
+              </div>
+            </div>
+            <label class="backup-option">
+              <input id="backup-include-media" type="checkbox" checked>
+              <span>
+                <strong>Include uploaded media</strong>
+                <em>Wallpapers, photos and music you added. Untick to keep the file small — everything else is still saved.</em>
+              </span>
+            </label>
+            <div class="backup-folder">
+              <h4>Folder sync</h4>
+              <p class="backup-folder-copy">Choose a folder on this computer. <strong>Sync push</strong> writes your setup into it and <strong>Sync pull</strong> takes what is in it, then choose the same folder in another Chrome profile. Both directions merge: a setting changed in one profile is added to the other instead of replacing everything.</p>
+              <label class="backup-option">
+                <input id="backup-folder-media" type="checkbox" role="switch" checked aria-label="Include wallpapers, photos and music">
+                <span>
+                  <strong>Include wallpapers, photos and music</strong>
+                  <em>Untick for a small settings-only file. Either way you can change this each time you sync.</em>
+                </span>
+              </label>
+              <div class="backup-actions">
+                <button class="backup-folder-button" id="backup-folder-choose" type="button">Choose folder</button>
+                <button class="upload-button" id="backup-folder-push" type="button">Sync push</button>
+                <button class="backup-folder-button" id="backup-folder-pull" type="button">Sync pull</button>
+              </div>
+              <label class="backup-option backup-folder-auto-row">
+                <input id="backup-folder-auto" type="checkbox" role="switch" aria-label="Auto sync with the folder">
+                <span>
+                  <strong>Auto sync</strong>
+                  <em>While a new tab is open: changes merge with the folder in both directions every few seconds. Leave it on in both profiles and each one's edits show up in the other.</em>
+                </span>
+              </label>
+              <p class="backup-folder-status" id="backup-folder-status" role="status" aria-live="polite">No folder chosen yet.</p>
+            </div>
+            <div class="backup-actions">
+              <button class="upload-button" id="backup-export" type="button">Export everything</button>
+              <button class="upload-button" id="backup-import" type="button">Import a backup</button>
+              <input id="backup-file" type="file" accept=".json,application/json" hidden>
+            </div>
+            <div class="backup-undo" id="backup-undo" hidden>
+              <div class="backup-undo-text">
+                <strong>Undo available</strong>
+                <em id="backup-undo-copy"></em>
+              </div>
+              <button class="backup-folder-button" id="backup-undo-button" type="button">Undo last change</button>
+            </div>
+            <p class="backup-last" id="backup-last"></p>
+            <p class="backup-summary" id="backup-summary" hidden></p>
+            <p class="backup-status" id="backup-status" role="status" aria-live="polite" hidden></p>
+            <p class="wallpaper-empty backup-hint">The file holds your shortcuts, theme, widget layout, wallpapers and photos you added, your music, quotes, weather place and search history. Keep it private — it contains your own images and audio.</p>
           </section>
 
           <section class="themes-library" id="themes-library" aria-labelledby="themes-section-title" hidden>
