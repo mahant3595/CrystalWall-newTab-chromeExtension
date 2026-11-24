@@ -13,6 +13,11 @@
       <div class="scene" aria-hidden="true">
         <div class="wallpaper-surface" id="wallpaper-surface"></div>
         <video id="wallpaper-video" autoplay muted loop playsinline hidden></video>
+        <!-- The night half of a day/night pair: it fades in over the day image
+             once the sun is down, and stays transparent the rest of the time. -->
+        <div class="wallpaper-surface wallpaper-night" id="wallpaper-night-surface"></div>
+        <!-- A video night half is a second, clipped player above the day one. -->
+        <video class="wallpaper-night-video" id="wallpaper-night-video" muted loop playsinline hidden aria-hidden="true"></video>
       </div>
       <div class="shade" aria-hidden="true"></div>
       <div class="scrim" aria-hidden="true"></div>
@@ -77,7 +82,6 @@
 
       <section class="welcome" aria-label="Welcome">
         <h1 id="greeting">Good day</h1>
-        <p id="quote-welcome">Take a breath. You're right where you need to be.</p>
       </section>
 
       <section class="focus-widget" aria-label="Focus timer">
@@ -88,7 +92,7 @@
           </svg>
           <div class="timer-content">
             <span id="timer-display">25:00</span>
-            <span class="timer-label">FOCUS</span>
+            <span class="timer-label" id="timer-label">FOCUS</span>
           </div>
         </div>
         <div class="timer-controls">
@@ -151,6 +155,8 @@
                 <strong class="weather-widget-temp" id="weather-bar-temp">—</strong>
               </div>
             </div>
+            <div class="weather-widget-sun" id="weather-widget-sun" hidden></div>
+            <div class="weather-widget-hourly" id="weather-widget-hourly" hidden></div>
             <div class="weather-widget-forecast" id="weather-widget-forecast">
               <div class="weather-forecast-card" id="weather-bar-tomorrow-card">
                 <strong>Tomorrow</strong>
@@ -166,6 +172,109 @@
           </div>
         </section>
 
+        <!-- Countdown card widget -->
+        <section class="app-widget countdown-widget" id="widget-countdown" data-widget="countdown" aria-label="Countdown" hidden>
+          <div class="widget-chrome">
+            <button class="widget-drag-handle" type="button" data-drag-handle aria-label="Move countdown" title="Drag to move">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+              </svg>
+            </button>
+            <span class="widget-resize" data-handle="nw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="n" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="ne" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="e" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="se" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="s" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="sw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="w" aria-hidden="true"></span>
+          </div>
+          <div class="countdown-body">
+            <strong class="countdown-title" id="countdown-title">Countdown</strong>
+            <span class="countdown-days" id="countdown-days">—</span>
+            <span class="countdown-caption" id="countdown-caption">Set a date in Settings → Widgets</span>
+          </div>
+        </section>
+
+        <!-- To-do list card widget -->
+        <section class="app-widget todo-widget" id="widget-todo" data-widget="todo" aria-label="To-do list" hidden>
+          <div class="widget-chrome">
+            <button class="widget-drag-handle" type="button" data-drag-handle aria-label="Move to-do list" title="Drag to move">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+              </svg>
+            </button>
+            <span class="widget-resize" data-handle="nw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="n" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="ne" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="e" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="se" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="s" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="sw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="w" aria-hidden="true"></span>
+          </div>
+          <div class="todo-body">
+            <div class="todo-head">
+              <strong class="todo-title">To-do</strong>
+              <span class="todo-count" id="todo-count">0 left</span>
+            </div>
+            <ul class="todo-list" id="todo-list"></ul>
+            <p class="todo-empty" id="todo-empty">Nothing on the list yet.</p>
+            <form class="todo-add" id="todo-form">
+              <input type="text" id="todo-input" maxlength="120" placeholder="Add a task…" autocomplete="off" aria-label="New task">
+              <button type="submit" aria-label="Add task">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- World clock card widget -->
+        <section class="app-widget world-clock-widget" id="widget-world-clock" data-widget="world-clock" aria-label="World clock" hidden>
+          <div class="widget-chrome">
+            <button class="widget-drag-handle" type="button" data-drag-handle aria-label="Move world clock" title="Drag to move">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+              </svg>
+            </button>
+            <span class="widget-resize" data-handle="nw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="n" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="ne" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="e" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="se" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="s" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="sw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="w" aria-hidden="true"></span>
+          </div>
+          <div class="world-clock-body" id="world-clock-body"></div>
+        </section>
+
+        <!-- Most visited / bookmarks card widget -->
+        <section class="app-widget recent-widget" id="widget-recent" data-widget="recent" aria-label="Most visited and bookmarks" hidden>
+          <div class="widget-chrome">
+            <button class="widget-drag-handle" type="button" data-drag-handle aria-label="Move recent sites" title="Drag to move">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M18 11V6a2 2 0 0 0-4 0v5"/><path d="M14 10V4a2 2 0 0 0-4 0v6"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+              </svg>
+            </button>
+            <span class="widget-resize" data-handle="nw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="n" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="ne" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="e" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="se" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="s" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="sw" aria-hidden="true"></span>
+            <span class="widget-resize" data-handle="w" aria-hidden="true"></span>
+          </div>
+          <div class="recent-body">
+            <div class="recent-head">
+              <strong class="recent-title" id="recent-title">Most visited</strong>
+            </div>
+            <div class="recent-tiles" id="recent-tiles"></div>
+            <p class="recent-empty" id="recent-empty" hidden>Nothing to show yet.</p>
+          </div>
+        </section>
+
         <!-- Top-right edit toolbar (Done applies everything, Cancel reverts) -->
         <div class="widget-edit-bar" id="widget-edit-bar" hidden>
           <button type="button" class="widget-edit-cancel" id="widget-edit-cancel">Cancel</button>
@@ -174,6 +283,9 @@
 
         <!-- Right-click menu for widgets -->
         <div class="widget-context-menu" id="widget-context-menu" role="menu" aria-label="Widget actions" hidden>
+          <button type="button" role="menuitem" data-widget-action="front">Bring to front</button>
+          <button type="button" role="menuitem" data-widget-action="back">Send to back</button>
+          <span class="widget-context-separator" role="separator"></span>
           <button type="button" role="menuitem" data-widget-action="edit">Edit</button>
           <button type="button" role="menuitem" data-widget-action="remove">Remove</button>
         </div>
@@ -219,6 +331,28 @@
         <input id="widget-photo-file" type="file" accept="image/*" hidden>
       </dialog>
 
+      <!-- Day/night pair: the night half can come from the stored library or
+           your device, and it can be a still image or a video. -->
+      <dialog class="widget-photo-picker" id="wallpaper-night-picker" aria-modal="true" aria-labelledby="wallpaper-night-picker-title">
+        <header class="widget-photo-picker-head">
+          <strong id="wallpaper-night-picker-title">Choose a photo or video</strong>
+          <button class="dialog-close" id="wallpaper-night-picker-close" type="button" aria-label="Close night media picker">×</button>
+        </header>
+        <div class="widget-photo-picker-sources" id="wallpaper-night-picker-sources">
+          <button type="button" data-night-source="stored">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.5"/><path d="m21 15-5-5L5 20"/></svg>
+            <span>From stored wallpaper</span>
+          </button>
+          <button type="button" data-night-source="device">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            <span>From device</span>
+          </button>
+        </div>
+        <p class="wallpaper-empty widget-photo-empty" id="wallpaper-night-picker-empty" hidden>No stored wallpapers yet.</p>
+        <div class="widget-photo-picker-grid" id="wallpaper-night-picker-grid" aria-label="Stored wallpapers" hidden></div>
+        <button type="button" class="upload-button widget-photo-back" id="wallpaper-night-picker-back" hidden>← All wallpapers</button>
+      </dialog>
+
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
       <dialog class="wallpaper-dialog" id="wallpaper-dialog" aria-labelledby="wallpaper-dialog-title">
@@ -248,6 +382,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
             <span>Widgets</span>
           </button>
+          <button class="settings-nav-item" id="performance-settings-tab" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 13.5 16 9"/><circle cx="12" cy="15" r="1.6"/></svg>
+            <span>Performance</span>
+          </button>
           <button class="settings-nav-item" id="zen-settings-tab" type="button">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
             <span>Zen view</span>
@@ -260,6 +398,10 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
             <span>Backup</span>
           </button>
+          <button class="settings-nav-item" id="about-settings-tab" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.6"/><path d="M12 7.7h.01"/></svg>
+            <span>About</span>
+          </button>
         </nav>
         <section class="settings-content">
           <header class="settings-content-header">
@@ -270,6 +412,13 @@
             </div>
             <button class="dialog-close" id="wallpaper-close" type="button" aria-label="Close settings">×</button>
           </header>
+          <div class="settings-widget-find">
+            <svg class="settings-widget-find-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="m16 16 4.2 4.2"/></svg>
+            <label class="visually-hidden" for="settings-widget-filter">Find a widget or setting</label>
+            <input id="settings-widget-filter" type="text" placeholder="Find a widget or setting…" autocomplete="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-controls="settings-widget-results" aria-expanded="false">
+            <button class="settings-widget-find-clear" id="settings-widget-find-clear" type="button" aria-label="Clear the widget search" hidden>×</button>
+            <div class="settings-widget-results" id="settings-widget-results" role="listbox" aria-label="Matching widgets" hidden></div>
+          </div>
           <section class="wallpaper-library" id="wallpaper-library" aria-label="Wallpaper library">
             <div class="settings-section-actions">
               <button class="settings-reset-button" id="wallpaper-reset-settings" type="button" title="Reset wallpaper selection and order" aria-label="Reset wallpaper settings">
@@ -287,15 +436,15 @@
             <details class="wallpaper-group" data-settings-group="user-wallpapers" open>
               <summary class="wallpaper-group-title">
                 <span>Your wallpapers</span>
-                <span class="wallpaper-group-hint">Your uploaded images and videos</span>
+                <span class="wallpaper-group-hint">Your uploaded images, GIFs and videos</span>
               </summary>
               <div class="wallpaper-section-header wallpaper-upload-header">
                 <p>Choose a scene or add one from your device.</p>
                 <div class="upload-actions">
                   <label class="upload-button" for="wallpaper-upload-image">＋ Upload image</label>
-                  <input class="visually-hidden" id="wallpaper-upload-image" type="file" accept="image/*">
+                  <input class="visually-hidden" id="wallpaper-upload-image" type="file" accept="image/*,.gif">
                   <label class="upload-button" for="wallpaper-upload-video">＋ Upload video</label>
-                  <input class="visually-hidden" id="wallpaper-upload-video" type="file" accept="video/*">
+                  <input class="visually-hidden" id="wallpaper-upload-video" type="file" accept="video/*,image/gif,.gif">
                 </div>
               </div>
               <form class="wallpaper-url-fetch" id="wallpaper-url-fetch">
@@ -326,6 +475,21 @@
               </div>
               <p class="wallpaper-empty rotation-empty" id="wallpaper-rotation-empty">No wallpapers in rotation yet — and no list is needed: while the toggle is on, every new tab shows a random wallpaper from all your stored wallpapers (system and your own).</p>
               <div class="rotation-list" id="wallpaper-rotation-list" aria-label="Wallpapers in rotation"></div>
+            </details>
+            <details class="wallpaper-group" data-settings-group="day-night-wallpapers" open>
+              <summary class="wallpaper-group-title">
+                <span>Day and night</span>
+                <span class="wallpaper-group-hint">Your night image after sunset</span>
+              </summary>
+              <div class="rotation-setting">
+                <div class="rotation-setting-copy">
+                  <strong>Swap wallpapers at sunset</strong>
+                  <p>A wallpaper with a night version shows that image between sunset and sunrise, then the day image again — using the sunrise and sunset times of your weather location. Turn this off to always keep the day image.</p>
+                </div>
+                <label class="toggle-switch" for="wallpaper-night-toggle">
+                  <input id="wallpaper-night-toggle" type="checkbox" role="switch" aria-label="Swap wallpapers at sunset">
+                </label>
+              </div>
             </details>
           </section>
 
@@ -389,11 +553,6 @@
               </button>
             </div>
             <div class="quote-setting-list">
-              <div class="quote-setting">
-                <label for="quote-welcome-input">Welcome message</label>
-                <input id="quote-welcome-input" type="text" maxlength="160">
-                <button class="wallpaper-action secondary quote-reset" type="button" data-quote-reset="welcome">Reset</button>
-              </div>
               <div class="quote-setting">
                 <label for="quote-title-input">Main quote</label>
                 <input id="quote-title-input" type="text" maxlength="100">
@@ -492,6 +651,12 @@
                     <span>Show day after tomorrow</span>
                     <label class="toggle-switch">
                       <input type="checkbox" role="switch" id="forecast-after-toggle" aria-label="Show day after tomorrow forecast" checked>
+                    </label>
+                  </div>
+                  <div class="widget-option-row">
+                    <span>Hourly weather &amp; sun times</span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" role="switch" id="hourly-weather-toggle" aria-label="Show hourly weather and sunrise/sunset">
                     </label>
                   </div>
                 </div>
@@ -675,11 +840,31 @@
               </button>
             </div>
 
+            <div class="widget-layout-presets" aria-labelledby="widget-layout-presets-title">
+              <div class="widget-layout-presets-head">
+                <strong id="widget-layout-presets-title">Layout presets</strong>
+                <p>Save which widgets are showing, where they sit and how they stack, then put the whole arrangement back in one click. Widgets you add after saving keep their own place.</p>
+              </div>
+              <div class="widget-layout-preset-save">
+                <label class="visually-hidden" for="widget-layout-preset-name">Layout name</label>
+                <input id="widget-layout-preset-name" type="text" maxlength="32" placeholder="Name this layout" autocomplete="off">
+                <button class="option-setting-button" id="widget-layout-preset-save" type="button">Save layout</button>
+              </div>
+              <div class="widget-layout-preset-list" id="widget-layout-preset-list" aria-label="Saved layouts"></div>
+              <p class="widget-layout-preset-empty" id="widget-layout-preset-empty">No layouts saved yet — set your widgets up, then save the arrangement here.</p>
+            </div>
+
             <div class="widgets-quick-settings">
               <div class="option-setting-row widgets-rightclick-row">
                 <span>Right-click menu on widgets</span>
                 <label class="toggle-switch" for="widget-rightclick-toggle">
                   <input id="widget-rightclick-toggle" type="checkbox" role="switch" aria-label="Right-click menu on widgets" checked>
+                </label>
+              </div>
+              <div class="option-setting-row widgets-lock-row">
+                <span>Lock widget layout</span>
+                <label class="toggle-switch" for="widget-lock-toggle">
+                  <input id="widget-lock-toggle" type="checkbox" role="switch" aria-label="Lock the widget layout">
                 </label>
               </div>
               <div class="widget-appearance-group">
@@ -801,6 +986,13 @@
                   </label>
                 </div>
                 <div class="widget-setting-dropdown" data-widget-dropdown="focus-timer" hidden>
+                  <div class="widget-option-row">
+                    <span>Alert when a session ends</span>
+                    <label class="toggle-switch">
+                      <input id="focus-alert-toggle" type="checkbox" role="switch" aria-label="Alert when the focus session ends" checked>
+                    </label>
+                  </div>
+                  <p class="widget-dropdown-note">Plays a short chime and a Chrome notification, even when this tab is in the background. Chrome asks once for notification permission when you start a session.</p>
                   <div class="widget-transparency-row widget-text-color-row">
                     <span>Font colour</span>
                     <input id="focus-timer-text-color" type="color" value="#ffffff" data-widget-text-color="focus-timer" aria-label="Focus timer font colour">
@@ -970,7 +1162,156 @@
               </div>
             </div>
 
+            <div class="widget-setting-item" data-widget-item="countdown">
+              <div class="widget-setting-head">
+                <button class="widget-setting-triangle" type="button" data-widget-triangle="countdown" aria-expanded="false" aria-label="Countdown settings">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+                <div class="widget-setting-copy">
+                  <strong>Countdown</strong>
+                  <p>Days left until a date you care about.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" role="switch" data-widget-toggle="countdown" aria-label="Show countdown">
+                </label>
+              </div>
+              <div class="widget-setting-dropdown" data-widget-dropdown="countdown" hidden>
+                <label class="widget-text-row" for="countdown-label">
+                  <span>Label</span>
+                  <input type="text" id="countdown-label" maxlength="24" placeholder="Countdown" autocomplete="off">
+                </label>
+                <label class="widget-text-row" for="countdown-date">
+                  <span>Date</span>
+                  <input type="date" id="countdown-date">
+                </label>
+                <p class="widget-dropdown-note">The card counts the days to that date, then keeps counting them once it has passed.</p>
+              </div>
+            </div>
+
+            <div class="widget-setting-item" data-widget-item="todo">
+              <div class="widget-setting-head">
+                <button class="widget-setting-triangle" type="button" data-widget-triangle="todo" aria-expanded="false" aria-label="To-do list settings" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+                <div class="widget-setting-copy">
+                  <strong>To-do list</strong>
+                  <p>A short checklist with a tick beside each task.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" role="switch" data-widget-toggle="todo" aria-label="Show to-do list">
+                </label>
+              </div>
+              <div class="widget-setting-dropdown" data-widget-dropdown="todo" hidden>
+                <div class="widget-option-row">
+                  <span>Untick everything each day</span>
+                  <label class="toggle-switch">
+                    <input type="checkbox" role="switch" id="todo-reset-toggle" aria-label="Untick every task at the start of each day">
+                  </label>
+                </div>
+                <button class="option-setting-button" id="todo-clear-done" type="button">Clear done tasks</button>
+                <p class="widget-dropdown-note">Add a task in the card itself. With the daily reset on, every tick is cleared at the start of a new day, so the same list is ready again.</p>
+              </div>
+            </div>
+
+            <div class="widget-setting-item" data-widget-item="world-clock">
+              <div class="widget-setting-head">
+                <button class="widget-setting-triangle" type="button" data-widget-triangle="world-clock" aria-expanded="false" aria-label="World clock settings" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+                <div class="widget-setting-copy">
+                  <strong>World clock</strong>
+                  <p>Two to four cities and the time there right now.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" role="switch" data-widget-toggle="world-clock" aria-label="Show world clock">
+                </label>
+              </div>
+              <div class="widget-setting-dropdown" data-widget-dropdown="world-clock" hidden>
+                <div class="world-clock-editor" id="world-clock-cities"></div>
+                <button class="option-setting-button" id="world-clock-add" type="button">Add a city</button>
+                <p class="widget-dropdown-note">The card keeps at least two cities and shows up to four. Each one follows its own time zone, and the times use the same 12h or 24h choice as the main clock.</p>
+              </div>
+            </div>
+
+            <div class="widget-setting-item" data-widget-item="recent">
+              <div class="widget-setting-head">
+                <button class="widget-setting-triangle" type="button" data-widget-triangle="recent" aria-expanded="false" aria-label="Recent sites settings" hidden>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+                <div class="widget-setting-copy">
+                  <strong>Most visited &amp; bookmarks</strong>
+                  <p>The same tiles, filled from your browsing instead of a list.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input type="checkbox" role="switch" data-widget-toggle="recent" aria-label="Show most visited and bookmarks">
+                </label>
+              </div>
+              <div class="widget-setting-dropdown" data-widget-dropdown="recent" hidden>
+                <label class="widget-text-row" for="recent-source">
+                  <span>Fill the tiles from</span>
+                  <select id="recent-source">
+                    <option value="top">Most visited sites</option>
+                    <option value="bookmark">A bookmark folder</option>
+                  </select>
+                </label>
+                <label class="widget-text-row" for="recent-folder" id="recent-folder-row" hidden>
+                  <span>Bookmark folder</span>
+                  <select id="recent-folder"></select>
+                </label>
+                <p class="widget-dropdown-note">Most visited uses Chrome's own top sites for this profile; the folder option lists the first eight bookmarks inside the folder you pick. Clicking a tile opens it in this tab, like every other shortcut.</p>
+              </div>
+            </div>
+
             <p class="widgets-hint">Tip: right-click a widget on your new tab to edit or remove it. Use the hand icon to move it, and drag its edges or corners to resize.</p>
+          </section>
+
+          <section class="performance-library" id="performance-library" aria-labelledby="performance-section-title" hidden>
+            <div class="wallpaper-section-header">
+              <div>
+                <h3 id="performance-section-title">Performance</h3>
+                <p>Choose how much the new tab is allowed to do. Changes apply the moment you pick them.</p>
+              </div>
+              <button class="settings-reset-button" id="performance-reset" type="button" title="Back to High with every feature on" aria-label="Reset performance">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg>
+                <span>Reset</span>
+              </button>
+            </div>
+
+            <div class="performance-tiers" role="radiogroup" aria-label="Performance level">
+              <button class="performance-tier" type="button" role="radio" data-perf-tier="low" aria-checked="false">
+                <span class="performance-tier-name">Low</span>
+                <span class="performance-tier-copy">Still wallpaper, no blur, no motion. For older or low-power machines.</span>
+              </button>
+              <button class="performance-tier" type="button" role="radio" data-perf-tier="balanced" aria-checked="false">
+                <span class="performance-tier-name">Balanced</span>
+                <span class="performance-tier-copy">The wallpaper is the only clip allowed to play live; video widgets and the editor preview hold their first frame. Glass, motion and glow stay. For everyday laptops.</span>
+              </button>
+              <button class="performance-tier" type="button" role="radio" data-perf-tier="high" aria-checked="false">
+                <span class="performance-tier-name">High</span>
+                <span class="performance-tier-copy">Every feature available and on by default; Extra animations stays off until you switch it on. The look the page has always had.</span>
+              </button>
+              <button class="performance-tier" type="button" role="radio" data-perf-tier="very-high" aria-checked="false">
+                <span class="performance-tier-name">Very high</span>
+                <span class="performance-tier-copy">Everything on plus Ultra effects and extra animations: deeper glass, live library clips, popping cards and an ambient photo drift. For strong machines.</span>
+              </button>
+            </div>
+
+            <p class="performance-suggestion" id="performance-suggestion" role="status" aria-live="polite"></p>
+
+            <p class="performance-adjustment" id="performance-adjustment" hidden></p>
+
+            <div class="option-setting-row performance-pause-row">
+              <span>Pause media when not needed
+                <small class="performance-pause-note" id="performance-pause-note">While this tab is hidden, stops the live wallpaper (including GIFs), the playing cards in the stored-wallpaper library, and video widgets; a video widget also stops when another widget sits on top of it. On by default at Low and Balanced; off at High and Very high.</small>
+              </span>
+              <label class="toggle-switch" for="performance-pause-toggle">
+                <input id="performance-pause-toggle" type="checkbox" role="switch" aria-describedby="performance-pause-note" aria-label="Pause media when not needed">
+              </label>
+            </div>
+
+            <div class="performance-feature-list" id="performance-feature-list" role="group" aria-label="Performance features"></div>
+
+            <p class="performance-footnote" id="performance-footnote"></p>
           </section>
 
           <section class="zen-library" id="zen-library" aria-labelledby="zen-section-title" hidden>
@@ -998,7 +1339,7 @@
             <div class="shortcut-sheet">
               <div class="shortcut-row">
                 <span class="shortcut-keys"><kbd>Ctrl</kbd><span class="shortcut-or">or</span><kbd>⌘</kbd><kbd>K</kbd></span>
-                <span class="shortcut-action">Focus the search box</span>
+                <span class="shortcut-action">Open the command palette</span>
               </div>
               <div class="shortcut-row">
                 <span class="shortcut-keys"><kbd>/</kbd></span>
@@ -1056,17 +1397,25 @@
               <input id="backup-include-media" type="checkbox" checked>
               <span>
                 <strong>Include uploaded media</strong>
-                <em>Wallpapers, photos and music you added. Untick to keep the file small — everything else is still saved.</em>
+                <em>Wallpapers and music you added. Untick to keep the file small — everything else is still saved, and photo and video widgets always come along with their pictures.</em>
               </span>
             </label>
+            <p class="backup-media-cost" id="backup-media-cost" role="status" aria-live="polite" hidden></p>
+            <div class="backup-media-confirm" id="backup-media-confirm" hidden>
+              <p id="backup-media-confirm-copy"></p>
+              <div class="backup-actions">
+                <button class="upload-button" id="backup-media-continue" type="button">Export anyway</button>
+                <button class="backup-folder-button" id="backup-media-cancel" type="button">Cancel</button>
+              </div>
+            </div>
             <div class="backup-folder">
               <h4>Folder sync</h4>
               <p class="backup-folder-copy">Choose a folder on this computer. <strong>Sync push</strong> writes your setup into it and <strong>Sync pull</strong> takes what is in it, then choose the same folder in another Chrome profile. Both directions merge: a setting changed in one profile is added to the other instead of replacing everything.</p>
               <label class="backup-option">
-                <input id="backup-folder-media" type="checkbox" role="switch" checked aria-label="Include wallpapers, photos and music">
+                <input id="backup-folder-media" type="checkbox" role="switch" checked aria-label="Include wallpapers and music">
                 <span>
-                  <strong>Include wallpapers, photos and music</strong>
-                  <em>Untick for a small settings-only file. Either way you can change this each time you sync.</em>
+                  <strong>Include wallpapers and music</strong>
+                  <em>Untick for a small settings-only file. Photo and video widgets are always carried with their pictures. Either way you can change this each time you sync.</em>
                 </span>
               </label>
               <div class="backup-actions">
@@ -1101,6 +1450,33 @@
             <p class="wallpaper-empty backup-hint">The file holds your shortcuts, theme, widget layout, wallpapers and photos you added, your music, quotes, weather place and search history. Keep it private — it contains your own images and audio.</p>
           </section>
 
+          <section class="about-library" id="about-library" aria-labelledby="about-section-title" hidden>
+            <div class="wallpaper-section-header">
+              <div>
+                <h3 id="about-section-title">About Crystal Wall</h3>
+                <p>What this extension is, where its website lives, and what the license allows.</p>
+              </div>
+              <span class="about-version" id="about-version">Version</span>
+            </div>
+            <div class="backup-folder">
+              <h4>The new tab this installs</h4>
+              <p class="backup-folder-copy">Crystal Wall replaces the new tab with your own wallpaper and a set of widgets you arrange yourself: a glass clock and date, search with suggestions, weather, a focus timer, quotes, quick links and a notes pad. Fourteen themes, live and animated wallpapers, widget stacking, Zen view, a command palette and keyboard shortcuts are included.</p>
+              <p class="backup-folder-copy">Everything you add — wallpapers, photos, music, themes, notes, shortcuts — stays in this browser's own storage. There is no account and no server of ours. <strong>Settings → Backup</strong> moves the whole setup to another profile in one file, so nothing is lost when you reinstall.</p>
+            </div>
+            <div class="backup-folder">
+              <h4>Website</h4>
+              <p class="backup-folder-copy">The feature tour, the install steps for Chrome, Edge and the other Chromium browsers, and the list of recent changes are on the project site. Keep this address: if you ever lose this page, or want Crystal Wall on a second computer, this is where it comes from.</p>
+              <p class="about-site-row">
+                <a class="upload-button" id="about-site-link" href="#" target="_blank" rel="noopener">Open the Crystal Wall site</a>
+                <code class="about-site-url" id="about-site-url">crystalwall.vercel.app</code>
+              </p>
+            </div>
+            <div class="backup-folder">
+              <h4>License</h4>
+              <p class="backup-folder-copy">© 2026 Crystal Wall — all rights reserved. You may install and use this copy unmodified for as long as you like. You may not modify it, copy it into another project, redistribute it or sell it. The full terms are in the <strong>LICENSE</strong> file that ships with the extension.</p>
+            </div>
+          </section>
+
           <section class="themes-library" id="themes-library" aria-labelledby="themes-section-title" hidden>
             <div class="wallpaper-section-header">
               <div>
@@ -1117,6 +1493,21 @@
                   <span>Reset</span>
                 </button>
               </div>
+            </div>
+            <div class="theme-night-theme">
+              <div class="theme-night-theme-head">
+                <div>
+                  <strong>Night theme</strong>
+                  <p>Show another theme while your wallpaper's night half is in — its blend hours, or sunset and sunrise when it is not blended.</p>
+                </div>
+                <label class="toggle-switch">
+                  <input id="night-theme-toggle" type="checkbox" role="switch" aria-label="Use a night theme">
+                </label>
+              </div>
+              <label class="theme-night-theme-select" for="night-theme-select">
+                <span>Theme at night</span>
+                <select id="night-theme-select" disabled></select>
+              </label>
             </div>
             <details class="wallpaper-group theme-group" data-settings-group="system-themes" open>
               <summary class="wallpaper-group-title">
@@ -1342,12 +1733,21 @@
             <header class="theme-editor-head">
               <div>
                 <h4 id="theme-editor-title">Customize theme</h4>
-                <p id="theme-editor-subtitle">Changes apply instantly, in this window and on the page.</p>
+                <p id="theme-editor-subtitle">Drag a control to preview it here, then press <strong>Apply</strong>.</p>
               </div>
-              <button class="dialog-close editor-close" id="theme-editor-close" type="button" aria-label="Close theme editor">&#215;</button>
+              <div class="theme-editor-head-actions">
+                <button class="wallpaper-action primary" id="theme-editor-apply-top" type="button">Apply</button>
+                <button class="dialog-close editor-close" id="theme-editor-close" type="button" aria-label="Close theme editor">&#215;</button>
+              </div>
             </header>
             <div class="theme-preview theme-editor-preview" id="theme-editor-preview" aria-hidden="true"></div>
             <div class="theme-editor-rows">
+              <div class="theme-editor-row">
+                <span>Weekly day<output id="theme-weekday-value">Not set</output></span>
+                <div class="theme-editor-control">
+                  <select id="theme-weekday" class="theme-weekday-select" aria-label="Apply this theme every week on a chosen day"></select>
+                </div>
+              </div>
               <div class="theme-editor-row" id="theme-editor-neon-row" hidden>
                 <span>Neon colour<output id="theme-editor-neon-value">#00D9FF</output></span>
                 <div class="theme-editor-control">
@@ -1438,6 +1838,8 @@
             <div class="wallpaper-preview" id="wallpaper-preview" role="img" aria-label="Wallpaper preview">
               <div class="wallpaper-preview-inner" id="wallpaper-preview-inner">
                 <video id="wallpaper-preview-video" autoplay muted loop playsinline hidden></video>
+                <div class="wallpaper-preview-night" id="wallpaper-preview-night" aria-hidden="true" hidden></div>
+                <video class="wallpaper-preview-night-video" id="wallpaper-preview-night-video" muted loop playsinline hidden aria-hidden="true"></video>
               </div>
             </div>
             <div class="wallpaper-adjustments">
@@ -1461,6 +1863,52 @@
                 <span>Brightness <output id="wallpaper-brightness-value" for="wallpaper-brightness">100%</output></span>
                 <input id="wallpaper-brightness" type="range" min="40" max="160" step="1" value="100">
               </label>
+              <div class="adjustment-control wallpaper-weekday">
+                <span>Weekly day <output id="wallpaper-weekday-value">Not set</output></span>
+                <select id="wallpaper-weekday" class="wallpaper-weekday-select" aria-label="Apply this wallpaper every week on a chosen day"></select>
+              </div>
+              <div class="adjustment-control" id="wallpaper-night-row" hidden>
+                <span>Night version <output id="wallpaper-night-status">Not set</output></span>
+                <div class="wallpaper-night-actions">
+                  <button class="upload-button" id="wallpaper-night-choose" type="button">Choose image or video</button>
+                  <input class="visually-hidden" id="wallpaper-night-upload" type="file" accept="image/*,video/*">
+                  <button class="upload-button" id="wallpaper-night-preview" type="button" aria-pressed="false" hidden>Preview night</button>
+                  <button class="upload-button" id="wallpaper-night-clear" type="button" hidden>Remove</button>
+                </div>
+              </div>
+              <div class="adjustment-control wallpaper-night-blend" id="wallpaper-night-blend-row" hidden>
+                <div class="wallpaper-night-blend-head">
+                  <span>Day &amp; night together <output id="wallpaper-night-blend-status">Off</output></span>
+                  <label class="toggle-switch" for="wallpaper-night-blend">
+                    <input id="wallpaper-night-blend" type="checkbox" role="switch" aria-label="Blend the day and night images by time of day">
+                  </label>
+                </div>
+                <label class="wallpaper-night-split-row" for="wallpaper-night-split">
+                  <span>Split</span>
+                  <select id="wallpaper-night-split">
+                    <option value="vertical">Vertical — night left, day right</option>
+                    <option value="horizontal">Horizontal — night top, day bottom</option>
+                    <option value="slash">Diagonal — night left, day right</option>
+                  </select>
+                </label>
+                <div class="wallpaper-night-split-row">
+                  <span>Night takes over</span>
+                  <span class="wallpaper-night-hour-range">
+                    <input id="night-blend-evening-start" type="time" step="900" aria-label="Night blend starts">
+                    <span aria-hidden="true">→</span>
+                    <input id="night-blend-evening-end" type="time" step="900" aria-label="Night fully in">
+                  </span>
+                </div>
+                <div class="wallpaper-night-split-row">
+                  <span>Day returns</span>
+                  <span class="wallpaper-night-hour-range">
+                    <input id="night-blend-morning-start" type="time" step="900" aria-label="Day starts returning">
+                    <span aria-hidden="true">→</span>
+                    <input id="night-blend-morning-end" type="time" step="900" aria-label="Day fully back">
+                  </span>
+                </div>
+                <p class="wallpaper-night-note" id="wallpaper-night-note" hidden>Blending needs the High or Very high performance level — at Balanced your night image still swaps in after sunset.</p>
+              </div>
             </div>
             <footer class="wallpaper-editor-actions">
               <button class="wallpaper-action danger" id="wallpaper-delete" type="button">Delete</button>
@@ -1537,6 +1985,11 @@
         <p class="wallpaper-notice" id="wallpaper-notice" role="status" aria-live="polite" hidden></p>
       </dialog>
     </main>
+    <dialog class="command-palette" id="command-palette" aria-label="Command palette">
+      <input class="command-palette-input" id="command-palette-input" type="text" placeholder="Jump to a setting, wallpaper, theme or site…" autocomplete="off" spellcheck="false" aria-controls="command-palette-results" aria-autocomplete="list">
+      <div class="command-palette-results" id="command-palette-results" role="listbox" aria-label="Results"></div>
+      <p class="command-palette-hint">↑ ↓ to move · Enter to open · Esc to close</p>
+    </dialog>
     <script src="app.js"></script>
   </body>
 </html>

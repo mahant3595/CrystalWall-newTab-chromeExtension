@@ -20,7 +20,9 @@
   ],
   "permissions": [
     "activeTab",
+    "bookmarks",
     "clipboardRead",
-    "clipboardWrite"
+    "clipboardWrite",
+    "topSites"
   ]
 }

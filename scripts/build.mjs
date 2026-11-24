@@ -21,8 +21,10 @@ export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "
 export const releaseDir = path.join(root, "crystalWall-release");
 
 /* Copied into crystalWall-release/ as-is. LICENSE ships with the published folder so its
-   repository and zip are self-describing. */
-const COPY = ["assets", "LICENSE"];
+   repository and zip are self-describing. site/ is the download page: it travels with
+   the release so the published repository can also host it (Vercel, Pages) without a
+   second copy of the page drifting out of step. */
+const COPY = ["assets", "LICENSE", "site"];
 
 /* The source README is written for whoever maintains the code (npm scripts,
    project layout), so the released folder gets its own: README.release.md is

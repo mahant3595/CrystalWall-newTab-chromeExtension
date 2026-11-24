@@ -219,6 +219,13 @@ button { color: inherit; }
   margin-top: 51px;
 }
 
+/* An open suggestions list floats above every widget. The bar shares one
+   stacking layer with the cards and tiles, so a neighbour that was brought
+   to the front would otherwise paint over the dropdown. 50 stays under the
+   edit bar (60) and the right-click menu (70), and wins over a widget's own
+   inline stack number even after Bring to front. */
+.search-wrapper:has(.search-suggestions:not([hidden])) { z-index: 50 !important; }
+
 .search {
   display: flex;
   width: 100%;
@@ -241,9 +248,9 @@ button { color: inherit; }
   left: 0;
   right: 0;
   z-index: 10;
-  background: rgba(21, 39, 44, 0.8);
+  background: var(--popup-bg-soft, rgba(21, 39, 44, 0.8));
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, 0.1));
   border-top: 0;
   border-radius: 0 0 12px 12px;
   overflow: hidden;
@@ -409,6 +416,16 @@ button { color: inherit; }
 
 .timer-content > span:first-child { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .timer-label { margin-top: 2px; color: rgba(255, 255, 255, .66); font-size: 10px; letter-spacing: .16em; }
+
+/* A finished session stays visible: the ring fills back up in the accent
+   colour and the label says DONE until the next start. */
+.focus-widget.is-done .timer-label { color: rgb(var(--accent-rgb)); font-weight: 700; }
+.focus-widget.is-done .timer-progress { stroke: rgb(var(--accent-rgb)); }
+.focus-widget.is-done .timer-ring { animation: focus-done-pulse 1.6s ease-in-out 3; }
+@keyframes focus-done-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
 .timer-controls { display: flex; align-items: center; gap: 10px; }
 .timer-controls button { display: grid; place-items: center; border: 1px solid rgba(255, 255, 255, .22); border-radius: 50%; cursor: pointer; backdrop-filter: blur(12px); }
 .timer-button { width: 42px; height: 42px; color: #e7ffff; background: rgba(18, 122, 120, .35); }
@@ -431,14 +448,17 @@ button { color: inherit; }
   width: 228px;
   gap: 11px;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 13px;
-  color: white;
-  background: rgba(19, 35, 40, .94);
+  color: var(--popup-text, #fff);
+  background: var(--popup-bg-soft, rgba(19, 35, 40, .94));
   box-shadow: 0 12px 38px rgba(0, 0, 0, .35);
   backdrop-filter: blur(14px);
 }
 .timer-editor[hidden] { display: none; }
+/* Same rule as the search dropdown: while the duration editor is open the
+   focus widget floats over whatever it overlaps. */
+.focus-widget:has(.timer-editor:not([hidden])) { z-index: 50 !important; }
 .timer-editor-title { font-size: 13px; font-weight: 600; }
 .timer-editor-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .timer-editor-fields label { display: grid; gap: 5px; color: rgba(255, 255, 255, .7); font-size: 11px; }
@@ -477,10 +497,10 @@ button { color: inherit; }
   left: 50%;
   padding: 10px 16px;
   transform: translate(-50%, -12px);
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 30px;
-  color: white;
-  background: rgba(18, 35, 40, .78);
+  color: var(--popup-text, #fff);
+  background: var(--popup-bg-soft, rgba(18, 35, 40, .78));
   font-size: 13px;
   opacity: 0;
   pointer-events: none;
@@ -513,15 +533,48 @@ button { color: inherit; }
   backdrop-filter: blur(24px);
 }
 
-.wallpaper-dialog::backdrop { background: rgba(5, 13, 17, .62); backdrop-filter: blur(5px); }
+/* Only the card itself frosts the page: this dimming layer stays sharp so
+   the wallpaper and widgets outside the settings window keep their detail. */
+.wallpaper-dialog::backdrop { background: rgba(5, 13, 17, .62); }
 .wallpaper-dialog[open] { animation: settings-drawer-arrive .26s cubic-bezier(.2,.75,.25,1) both; }
-.settings-sidebar { display: flex; flex-direction: column; gap: 12px; padding: 28px 12px; border-right: 1px solid rgba(255, 255, 255, .1); background: rgba(8, 20, 24, calc(.25 * var(--settings-card-fade, 1))); }
+.settings-sidebar { display: flex; flex-direction: column; gap: 12px; padding: 28px 12px; overflow-y: auto; border-right: 1px solid rgba(255, 255, 255, .1); background: rgba(8, 20, 24, calc(.25 * var(--settings-card-fade, 1))); }
 .settings-sidebar-label, .settings-eyebrow { color: rgba(255, 255, 255, .48); font-size: 10px; font-weight: 700; letter-spacing: .14em; }
 .settings-sidebar-label { padding: 0 9px; }
 .settings-nav-item { display: flex; min-height: 42px; align-items: center; gap: 10px; padding: 0 10px; border: 1px solid transparent; border-radius: 9px; color: rgba(255, 255, 255, .72); background: transparent; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 .settings-nav-item.is-active { border-color: rgba(var(--accent-rgb), .2); color: var(--accent-text); background: rgba(var(--accent-rgb), .14); }
 .settings-nav-item svg { width: 17px; height: 17px; flex: 0 0 17px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .settings-content { position: relative; min-width: 0; padding: 30px 28px; overflow: auto; }
+
+/* --- find a widget from the top of Settings --- */
+.settings-widget-find { position: relative; margin-top: 20px; }
+.settings-widget-find input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 40px 0 40px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .07);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+.settings-widget-find input::placeholder { color: rgba(255, 255, 255, .48); }
+.settings-widget-find input:focus { outline: 2px solid rgba(var(--accent-rgb), .7); outline-offset: 2px; }
+.settings-widget-find-icon { position: absolute; top: 50%; left: 14px; width: 16px; height: 16px; margin-top: -8px; fill: none; stroke: rgba(255, 255, 255, .55); stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+.settings-widget-find-clear { position: absolute; top: 50%; right: 8px; display: grid; width: 26px; height: 26px; margin-top: -13px; padding: 0; place-items: center; border: 0; border-radius: 7px; background: rgba(255, 255, 255, .1); color: rgba(255, 255, 255, .8); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.settings-widget-find-clear:hover { background: rgba(255, 255, 255, .2); }
+.settings-widget-results { position: absolute; z-index: 6; top: calc(100% + 6px); left: 0; right: 0; display: grid; gap: 2px; max-height: 304px; padding: 6px; overflow: auto; border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; background: rgba(16, 30, 36, .98); box-shadow: 0 18px 44px rgba(0, 0, 0, .38); scrollbar-width: thin; }
+.settings-widget-results[hidden] { display: none; }
+.settings-widget-result { display: grid; gap: 2px; padding: 9px 11px; border: 0; border-radius: 8px; background: transparent; color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.settings-widget-result:hover, .settings-widget-result.is-active { background: rgba(var(--accent-rgb), .2); }
+.settings-widget-result strong { font-size: 13px; font-weight: 700; }
+.settings-widget-result span { overflow: hidden; font-size: 11.5px; color: rgba(255, 255, 255, .58); white-space: nowrap; text-overflow: ellipsis; }
+.settings-widget-empty { margin: 0; padding: 10px 11px; font-size: 12px; color: rgba(255, 255, 255, .58); }
+.widget-setting-item.is-found { animation: settings-widget-found 1.8s ease; }
+@keyframes settings-widget-found {
+  0%, 55% { border-color: rgba(var(--accent-rgb), .75); background: rgba(var(--accent-rgb), .16); }
+  100% { border-color: rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .05); }
+}
 .settings-panel-enter { animation: settings-panel-enter .24s cubic-bezier(.2,.75,.25,1) both; }
 .settings-content-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
 .settings-content-header h2 { margin: 5px 0 0; font-size: 24px; font-weight: 600; }
@@ -661,7 +714,10 @@ button { color: inherit; }
   text-align: left;
   cursor: pointer;
 }
-.wallpaper-card-preview::before { position: absolute; inset: 0; background: linear-gradient(transparent 25%, rgba(0, 0, 0, .72)); content: ""; }
+.wallpaper-card-preview::before { position: absolute; inset: 0; z-index: 1; background: linear-gradient(transparent 25%, rgba(0, 0, 0, .72)); content: ""; }
+/* Very high plays the stored clip or GIF inside its card, above the poster
+   that stays as the paused frame. */
+.wallpaper-card-video, .wallpaper-card-gif { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .wallpaper-card:hover .wallpaper-card-preview { border-color: rgba(255, 255, 255, .6); }
 .wallpaper-reorder {
   position: absolute;
@@ -689,7 +745,12 @@ button { color: inherit; }
 .wallpaper-card-placeholder { height: 122px; border: 1px dashed rgba(255, 255, 255, .55); border-radius: 12px; background: rgba(255, 255, 255, .08); }
 .wallpaper-card-label { position: relative; z-index: 1; display: grid; gap: 3px; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; }
 .wallpaper-card-label small { color: rgba(255, 255, 255, .78); font-size: 10px; font-weight: 400; }
-.wallpaper-card-badge { position: absolute; z-index: 1; top: 8px; right: 8px; padding: 4px 7px; border-radius: 20px; background: rgba(10, 22, 26, .72); font-size: 10px; }
+.wallpaper-card-badges { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: calc(100% - 46px); pointer-events: none; }
+.wallpaper-card-badge { padding: 4px 7px; border-radius: 20px; background: rgba(10, 22, 26, .72); font-size: 10px; }
+.wallpaper-card-badge.is-day { color: #d9f2ff; background: rgba(18, 58, 74, .82); }
+/* The night half of a pair: a small moon, out of the way of the Default pill. */
+.wallpaper-card-night { position: absolute; z-index: 1; top: 8px; left: 8px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(10, 22, 26, .72); color: #e4ecf7; pointer-events: none; }
+.wallpaper-card-night svg { width: 13px; height: 13px; fill: currentColor; }
 .wallpaper-empty { grid-column: 1 / -1; margin: 0; padding: 20px 12px; border: 1px dashed rgba(255, 255, 255, .18); border-radius: 10px; color: rgba(255, 255, 255, .62); font-size: 12px; text-align: center; }
 .rotation-setting {
   display: flex;
@@ -751,9 +812,10 @@ button { color: inherit; }
   gap: 16px;
   padding: 18px;
   overflow: auto;
-  border: 1px solid rgba(255, 255, 255, .17);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .17));
   border-radius: 15px;
-  background: rgba(19, 35, 40, .98);
+  background: var(--popup-bg, rgba(19, 35, 40, .98));
+  color: var(--popup-text, #fff);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .32);
   animation: editor-arrive .18s ease-out both;
 }
@@ -963,9 +1025,10 @@ button { color: inherit; }
   flex-direction: column;
   padding: 18px;
   overflow: auto;
-  border: 1px solid rgba(255, 255, 255, .17);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .17));
   border-radius: 15px;
-  background: rgba(19, 35, 40, .98);
+  background: var(--popup-bg, rgba(19, 35, 40, .98));
+  color: var(--popup-text, #fff);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .32);
   animation: editor-arrive .18s ease-out both;
 }
@@ -1025,6 +1088,12 @@ button { color: inherit; }
 .adjustment-control > span { display: flex; justify-content: space-between; color: rgba(255, 255, 255, .86); font-size: 13px; }
 .adjustment-control output { color: rgba(255, 255, 255, .68); font-variant-numeric: tabular-nums; }
 .adjustment-control input[type="range"] { width: 100%; accent-color: rgb(var(--accent-rgb)); }
+/* Weekly day in the wallpaper editor: one row like the image adjustments. */
+.wallpaper-weekday-select { width: 100%; padding: 8px 9px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 9px; background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-size: 13px; cursor: pointer; }
+.wallpaper-weekday-select.is-set { border-color: rgba(var(--accent-rgb), .6); }
+.wallpaper-weekday-select option { background: #10161c; color: #fff; }
+.wallpaper-weekday-select option:disabled { color: rgba(255, 255, 255, .34); }
+[data-theme="ios"] .wallpaper-weekday-select option { background: #ffffff; color: #0b1c22; }
 .rotation-control { display: flex; align-items: center; gap: 10px; }
 .rotation-value { min-width: 56px; color: rgba(255, 255, 255, .82); font-size: 13px; text-align: center; font-variant-numeric: tabular-nums; }
 .rotate-button { width: 32px; height: 32px; flex-basis: 32px; font-size: 19px; }
@@ -1045,9 +1114,10 @@ button { color: inherit; }
   width: min(360px, calc(100% - 32px));
   padding: 22px;
   transform: translate(-50%, -50%);
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 14px;
-  background: #1b3036;
+  background: var(--popup-bg, #1b3036);
+  color: var(--popup-text, #fff);
   box-shadow: 0 20px 65px rgba(0, 0, 0, .55);
   animation: editor-arrive .16s ease-out both;
 }
@@ -1082,9 +1152,10 @@ button { color: inherit; }
   display: grid;
   min-width: 156px;
   padding: 5px;
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 9px;
-  background: #1b3036;
+  background: var(--popup-bg-soft, #1b3036);
+  color: var(--popup-text, #fff);
   box-shadow: 0 12px 36px rgba(0, 0, 0, .42);
 }
 .wallpaper-context-menu[hidden] { display: none; }
@@ -1108,7 +1179,7 @@ button { color: inherit; }
   display: grid;
   place-items: center;
   padding: 22px;
-  background: rgba(5, 13, 17, .74);
+  background: var(--popup-veil, rgba(5, 13, 17, .74));
   backdrop-filter: blur(5px);
 }
 .media-fetch-help[hidden] { display: none; }
@@ -1117,16 +1188,16 @@ button { color: inherit; }
   max-height: 100%;
   padding: 20px;
   overflow: auto;
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 14px;
-  color: white;
-  background: #1b3036;
+  color: var(--popup-text, #fff);
+  background: var(--popup-bg, #1b3036);
   box-shadow: 0 20px 65px rgba(0, 0, 0, .55);
 }
 .media-fetch-help-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .media-fetch-help-header h3 { margin: 0; font-size: 18px; }
 .media-fetch-help-card > p { color: rgba(255, 255, 255, .76); font-size: 13px; line-height: 1.5; }
-.media-fetch-help-label { display: block; margin: 14px 0 6px; color: rgba(255, 255, 255, .86); font-size: 12px; font-weight: 600; }
+.media-fetch-help-label { display: block; margin: 14px 0 6px; color: var(--popup-text, rgba(255, 255, 255, .86)); font-size: 12px; font-weight: 600; }
 .media-fetch-help-address { display: flex; gap: 8px; }
 .media-fetch-help-address input {
   width: 100%;
@@ -1300,6 +1371,7 @@ button { color: inherit; }
   color: var(--w-text);
 }
 .app-widget[hidden] { display: none; }
+.app-widget:focus-visible { outline: 2px solid rgba(var(--accent-rgb), .85); outline-offset: 3px; }
 .app-widget.is-editing { border-color: rgba(var(--accent-rgb), .75); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .5), 0 18px 42px rgba(0, 0, 0, .3); }
 .app-widget.is-dragging { box-shadow: 0 26px 54px rgba(0, 0, 0, .45); will-change: left, top; }
 
@@ -1329,6 +1401,12 @@ button { color: inherit; }
 .widget-drag-handle:hover, .widget-drag-handle:focus-visible { background: rgba(40, 70, 77, .96); }
 .widget-drag-handle:active { cursor: grabbing; }
 
+/* A locked widget keeps its chrome so the card still looks editable, but the
+   hand and the grips say no: the pointer shows it and the click is refused. */
+.app-widget.is-locked [data-drag-handle],
+.app-widget.is-locked .widget-resize { cursor: not-allowed; }
+.app-widget.is-locked [data-drag-handle] { opacity: .5; }
+
 /* keep the hand handle from covering content while editing */
 .app-widget.is-editing .weather-widget-body { padding-top: 46px; }
 
@@ -1356,9 +1434,10 @@ button { color: inherit; }
   display: flex;
   gap: 10px;
   padding: 8px;
-  border: 1px solid rgba(255, 255, 255, .18);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .18));
   border-radius: 13px;
-  background: rgba(10, 22, 26, .74);
+  background: var(--popup-bg-soft, rgba(10, 22, 26, .74));
+  color: var(--popup-text, #fff);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 16px 34px rgba(0, 0, 0, .38);
@@ -1388,15 +1467,17 @@ button { color: inherit; }
   padding: 6px;
   display: grid;
   gap: 4px;
-  border: 1px solid rgba(255, 255, 255, .18);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .18));
   border-radius: 11px;
-  background: rgba(10, 22, 26, .88);
+  background: var(--popup-bg-soft, rgba(10, 22, 26, .88));
+  color: var(--popup-text, #fff);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 16px 34px rgba(0, 0, 0, .42);
   pointer-events: auto;
 }
 .widget-context-menu[hidden] { display: none; }
+.widget-context-separator { height: 1px; margin: 2px 4px; background: var(--popup-soft-border, rgba(255, 255, 255, .14)); }
 .widget-context-menu button {
   display: flex;
   align-items: center;
@@ -1418,12 +1499,12 @@ button { color: inherit; }
 .weather-widget-body { display: flex; flex-direction: column; gap: 15px; padding: 18px; }
 .weather-widget-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .weather-widget-place { display: grid; gap: 5px; min-width: 0; }
-.weather-widget-place strong { font-size: 23px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; color: var(--w-text); }
+.weather-widget-place strong { font-size: 21px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; color: var(--w-text); }
 .weather-widget-place span { font-size: 12px; line-height: 1.35; color: var(--w-muted); }
-.weather-widget-now { display: flex; align-items: center; gap: 9px; flex: 0 0 auto; }
-.weather-widget-icon { font-size: 30px; line-height: 1; }
-.weather-widget-temp { font-size: 33px; font-weight: 700; line-height: 1; color: var(--w-text); }
-.weather-widget-forecast { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.weather-widget-now { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.weather-widget-icon { font-size: 28px; line-height: 1; }
+.weather-widget-temp { font-size: 30px; font-weight: 700; line-height: 1; color: var(--w-text); }
+.weather-widget-forecast { display: grid; flex: 0 0 auto; grid-template-columns: 1fr 1fr; gap: 10px; }
 .weather-widget-forecast.is-single { grid-template-columns: 1fr; }
 .weather-forecast-card {
   display: grid;
@@ -1436,6 +1517,78 @@ button { color: inherit; }
 .weather-forecast-card strong { font-size: 12px; font-weight: 600; color: var(--w-text); }
 .weather-forecast-icon { font-size: 21px; line-height: 1; }
 .weather-forecast-temp { font-size: 17px; font-weight: 700; color: var(--w-text); }
+/* Optional lines: the next hours and today's sunrise/sunset. */
+.weather-widget-hourly { display: flex; flex: 0 0 auto; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+.weather-hour { display: grid; flex: 0 0 auto; width: 46px; gap: 5px; justify-items: center; padding: 7px 4px; border: 1px solid var(--w-border); border-radius: 10px; background: var(--w-surface); }
+.weather-hour-time { font-size: 10px; color: var(--w-muted); }
+.weather-hour-icon { font-size: 17px; line-height: 1; }
+.weather-hour-temp { font-size: 12px; font-weight: 600; color: var(--w-text); }
+.weather-widget-sun { display: flex; flex: 0 0 auto; gap: 16px; font-size: 12px; color: var(--w-muted); }
+.weather-widget-sun span { display: inline-flex; align-items: center; }
+
+/* --- countdown widget --- */
+.countdown-widget { min-height: 110px; }
+.countdown-body { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 4px; min-height: 0; padding: 18px; overflow: auto; }
+.countdown-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); overflow-wrap: anywhere; }
+.countdown-days { font-size: 44px; font-weight: 700; line-height: 1; color: var(--w-text); font-variant-numeric: tabular-nums; }
+.countdown-caption { font-size: 12px; color: var(--w-muted); }
+.app-widget.is-editing .countdown-body { padding-top: 48px; }
+
+/* --- to-do widget --- */
+.todo-widget { min-height: 180px; }
+.todo-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 10px; min-height: 0; padding: 18px; }
+.todo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.todo-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); }
+.todo-count { font-size: 11px; color: var(--w-muted); font-variant-numeric: tabular-nums; }
+.todo-list { display: grid; flex: 1 1 auto; align-content: start; gap: 2px; min-height: 0; margin: 0; padding: 0; list-style: none; overflow: auto; scrollbar-width: thin; }
+.todo-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 4px 0; }
+.todo-check { width: 16px; height: 16px; margin: 0; accent-color: rgb(var(--accent-rgb)); cursor: pointer; }
+.todo-text { font-size: 13px; line-height: 1.35; color: var(--w-text); overflow-wrap: anywhere; }
+.todo-item.is-done .todo-text { color: var(--w-muted); text-decoration: line-through; }
+.todo-remove { padding: 0 4px; border: 0; border-radius: 6px; background: transparent; color: var(--w-muted); font: inherit; font-size: 16px; line-height: 1; cursor: pointer; }
+.todo-remove:hover { color: var(--w-text); }
+.todo-empty { margin: 0; font-size: 12px; color: var(--w-muted); }
+.todo-add { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; margin-top: auto; }
+.todo-add input { flex: 1 1 auto; min-width: 0; padding: 7px 10px; border: 1px solid var(--w-border); border-radius: 9px; background: var(--w-surface); color: var(--w-text); font: inherit; font-size: 12.5px; }
+.todo-add input::placeholder { color: var(--w-muted); }
+.todo-add button { display: grid; flex: 0 0 auto; width: 30px; height: 30px; padding: 0; place-items: center; border: 1px solid var(--w-border); border-radius: 9px; background: var(--w-surface); color: var(--w-text); cursor: pointer; }
+.todo-add button:hover { background: rgba(255, 255, 255, .2); }
+.todo-add button svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 2; }
+.app-widget.is-editing .todo-body { padding-top: 48px; }
+
+/* --- world clock widget --- */
+.world-clock-widget { min-height: 132px; }
+.world-clock-body { display: flex; flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 9px; min-height: 0; padding: 18px; overflow: auto; }
+.world-clock-row { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; }
+.world-clock-city { font-size: 12.5px; color: var(--w-muted); overflow-wrap: anywhere; }
+.world-clock-time { font-size: 18px; font-weight: 600; color: var(--w-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.app-widget.is-editing .world-clock-body { padding-top: 48px; }
+.world-clock-editor { display: grid; gap: 8px; padding-top: 12px; }
+.world-clock-editor:empty { display: none; }
+.world-clock-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.world-clock-editor-row select { min-width: 0; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 9px; background: rgba(255, 255, 255, .07); color: #fff; font: inherit; font-size: 12.5px; }
+.world-clock-editor-row select option { color: #101820; }
+.world-clock-editor-row .option-setting-button { padding: 7px 12px; }
+.option-setting-button:disabled { opacity: .45; cursor: default; }
+
+/* --- most visited & bookmarks widget --- */
+.recent-widget { min-height: 180px; }
+.recent-body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; padding: 18px; }
+.recent-head { display: flex; flex: 0 0 auto; align-items: baseline; justify-content: space-between; }
+.recent-title { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--w-muted); }
+.recent-tiles { display: grid; flex: 1 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 8px; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.recent-tiles .shortcut { width: auto; min-height: 78px; gap: 6px; }
+.recent-tiles .shortcut > span:last-child { max-width: 100%; overflow: hidden; font-size: 11.5px; white-space: nowrap; text-overflow: ellipsis; }
+.recent-empty { margin: 0; font-size: 12px; color: var(--w-muted); }
+.app-widget.is-editing .recent-body { padding-top: 48px; }
+
+/* A select inside a settings row follows the text inputs beside it. */
+.widget-text-row select { padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 9px; background: rgba(255, 255, 255, .07); color: #fff; font: inherit; font-size: 13px; }
+.widget-text-row select option { color: #101820; }
+[data-theme="ios"] .widget-text-row select,
+[data-theme="ios"] .world-clock-editor-row select { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .9); color: #0b1c22; }
+[data-theme="contrast"] .widget-text-row select,
+[data-theme="contrast"] .world-clock-editor-row select { border-color: rgba(255, 255, 255, .5); background: rgba(0, 0, 0, .55); color: #fff; }
 
 /* --- widgets settings: toggle + triangle dropdown per widget --- */
 .widgets-edit-button { width: 100%; margin-top: 18px; justify-content: center; }
@@ -1548,6 +1701,29 @@ button { color: inherit; }
 .widget-transparency-row select:focus { outline: 2px solid rgba(var(--accent-rgb), .75); outline-offset: 2px; }
 .widgets-hint { margin: 16px 0 0; font-size: 11.5px; line-height: 1.55; color: rgba(255, 255, 255, .55); }
 
+/* --- widgets settings: saved layout presets --- */
+.widget-layout-presets { display: grid; gap: 12px; margin-top: 16px; padding: 14px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 11px; background: rgba(255, 255, 255, .05); }
+.widget-layout-presets-head { display: grid; gap: 3px; }
+.widget-layout-presets-head strong { font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .9); }
+.widget-layout-presets-head p { margin: 0; font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, .6); }
+.widget-layout-preset-save { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.widget-layout-preset-save input { min-width: 0; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 9px; background: rgba(255, 255, 255, .07); color: #fff; font: inherit; font-size: 13px; }
+.widget-layout-preset-save input::placeholder { color: rgba(255, 255, 255, .45); }
+.widget-layout-preset-save input:focus { outline: 2px solid rgba(var(--accent-rgb), .75); outline-offset: 2px; }
+.widget-layout-preset-save .option-setting-button { min-width: 0; padding: 8px 14px; }
+.widget-layout-preset-list { display: grid; gap: 8px; }
+.widget-layout-preset-list:empty { display: none; }
+/* A long list of saved layouts keeps its own scroll window, so it can never
+   push the switches and card settings below it further down the panel. */
+.widget-layout-preset-list { max-height: 246px; padding-right: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .28) transparent; }
+.widget-layout-preset-row { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; background: rgba(255, 255, 255, .06); }
+.widget-layout-preset-copy { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.widget-layout-preset-copy strong { overflow: hidden; font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, .92); white-space: nowrap; text-overflow: ellipsis; }
+.widget-layout-preset-copy span { font-size: 11px; color: rgba(255, 255, 255, .55); }
+.widget-layout-preset-actions { display: inline-flex; flex: 0 0 auto; gap: 6px; }
+.widget-layout-preset-actions .option-setting-button { min-width: 0; padding: 7px 12px; font-size: 12px; }
+.widget-layout-preset-empty { margin: 0; font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, .55); }
+
 /* --- widgets settings: right-click toggle + settings card appearance --- */
 .widgets-quick-settings { display: grid; gap: 10px; margin-top: 16px; }
 .widgets-rightclick-row { margin: 0; }
@@ -1594,9 +1770,10 @@ button { color: inherit; }
   gap: 9px;
   min-width: 216px;
   padding: 11px 12px 10px;
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 9px;
-  background: #1b3036;
+  background: var(--popup-bg-soft, #1b3036);
+  color: var(--popup-text, #fff);
   box-shadow: 0 12px 36px rgba(0, 0, 0, .42);
   pointer-events: auto;
 }
@@ -1631,13 +1808,13 @@ button { color: inherit; }
   max-height: calc(100vh - 48px);
   overflow: auto;
   padding: 14px;
-  border: 1px solid rgba(255, 255, 255, .2);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .2));
   border-radius: 13px;
-  background: #1b3036;
-  color: #fff;
+  background: var(--popup-bg, #1b3036);
+  color: var(--popup-text, #fff);
   box-shadow: 0 18px 52px rgba(0, 0, 0, .5);
 }
-.widget-photo-picker::backdrop { background: rgba(5, 13, 17, .55); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.widget-photo-picker::backdrop { background: var(--popup-veil, rgba(5, 13, 17, .55)); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .widget-photo-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; font-size: 13.5px; }
 .widget-photo-picker-sources { display: grid; gap: 9px; }
 .widget-photo-picker-sources button {
@@ -1674,6 +1851,10 @@ button { color: inherit; }
 .widget-photo-back { display: block; margin-top: 12px; }
 
 /* --- photo & video widgets (portrait by default; orientation flips any time) --- */
+/* Photos and videos are decoration: until one is explicitly brought
+   forward (its own inline stack number), pictures sit behind the cards,
+   text and bars they overlap instead of covering them. */
+#widget-layer > .media-widget { z-index: -1; }
 .media-widget { display: block; width: 244px; height: 316px; min-width: 150px; min-height: 110px; padding: 0; overflow: hidden; }
 .media-widget.is-landscape { width: 316px; height: 244px; }
 .media-widget .media-widget-frame {
@@ -1691,6 +1872,9 @@ button { color: inherit; }
 .media-widget-image, .media-widget-video { display: none; width: 100%; height: 100%; object-fit: cover; }
 .media-widget-video { background: #000; }
 .media-widget.has-media .media-widget-image, .media-widget.has-media .media-widget-video { display: block; }
+/* a video widget holding a GIF shows the still picture, not the empty video */
+.media-widget.video-widget.is-still .media-widget-video { display: none; }
+.media-widget.video-widget:not(.is-still) .media-widget-image { display: none; }
 .media-widget-add {
   position: absolute;
   inset: 0;
@@ -1767,6 +1951,13 @@ button { color: inherit; }
 .backup-option input { margin: 2px 0 0; accent-color: #8fb8ff; }
 .backup-option strong { display: block; font-weight: 600; color: rgba(255, 255, 255, .94); }
 .backup-option em { display: block; margin-top: 2px; font-style: normal; color: rgba(255, 255, 255, .6); }
+.backup-media-cost { margin: 10px 0 0 26px; font-size: 12.5px; line-height: 1.55; color: rgba(255, 255, 255, .6); }
+.backup-media-cost[hidden] { display: none; }
+.backup-media-cost.is-warning { color: #ffd9a3; }
+.backup-media-confirm { margin: 18px 0 0; padding: 13px 14px; border: 1px solid rgba(255, 196, 120, .45); border-radius: 12px; background: rgba(255, 176, 76, .1); }
+.backup-media-confirm[hidden] { display: none; }
+.backup-media-confirm p { margin: 0; font-size: 12.5px; line-height: 1.55; color: rgba(255, 233, 205, .95); }
+.backup-media-confirm .backup-actions { margin: 12px 0 0; }
 .backup-folder { margin: 22px 0 6px; padding: 16px 16px 4px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 14px; background: rgba(255, 255, 255, .04); }
 .backup-folder h4 { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; letter-spacing: .01em; color: rgba(255, 255, 255, .92); }
 .backup-folder-copy { margin: 0 0 14px; font-size: 12.5px; line-height: 1.55; color: rgba(255, 255, 255, .6); }
@@ -1784,8 +1975,19 @@ button { color: inherit; }
 .backup-status { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: rgba(255, 255, 255, .82); }
 .backup-status.is-error { color: #ffb4a8; }
 .backup-hint { margin-top: 20px; }
+
+/* About: what the extension is, where its site lives and what the license
+   allows. The cards reuse .backup-folder so the panel matches the rest of
+   Settings without a second set of surface rules. */
+.about-library .backup-folder { padding-bottom: 14px; }
+.about-version { display: inline-flex; align-items: center; min-height: 26px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 999px; background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .78); font-size: 11.5px; letter-spacing: .03em; white-space: nowrap; }
+.about-site-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 6px; }
+.about-site-row .upload-button { display: inline-flex; align-items: center; text-decoration: none; }
+.about-site-url { padding: 5px 9px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 8px; background: rgba(255, 255, 255, .05); color: rgba(255, 255, 255, .72); font-size: 12px; word-break: break-all; }
+[data-theme="ios"] .about-version, [data-theme="ios"] .about-site-url { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .7); color: rgba(20, 45, 55, .7); }
 .theme-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
 .theme-choice {
+  position: relative;
   padding: 12px;
   border: 1px solid rgba(255, 255, 255, .13);
   border-radius: 13px;
@@ -1796,6 +1998,27 @@ button { color: inherit; }
 .theme-choice.is-active { border-color: rgba(var(--accent-rgb), .9); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), .45); }
 .theme-choice-select { display: grid; width: 100%; gap: 10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .theme-choice-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; }
+/* A weekly theme's day, in the corner of its preview like a wallpaper's tag. */
+.theme-choice-day { position: absolute; z-index: 2; top: 18px; right: 18px; padding: 4px 7px; border-radius: 20px; background: rgba(10, 22, 26, .78); color: #d9f2ff; font-size: 10px; font-weight: 600; pointer-events: none; }
+/* --- night theme --- */
+.theme-night-theme { display: grid; gap: 10px; margin: 18px 0 16px; padding: 14px; border: 1px solid rgba(255, 255, 255, .13); border-radius: 14px; background: rgba(255, 255, 255, .05); }
+.theme-night-theme-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.theme-night-theme-head strong { display: block; font-size: 13px; font-weight: 600; color: rgba(255, 255, 255, .94); }
+.theme-night-theme-head p { margin: 4px 0 0; font-size: 12px; line-height: 1.5; color: rgba(255, 255, 255, .6); }
+.theme-night-theme-select { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: rgba(255, 255, 255, .82); }
+.theme-night-theme-select select, .theme-weekday-select { min-width: 150px; padding: 7px 8px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-size: 12px; cursor: pointer; }
+.theme-night-theme-select select:disabled { opacity: .45; cursor: default; }
+.theme-weekday-select.is-set { border-color: rgba(var(--accent-rgb), .55); }
+.theme-night-theme-select option, .theme-weekday-select option { background: #10161c; color: #fff; }
+.theme-weekday-select option:disabled { color: rgba(255, 255, 255, .34); }
+[data-theme="ios"] .theme-night-theme-select option, [data-theme="ios"] .theme-weekday-select option { background: #ffffff; color: #0b1c22; }
+/* The night-theme card follows the light iOS panel instead of the dark glass. */
+[data-theme="ios"] .theme-night-theme { border-color: rgba(16, 42, 50, .14); background: rgba(16, 42, 50, .05); }
+[data-theme="ios"] .theme-night-theme-head strong { color: rgba(10, 30, 38, .9); }
+[data-theme="ios"] .theme-night-theme-head p,
+[data-theme="ios"] .theme-night-theme-select { color: rgba(10, 30, 38, .62); }
+[data-theme="ios"] .theme-night-theme-select select,
+[data-theme="ios"] .theme-weekday-select { border-color: rgba(16, 42, 50, .2); background: rgba(255, 255, 255, .72); color: #0b1c22; }
 .theme-choice-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
 .theme-choice-action {
   display: grid;
@@ -1827,15 +2050,18 @@ button { color: inherit; }
   gap: 14px;
   padding: 18px;
   overflow: auto;
-  border: 1px solid rgba(255, 255, 255, .17);
+  border: 1px solid var(--popup-border, rgba(255, 255, 255, .17));
   border-radius: 15px;
-  background: rgba(19, 35, 40, .98);
+  background: var(--popup-bg, rgba(19, 35, 40, .98));
+  color: var(--popup-text, #fff);
   box-shadow: 0 18px 48px rgba(0, 0, 0, .32);
   animation: editor-arrive .18s ease-out both;
 }
 .theme-editor-preview { width: 100%; height: 156px; flex-shrink: 0; border-radius: 12px; }
 .theme-editor[hidden] { display: none; }
 .theme-editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.theme-editor-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.theme-editor-head-actions .wallpaper-action { min-height: 34px; padding: 0 12px; font-size: 12.5px; }
 .theme-editor-head h4 { margin: 0; font-size: 17px; font-weight: 600; }
 .theme-editor-head p { margin: 5px 0 0; color: rgba(255, 255, 255, .62); font-size: 12.5px; }
 .theme-editor-rows { display: grid; gap: 10px; margin-top: 0; }
@@ -1872,7 +2098,7 @@ button { color: inherit; }
 .theme-editor-clear:hover:not(:disabled) { background: rgba(var(--accent-rgb), .2); color: #fff; }
 .theme-editor-clear:disabled { opacity: .32; cursor: default; }
 .theme-editor-hint { margin: 12px 0 0; color: rgba(255, 255, 255, .52); font-size: 11px; line-height: 1.5; }
-.theme-editor-actions { display: flex; justify-content: flex-end; margin-top: auto; padding-top: 14px; }
+.theme-editor-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 14px; }
 /* --- Theme previews: a live miniature of the new-tab layout. The markup is
    injected by syncThemePreviews(), which also hands each preview that theme's
    font colour, widget colour and shadow, so customizations show up here. --- */
@@ -1891,6 +2117,10 @@ button { color: inherit; }
 }
 .theme-preview > * { position: absolute; }
 .theme-preview .mini-shade { inset: 0; background: linear-gradient(180deg, rgba(10, 24, 29, .3), transparent 30%, rgba(9, 17, 23, .5)); }
+/* The moving wallpaper in a preview. Every card has its own small canvas, but
+   they are all fed from the one <video> that plays the new tab's wallpaper, so
+   a video wallpaper moves here without a second decoder or a second player. */
+.theme-preview canvas.mini-video { inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 .theme-preview .mini-clock { top: 9px; left: 0; right: 0; color: var(--mini-text, #fff); font-size: 23px; font-weight: 400; letter-spacing: -.06em; line-height: 1; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, .2); }
 .theme-preview .mini-date { top: 34px; left: 0; right: 0; color: var(--mini-text, #fff); opacity: .88; font-size: 6px; font-weight: 700; letter-spacing: .04em; text-align: center; }
 .theme-preview .mini-search { top: 46px; left: 14%; right: 14%; display: flex; height: 13px; align-items: center; border: 1px solid rgba(255, 255, 255, .24); border-radius: 4px; background: rgba(var(--mini-search-rgb, 219, 237, 238), .34); }
@@ -2179,6 +2409,92 @@ button { color: inherit; }
 [data-theme="ios"] .theme-choice.is-active { border-color: #0a84ff; box-shadow: inset 0 0 0 1px rgba(10, 132, 255, .4); }
 [data-theme="ios"] .theme-choice:hover { border-color: rgba(10, 132, 255, .5); }
 
+/* --- iOS: the panels that draw their own surfaces and text ---
+   The generic rows above cover most of Settings; the widget finder dropdown,
+   saved layouts, Performance, Backup and Shortcuts each paint their own dark
+   glass, so they need the light panel's colours spelled out. */
+[data-theme="ios"] .settings-widget-find input { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .9); color: #0b1c22; }
+[data-theme="ios"] .settings-widget-find input::placeholder { color: rgba(20, 45, 55, .45); }
+[data-theme="ios"] .settings-widget-find-icon { stroke: rgba(20, 45, 55, .45); }
+[data-theme="ios"] .settings-widget-find-clear { background: rgba(16, 42, 50, .08); color: rgba(10, 30, 38, .7); }
+[data-theme="ios"] .settings-widget-find-clear:hover { background: rgba(16, 42, 50, .16); }
+[data-theme="ios"] .settings-widget-results { border-color: rgba(16, 42, 50, .12); background: rgba(252, 253, 255, .99); box-shadow: 0 18px 44px rgba(20, 40, 60, .22); scrollbar-color: rgba(16, 42, 50, .25) transparent; }
+[data-theme="ios"] .settings-widget-result { color: #0b1c22; }
+[data-theme="ios"] .settings-widget-result span,
+[data-theme="ios"] .settings-widget-empty { color: rgba(20, 45, 55, .62); }
+[data-theme="ios"] .settings-widget-result:hover,
+[data-theme="ios"] .settings-widget-result.is-active { background: rgba(10, 132, 255, .12); }
+
+[data-theme="ios"] .widget-layout-presets { border-color: rgba(16, 42, 50, .1); background: rgba(255, 255, 255, .62); }
+[data-theme="ios"] .widget-layout-presets-head strong { color: rgba(10, 30, 38, .92); }
+[data-theme="ios"] .widget-layout-presets-head p,
+[data-theme="ios"] .widget-layout-preset-empty { color: rgba(20, 45, 55, .62); }
+[data-theme="ios"] .widget-layout-preset-save input { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .9); color: #0b1c22; }
+[data-theme="ios"] .widget-layout-preset-save input::placeholder { color: rgba(20, 45, 55, .45); }
+[data-theme="ios"] .widget-layout-preset-row { border-color: rgba(16, 42, 50, .12); background: rgba(255, 255, 255, .72); }
+[data-theme="ios"] .widget-layout-preset-copy strong { color: rgba(10, 30, 38, .92); }
+[data-theme="ios"] .widget-layout-preset-copy span { color: rgba(20, 45, 55, .62); }
+[data-theme="ios"] .widget-layout-preset-list { scrollbar-color: rgba(16, 42, 50, .25) transparent; }
+
+[data-theme="ios"] .performance-tier,
+[data-theme="ios"] .performance-suggestion,
+[data-theme="ios"] .performance-adjustment,
+[data-theme="ios"] .performance-feature { border-color: rgba(16, 42, 50, .1); background: rgba(255, 255, 255, .62); color: #0b1c22; }
+[data-theme="ios"] .performance-tier:hover { border-color: rgba(10, 132, 255, .35); }
+[data-theme="ios"] .performance-tier-copy,
+[data-theme="ios"] .performance-tier.is-active .performance-tier-copy,
+[data-theme="ios"] .performance-suggestion,
+[data-theme="ios"] .performance-adjustment,
+[data-theme="ios"] .performance-feature-copy p,
+[data-theme="ios"] .performance-pause-note,
+[data-theme="ios"] .performance-footnote,
+[data-theme="ios"] .performance-feature-group > h4,
+[data-theme="ios"] .performance-cost,
+[data-theme="ios"] .performance-lock-note { color: rgba(20, 45, 55, .62); }
+[data-theme="ios"] .performance-suggestion strong,
+[data-theme="ios"] .performance-feature-copy strong { color: rgba(10, 30, 38, .92); }
+
+[data-theme="ios"] .backup-option { color: rgba(20, 45, 55, .8); }
+[data-theme="ios"] .backup-option input { accent-color: #0a84ff; }
+[data-theme="ios"] .backup-option strong { color: rgba(10, 30, 38, .92); }
+[data-theme="ios"] .backup-option em,
+[data-theme="ios"] .backup-media-cost,
+[data-theme="ios"] .backup-folder-copy,
+[data-theme="ios"] .backup-folder-status,
+[data-theme="ios"] .backup-last,
+[data-theme="ios"] .backup-summary,
+[data-theme="ios"] .backup-hint { color: rgba(20, 45, 55, .62); }
+[data-theme="ios"] .backup-media-cost.is-warning { color: #a2540b; }
+[data-theme="ios"] .backup-media-confirm { border-color: rgba(178, 80, 0, .35); background: rgba(255, 176, 76, .16); }
+[data-theme="ios"] .backup-media-confirm p { color: #6b3a00; }
+[data-theme="ios"] .backup-folder,
+[data-theme="ios"] .backup-summary { border-color: rgba(16, 42, 50, .12); background: rgba(255, 255, 255, .62); }
+[data-theme="ios"] .backup-folder h4 { color: rgba(10, 30, 38, .92); }
+[data-theme="ios"] .backup-folder-button { border-color: rgba(16, 42, 50, .14); background: rgba(255, 255, 255, .7); color: #0b1c22; }
+[data-theme="ios"] .backup-folder-button:hover { border-color: rgba(10, 132, 255, .28); background: #fff; color: #0a84ff; }
+[data-theme="ios"] .backup-status { color: rgba(10, 30, 38, .82); }
+[data-theme="ios"] .backup-status.is-error,
+[data-theme="ios"] .backup-folder-status.is-error { color: #b3261e; }
+
+[data-theme="ios"] .shortcut-sheet { border-color: rgba(16, 42, 50, .1); }
+[data-theme="ios"] .shortcut-row { background: rgba(255, 255, 255, .55); }
+[data-theme="ios"] .shortcut-row + .shortcut-row { border-top-color: rgba(16, 42, 50, .1); }
+[data-theme="ios"] .shortcut-keys kbd { border-color: rgba(16, 42, 50, .2); background: rgba(255, 255, 255, .85); color: rgba(10, 30, 38, .9); }
+[data-theme="ios"] .shortcut-or { color: rgba(20, 45, 55, .45); }
+[data-theme="ios"] .shortcut-action { color: rgba(10, 30, 38, .78); }
+[data-theme="ios"] .shortcut-custom { border-top-color: rgba(16, 42, 50, .1); }
+[data-theme="ios"] .shortcut-custom h4 { color: rgba(10, 30, 38, .92); }
+[data-theme="ios"] .shortcut-custom-copy,
+[data-theme="ios"] .shortcut-custom-status,
+[data-theme="ios"] .shortcut-custom-empty { color: rgba(20, 45, 55, .6); }
+[data-theme="ios"] .shortcut-custom-row { border-color: rgba(16, 42, 50, .12); background: rgba(255, 255, 255, .62); }
+[data-theme="ios"] .shortcut-custom-field { color: rgba(20, 45, 55, .5); }
+[data-theme="ios"] .shortcut-custom-field select { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .9); color: #0b1c22; }
+[data-theme="ios"] .shortcut-custom-field select option { background: #ffffff; color: #0b1c22; }
+[data-theme="ios"] .shortcut-custom-remove { border-color: rgba(16, 42, 50, .16); color: rgba(10, 30, 38, .7); }
+[data-theme="ios"] .shortcut-custom-remove:hover { border-color: rgba(200, 60, 60, .5); color: #b3261e; }
+[data-theme="ios"] .shortcut-custom-status.is-error { color: #b3261e; }
+
 @media (max-width: 640px) {
   .app-widget { min-width: 190px; }
   .weather-widget-place strong { font-size: 19px; }
@@ -2309,6 +2625,20 @@ html[data-font-custom] .weather-copy span { opacity: .82; }
 .theme-preview[data-theme-preview="contrast"] { --mini-scrim-bg: linear-gradient(180deg, rgba(0, 0, 0, .6), rgba(0, 0, 0, .2) 30%, rgba(0, 0, 0, .66)); }
 .theme-preview[data-theme-preview="neon-red"] { --mini-scrim-bg: linear-gradient(180deg, rgba(24, 2, 8, .6), rgba(24, 2, 8, .2) 30%, rgba(10, 0, 4, .68)); }
 .theme-preview[data-theme-preview="ios"] { --mini-scrim-bg: linear-gradient(180deg, rgba(255, 255, 255, .6), rgba(255, 255, 255, .26) 32%, rgba(30, 50, 70, .3)); }
+/* Fully transparent glass: the fill, blur, rim and shadow all go, so the
+   page matches the transparency slider instead of leaving a frame behind. */
+.is-clear,
+.is-clear .search,
+.is-clear .shortcut,
+.is-clear .app-widget,
+.is-clear .glass-icon,
+.is-clear .timer-ring {
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 /* A theme's global transparency also fades the miniature's widgets. */
 .theme-preview > span:not(.mini-shade):not(.mini-scrim) { filter: opacity(var(--mini-fade, 1)); }
 
@@ -2726,12 +3056,12 @@ body.is-zen .scene-caption {
 [data-theme="ios-glass"] .welcome h1 { color: #ffffff; font-weight: 400; letter-spacing: .01em; }
 [data-theme="ios-glass"] .welcome p { color: rgba(242, 247, 255, .72); }
 [data-theme="ios-glass"] .weather-copy span { color: rgba(242, 247, 255, .66); }
-[data-theme="ios-glass"] .search { height: 56px; border-radius: 999px; border-color: rgba(255, 255, 255, .34); box-shadow: 0 18px 44px rgba(4, 10, 20, .34), inset 0 1px 0 rgba(255, 255, 255, .45); backdrop-filter: blur(var(--glass-blur, 26px)) saturate(180%); }
+[data-theme="ios-glass"] .search { height: 56px; border-radius: 999px; border-color: rgba(255, 255, 255, .34); box-shadow: 0 18px 44px rgba(4, 10, 20, .34), inset 0 1px 0 rgba(255, 255, 255, .45); backdrop-filter: blur(var(--widget-blur, var(--glass-blur, 26px))) saturate(180%); }
 [data-theme="ios-glass"] .search:focus-within { border-color: rgba(255, 255, 255, .62); box-shadow: 0 18px 44px rgba(4, 10, 20, .34), inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 4px rgba(120, 190, 255, .22); }
 [data-theme="ios-glass"] .search input::placeholder { color: rgba(242, 247, 255, .5); }
 [data-theme="ios-glass"] .search button { color: #cfe6ff; }
 [data-theme="ios-glass"] .search-suggestions { border-color: rgba(255, 255, 255, .2); border-radius: 0 0 22px 22px; background: rgba(16, 24, 36, .9); }
-[data-theme="ios-glass"] .shortcut { border-radius: 24px; border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 14px 34px rgba(4, 10, 20, .3); backdrop-filter: blur(var(--glass-blur, 26px)) saturate(170%); }
+[data-theme="ios-glass"] .shortcut { border-radius: 24px; border-color: rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 14px 34px rgba(4, 10, 20, .3); backdrop-filter: blur(var(--widget-blur, var(--glass-blur, 26px))) saturate(170%); }
 [data-theme="ios-glass"] .shortcut:hover { border-color: rgba(255, 255, 255, .55); transform: translateY(-2px); }
 [data-theme="ios-glass"] .timer-ring { border-radius: 50%; border: 1px solid rgba(255, 255, 255, .26); background: rgba(var(--glass-tint, 255, 255, 255), .12); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 16px 38px rgba(4, 10, 20, .34); backdrop-filter: blur(var(--glass-blur, 26px)) saturate(170%); }
 [data-theme="ios-glass"] .timer-track { stroke: rgba(255, 255, 255, .22); }
@@ -2746,8 +3076,8 @@ body.is-zen .scene-caption {
    opacity from the preset, so the ring and the frosted sidebar carry the
    material and the wallpaper shows through. */
 [data-theme="ios-glass"] .wallpaper-dialog { border-color: rgba(255, 255, 255, .3); border-radius: 28px; background: rgba(16, 22, 32, .82); box-shadow: 0 30px 80px rgba(0, 0, 0, .44), inset 0 1px 0 rgba(255, 255, 255, .34); }
-[data-theme="ios-glass"] .wallpaper-dialog::backdrop { background: rgba(3, 8, 14, .46); backdrop-filter: blur(10px); }
-[data-theme="ios-glass"] .settings-sidebar { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+[data-theme="ios-glass"] .wallpaper-dialog::backdrop { background: rgba(3, 8, 14, .46); }
+[data-theme="ios-glass"] .settings-sidebar { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); backdrop-filter: blur(var(--settings-sidebar-blur, 20px)) saturate(160%); -webkit-backdrop-filter: blur(var(--settings-sidebar-blur, 20px)) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
 [data-theme="ios-glass"] .settings-sidebar-label, [data-theme="ios-glass"] .settings-eyebrow { color: rgba(242, 247, 255, .48); }
 [data-theme="ios-glass"] .settings-nav-item { color: rgba(242, 247, 255, .7); border-radius: 16px; }
 [data-theme="ios-glass"] .settings-nav-item.is-active { border-color: rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .14); color: #ffffff; }
@@ -2796,12 +3126,12 @@ body.is-zen .scene-caption {
 [data-theme="glassmorphism"] .welcome h1 { color: #ffe1bd; font-weight: 400; }
 [data-theme="glassmorphism"] .welcome p { color: rgba(255, 247, 239, .74); }
 [data-theme="glassmorphism"] .weather-copy span { color: rgba(255, 247, 239, .68); }
-[data-theme="glassmorphism"] .search { height: 56px; border-radius: 999px; border-color: rgba(255, 255, 255, .36); box-shadow: 0 18px 46px rgba(40, 20, 8, .32), inset 0 1px 0 rgba(255, 255, 255, .5); backdrop-filter: blur(var(--glass-blur, 30px)) saturate(150%); }
+[data-theme="glassmorphism"] .search { height: 56px; border-radius: 999px; border-color: rgba(255, 255, 255, .36); box-shadow: 0 18px 46px rgba(40, 20, 8, .32), inset 0 1px 0 rgba(255, 255, 255, .5); backdrop-filter: blur(var(--widget-blur, var(--glass-blur, 30px))) saturate(150%); }
 [data-theme="glassmorphism"] .search:focus-within { border-color: rgba(255, 255, 255, .66); box-shadow: 0 18px 46px rgba(40, 20, 8, .32), inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 0 4px rgba(255, 178, 107, .2); }
 [data-theme="glassmorphism"] .search input::placeholder { color: rgba(255, 247, 239, .58); }
 [data-theme="glassmorphism"] .search button { color: #ffd2a1; }
 [data-theme="glassmorphism"] .search-suggestions { border-color: rgba(255, 255, 255, .22); border-radius: 0 0 22px 22px; background: rgba(40, 24, 15, .92); }
-[data-theme="glassmorphism"] .shortcut { border-radius: 28px; border-color: rgba(255, 255, 255, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 16px 38px rgba(40, 20, 8, .3); backdrop-filter: blur(var(--glass-blur, 30px)) saturate(150%); }
+[data-theme="glassmorphism"] .shortcut { border-radius: 28px; border-color: rgba(255, 255, 255, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 16px 38px rgba(40, 20, 8, .3); backdrop-filter: blur(var(--widget-blur, var(--glass-blur, 30px))) saturate(150%); }
 [data-theme="glassmorphism"] .shortcut:hover { border-color: rgba(255, 255, 255, .6); transform: translateY(-2px); }
 [data-theme="glassmorphism"] .timer-ring { border-radius: 50%; border: 1px solid rgba(255, 255, 255, .28); background: rgba(var(--glass-tint, 255, 255, 255), .13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 18px 40px rgba(40, 20, 8, .32); backdrop-filter: blur(var(--glass-blur, 30px)) saturate(150%); }
 [data-theme="glassmorphism"] .timer-track { stroke: rgba(255, 255, 255, .24); }
@@ -2815,8 +3145,8 @@ body.is-zen .scene-caption {
 /* Same material as iOS Glass: a see-through card with a bright rim, and a
    sidebar that frosts whatever is behind it. */
 [data-theme="glassmorphism"] .wallpaper-dialog { border-color: rgba(255, 255, 255, .32); border-radius: 30px; background: rgba(38, 24, 16, .9); box-shadow: 0 30px 80px rgba(20, 10, 4, .46), inset 0 1px 0 rgba(255, 255, 255, .36); }
-[data-theme="glassmorphism"] .wallpaper-dialog::backdrop { background: rgba(14, 10, 8, .46); backdrop-filter: blur(10px); }
-[data-theme="glassmorphism"] .settings-sidebar { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24); }
+[data-theme="glassmorphism"] .wallpaper-dialog::backdrop { background: rgba(14, 10, 8, .46); }
+[data-theme="glassmorphism"] .settings-sidebar { border-color: rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .07); backdrop-filter: blur(var(--settings-sidebar-blur, 20px)) saturate(160%); -webkit-backdrop-filter: blur(var(--settings-sidebar-blur, 20px)) saturate(160%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24); }
 [data-theme="glassmorphism"] .settings-sidebar-label, [data-theme="glassmorphism"] .settings-eyebrow { color: rgba(255, 247, 239, .5); }
 [data-theme="glassmorphism"] .settings-nav-item { color: rgba(255, 247, 239, .72); border-radius: 18px; }
 [data-theme="glassmorphism"] .settings-nav-item.is-active { border-color: rgba(255, 255, 255, .34); background: rgba(255, 255, 255, .16); color: #ffffff; }
@@ -3530,8 +3860,8 @@ body.is-zen .scene-caption {
   padding: 12px;
   border: 1px solid var(--glass-border, rgba(255, 255, 255, .24));
   border-radius: 14px;
-  color: var(--white, #fff);
-  background: var(--glass, rgba(16, 28, 34, .94));
+  color: var(--popup-text, var(--white, #fff));
+  background: var(--popup-bg-soft, var(--glass, rgba(16, 28, 34, .94)));
   box-shadow: 0 18px 44px rgba(0, 0, 0, .42);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
@@ -4174,6 +4504,153 @@ body.is-zen .scene-caption {
 .quote-custom-empty { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .42); }
 .quote-custom-empty[hidden] { display: none; }
 .quote-custom-add { margin-top: 12px; }
+
+/* ---------- Performance levels ----------
+   Low switches whole passes off at once: no backdrop blur anywhere, no motion
+   animations, no drop shadows. Every surface and widget stays; the page just
+   stops paying for the expensive passes. */
+html.perf-no-blur *,
+html.perf-no-blur *::before,
+html.perf-no-blur *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.perf-no-blur ::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.perf-no-motion *,
+html.perf-no-motion *::before,
+html.perf-no-motion *::after {
+  animation-duration: .001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+/* Text glow is handled in script (it paints the letter fill as a shadow), so
+   only the surface shadows are dropped here. */
+html.perf-no-glow *,
+html.perf-no-glow *::before,
+html.perf-no-glow *::after { box-shadow: none !important; }
+
+/* Four levels read best as a 2×2 block; a single row would squeeze the copy. */
+.performance-tiers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.performance-tier { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; background: rgba(255, 255, 255, .04); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.performance-tier:hover { border-color: rgba(255, 255, 255, .22); }
+.performance-tier.is-active { border-color: rgba(var(--accent-rgb), .65); background: rgba(var(--accent-rgb), .16); }
+.performance-tier-name { font-size: 14px; font-weight: 600; }
+.performance-tier-copy { font-size: 12px; line-height: 1.45; color: rgba(255, 255, 255, .6); }
+.performance-tier.is-active .performance-tier-copy { color: rgba(255, 255, 255, .78); }
+/* The level this device would be put on keeps a quiet pill, so the suggestion
+   is visible without reading the status line under the grid. */
+.performance-tier.is-suggested .performance-tier-name { padding-right: 72px; }
+.performance-tier.is-suggested::after { content: "Suggested"; position: absolute; top: 12px; right: 12px; padding: 2px 7px; border: 1px solid rgba(var(--accent-rgb), .45); border-radius: 999px; background: rgba(var(--accent-rgb), .2); color: var(--accent-text); font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.performance-suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 0; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(255, 255, 255, .04); font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .68); }
+.performance-suggestion strong { font-weight: 600; color: rgba(255, 255, 255, .92); }
+.performance-suggestion .option-setting-button { margin-left: auto; }
+.performance-adjustment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; padding: 10px 12px; border: 1px dashed rgba(255, 255, 255, .18); border-radius: 10px; background: rgba(255, 255, 255, .02); font-size: 12.5px; line-height: 1.5; color: rgba(255, 255, 255, .68); }
+.performance-adjustment[hidden] { display: none; }
+.performance-pause-row { align-items: flex-start; margin-top: 12px; }
+.performance-pause-row > span { display: flex; flex-direction: column; gap: 4px; }
+.performance-pause-note { font-size: 12px; font-weight: 500; line-height: 1.5; color: rgba(255, 255, 255, .62); }
+.performance-adjustment .option-setting-button { margin-left: auto; }
+.performance-tier-change { margin-top: 1px; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; color: var(--accent-text, rgba(255, 255, 255, .82)); }
+
+/* ---------- Command palette (Ctrl/Cmd+K) ---------- */
+.command-palette { position: fixed; inset: 0; margin: 11vh auto auto; width: min(620px, calc(100vw - 32px)); height: fit-content; max-height: 68vh; padding: 0; overflow: hidden; border: 1px solid var(--popup-border, rgba(255, 255, 255, .16)); border-radius: 16px; color: var(--popup-text, #fff); background: var(--popup-bg, rgba(14, 26, 31, .97)); box-shadow: 0 28px 70px rgba(0, 0, 0, .45); }
+.command-palette::backdrop { background: var(--popup-veil, rgba(5, 13, 17, .5)); backdrop-filter: blur(6px); }
+.command-palette-input { width: 100%; padding: 16px 18px; border: 0; border-bottom: 1px solid rgba(255, 255, 255, .1); background: transparent; color: inherit; font: inherit; font-size: 15px; }
+.command-palette-input:focus { outline: none; }
+.command-palette-input::placeholder { color: var(--popup-muted, rgba(255, 255, 255, .42)); }
+.command-palette-results { display: grid; gap: 2px; max-height: 48vh; padding: 8px; overflow-y: auto; }
+.command-palette-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 1px solid transparent; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.command-palette-item.is-active { border-color: rgba(var(--accent-rgb), .5); background: rgba(var(--accent-rgb), .16); }
+.command-palette-kind { flex: 0 0 auto; padding: 2px 6px; border: 1px solid var(--popup-soft-border, rgba(255, 255, 255, .14)); border-radius: 999px; font-size: 9px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--popup-muted, rgba(255, 255, 255, .5)); }
+.command-palette-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.command-palette-hint { margin: 0; padding: 9px 18px 12px; font-size: 11px; color: var(--popup-muted, rgba(255, 255, 255, .38)); }
+.command-palette-empty { margin: 4px 2px; padding: 12px; font-size: 12.5px; color: var(--popup-muted, rgba(255, 255, 255, .5)); }
+
+/* ---------- Day / night wallpaper pair ---------- */
+.wallpaper-night { opacity: 0; transition: opacity 1.4s ease; }
+.wallpaper-night.is-night { opacity: 1; }
+.wallpaper-night-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* A video night half: the same geometry the night surface gets, so it lines up
+   with the day clip under zoom, rotation and pan. */
+.wallpaper-night-video {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  object-fit: cover;
+  transform-origin: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+/* Chrome paints the popup list with the option's own background, so the rows
+   need both colours spelled out — inheriting white text made them vanish on
+   the list's light sheet. */
+.wallpaper-night-split-row select option { background: #10161c; color: #fff; }
+[data-theme="ios"] .wallpaper-night-split-row select option { background: #ffffff; color: #0b1c22; }
+.wallpaper-night-blend { display: grid; gap: 9px; }
+.wallpaper-night-blend-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.wallpaper-night-split-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+.wallpaper-night-split-row select { max-width: 64%; padding: 6px 8px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-size: 12px; }
+.wallpaper-night-hour-range { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: rgba(255, 255, 255, .6); }
+.wallpaper-night-hour-range input { width: 86px; padding: 5px 4px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-size: 12px; color-scheme: dark; }
+[data-theme="ios"] .wallpaper-night-hour-range input { color-scheme: light; }
+.wallpaper-night-note { margin: 0; font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, .5); }
+/* The night share of a blended pair: a clipped copy of the night image over the
+   day image. The clip edge is what moves as the afternoon turns into night. */
+.wallpaper-night.is-blended { opacity: 1; transition: opacity 1.4s ease, clip-path 1.1s linear; }
+.wallpaper-night-video.is-night { opacity: 1; }
+.wallpaper-night-video.is-blended { opacity: 1; transition: opacity 1.4s ease, clip-path 1.1s linear; }
+.wallpaper-preview-night { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; pointer-events: none; transition: clip-path 1.1s linear; }
+.wallpaper-preview-night-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: clip-path 1.1s linear; }
+
+/* The live day/night split in library cards and theme cards: a clipped still
+   of the night half, moved by the clock like the page is. */
+.wallpaper-card-night-split { position: absolute; inset: 0; z-index: 0; background-position: center; background-size: cover; background-repeat: no-repeat; pointer-events: none; }
+.theme-preview .mini-night { inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat; pointer-events: none; }
+
+/* Off-screen library cards skip layout and paint until they scroll into view. */
+.wallpaper-card, .theme-card { content-visibility: auto; contain-intrinsic-size: auto 190px; }
+.performance-feature-list { display: grid; gap: 16px; margin-top: 16px; }
+.performance-feature-group { display: grid; gap: 8px; }
+.performance-feature-group > h4 { margin: 0 0 2px; padding-left: 2px; font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: rgba(255, 255, 255, .42); }
+.performance-feature { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 10px; background: rgba(255, 255, 255, .03); }
+.performance-feature-copy { flex: 1; min-width: 0; }
+.performance-feature-copy strong { display: block; font-size: 13px; font-weight: 600; }
+.performance-feature-copy p { margin: 3px 0 0; font-size: 12px; line-height: 1.4; color: rgba(255, 255, 255, .58); }
+.performance-cost { flex: 0 0 auto; padding: 3px 7px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; font-size: 9.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: rgba(255, 255, 255, .5); white-space: nowrap; }
+.performance-lock-note { flex: 0 0 auto; font-size: 11px; color: rgba(255, 255, 255, .5); white-space: nowrap; }
+/* A pinned row stays readable but visibly out of reach: the switch is pale and
+   refuses the click, exactly like the level promises. */
+.performance-feature.is-locked { opacity: .45; }
+.performance-feature.is-locked .toggle-switch { pointer-events: none; cursor: not-allowed; }
+.performance-feature.is-locked .toggle-switch input { cursor: not-allowed; }
+.performance-footnote { margin: 16px 0 0; font-size: 12px; line-height: 1.55; color: rgba(255, 255, 255, .5); }
+@media (max-width: 760px) { .performance-tiers { grid-template-columns: 1fr; } .performance-lock-note, .performance-cost { display: none; } }
+
+/* ---------- Ultra effects (Very high) ----------
+   The extras that make Very high worth picking: cards lift a little further
+   with a soft depth shadow, and a still wallpaper drifts slowly behind the
+   page. Both are transforms and shadows, so the compositor carries them. */
+html.perf-ultra .shortcut:hover {
+  transform: translateY(-5px) scale(1.015);
+  box-shadow: 0 16px 34px rgba(4, 10, 14, .34);
+}
+html.perf-ultra .wallpaper-card:hover .wallpaper-card-preview,
+html.perf-ultra .theme-card:hover .theme-preview { box-shadow: 0 14px 32px rgba(4, 10, 14, .38); }
+
+html.perf-ultra-drift .scene {
+  animation: scene-arrive 1.2s ease-out both, ultra-wallpaper-drift 54s 1.2s ease-in-out infinite alternate;
+}
+/* Held at its current frame while the settings panel is open, so the wallpaper
+   does not snap back to scale 1 and then restart from the top when it closes. */
+html.perf-ultra-drift-paused .scene { animation-play-state: paused; }
+@keyframes ultra-wallpaper-drift {
+  from { transform: scale(1.012) translate3d(-.35%, -.25%, 0); }
+  to { transform: scale(1.05) translate3d(.35%, .3%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.perf-ultra-drift .scene { animation: scene-arrive 1.2s ease-out both; }
+}
 [data-theme="ios"] .quote-custom { border-top-color: rgba(16, 24, 32, .12); }
 [data-theme="ios"] .quote-custom-copy h4 { color: #10202c; }
 [data-theme="ios"] .quote-custom-copy p,
@@ -4182,3 +4659,54 @@ body.is-zen .scene-caption {
 [data-theme="ios"] .quote-custom-author { border-color: rgba(16, 24, 32, .16); background: rgba(255, 255, 255, .92); color: #10202c; }
 [data-theme="ios"] .quote-custom-text::placeholder,
 [data-theme="ios"] .quote-custom-author::placeholder { color: rgba(16, 32, 44, .4); }
+
+/* ---------- Extra animations (Very high; switchable at High) ----------
+   Filled with backwards, never forwards: the entrance releases the properties
+   when it ends, so hovering and dragging cards keep their own transforms. */
+/* Slide and fade only. The old pop also scaled the card, which resamples every
+   image and video frame inside it on each frame of the animation. */
+@keyframes extra-pop-in {
+  from { opacity: 0; transform: translate3d(0, 7px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+@keyframes extra-panel-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+html.perf-animations .shortcut,
+html.perf-animations .wallpaper-card,
+html.perf-animations .theme-card,
+html.perf-animations .rotation-item {
+  animation: extra-pop-in .36s cubic-bezier(.16, .84, .34, 1) backwards;
+}
+/* A short stagger, not a queue: long delays leave a card invisible long enough
+   to read as a flicker rather than a sequence. */
+html.perf-animations .shortcut:nth-child(2n) { animation-delay: .03s; }
+html.perf-animations .shortcut:nth-child(3n) { animation-delay: .06s; }
+html.perf-animations .wallpaper-card:nth-child(2n),
+html.perf-animations .theme-card:nth-child(2n) { animation-delay: .03s; }
+html.perf-animations .wallpaper-card:nth-child(3n),
+html.perf-animations .theme-card:nth-child(3n) { animation-delay: .06s; }
+html.perf-animations #wallpaper-dialog [id$="-library"]:not([hidden]) {
+  animation: extra-panel-in .3s cubic-bezier(.16, .84, .34, 1) backwards;
+}
+/* A hint of overshoot instead of a bounce: the old 1.2 curve made the shadow
+   and the text chase the card for the last third of the transition. */
+html.perf-animations .shortcut {
+  transition: transform .28s cubic-bezier(.2, .8, .3, 1.04), background .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+html.perf-animations .shortcut:hover {
+  transform: translate3d(0, -5px, 0) scale(1.025);
+  box-shadow: 0 18px 38px rgba(4, 10, 14, .35);
+}
+html.perf-animations .wallpaper-card,
+html.perf-animations .theme-card { transition: transform .26s cubic-bezier(.2, .8, .3, 1.02), box-shadow .22s ease; }
+html.perf-animations .wallpaper-card:hover,
+html.perf-animations .theme-card:hover { transform: translate3d(0, -3px, 0); }
+@media (prefers-reduced-motion: reduce) {
+  html.perf-animations .shortcut,
+  html.perf-animations .wallpaper-card,
+  html.perf-animations .theme-card,
+  html.perf-animations .rotation-item,
+  html.perf-animations #wallpaper-dialog [id$="-library"]:not([hidden]) { animation: none; }
+}

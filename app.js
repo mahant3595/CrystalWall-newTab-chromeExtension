@@ -12,6 +12,7 @@ const weatherIcon = document.querySelector("#weather-icon");
 const greetingElement = document.querySelector("#greeting");
 const timerDisplay = document.querySelector("#timer-display");
 const timerProgress = document.querySelector("#timer-progress");
+const timerLabel = document.querySelector("#timer-label");
 const timerToggle = document.querySelector("#timer-toggle");
 const timerEditButton = document.querySelector("#timer-edit");
 const timerEditor = document.querySelector("#timer-editor");
@@ -96,6 +97,21 @@ const shortcutsSettingsTab = document.querySelector("#shortcuts-settings-tab");
 const shortcutsLibrary = document.querySelector("#shortcuts-library");
 const backupSettingsTab = document.querySelector("#backup-settings-tab");
 const backupLibrary = document.querySelector("#backup-library");
+
+/* The published landing page. Change this one line when the site moves: the
+   About panel reads both the link and the address it prints from it. */
+const SITE_URL = "https://crystalwall.vercel.app";
+const aboutSettingsTab = document.querySelector("#about-settings-tab");
+const aboutLibrary = document.querySelector("#about-library");
+const aboutSiteLink = document.querySelector("#about-site-link");
+const aboutSiteUrl = document.querySelector("#about-site-url");
+const aboutVersion = document.querySelector("#about-version");
+const performanceLibrary = document.querySelector("#performance-library");
+const performanceFeatureList = document.querySelector("#performance-feature-list");
+const performanceSuggestion = document.querySelector("#performance-suggestion");
+const performanceFootnote = document.querySelector("#performance-footnote");
+const performanceAdjustment = document.querySelector("#performance-adjustment");
+const performanceSettingsTab = document.querySelector("#performance-settings-tab");
 const backupExportButton = document.querySelector("#backup-export");
 const backupImportButton = document.querySelector("#backup-import");
 const backupFileInput = document.querySelector("#backup-file");
@@ -103,18 +119,20 @@ const backupIncludeMedia = document.querySelector("#backup-include-media");
 const backupStatus = document.querySelector("#backup-status");
 const backupSummary = document.querySelector("#backup-summary");
 const backupLast = document.querySelector("#backup-last");
+const backupMediaCost = document.querySelector("#backup-media-cost");
+const backupMediaConfirm = document.querySelector("#backup-media-confirm");
+const backupMediaConfirmCopy = document.querySelector("#backup-media-confirm-copy");
+const backupMediaContinue = document.querySelector("#backup-media-continue");
+const backupMediaCancel = document.querySelector("#backup-media-cancel");
 const quoteDefaults = {
-  welcome: "Take a breath. You're right where you need to be.",
   title: "Make today yours",
   subtitle: "A little space to think, wherever you are"
 };
 const quoteElements = {
-  welcome: document.querySelector("#quote-welcome"),
   title: document.querySelector("#quote-title"),
   subtitle: document.querySelector("#quote-subtitle")
 };
 const quoteInputs = {
-  welcome: document.querySelector("#quote-welcome-input"),
   title: document.querySelector("#quote-title-input"),
   subtitle: document.querySelector("#quote-subtitle-input")
 };
@@ -480,6 +498,18 @@ try {
 }
 syncUserThemeStyles();
 
+/* The stored theme was read before the imported themes existed, so a user
+   theme saved earlier was dropped and the page fell back to `default` on
+   every reload — taking that theme's customizations with it. Read the
+   preference again now that every theme is registered. */
+try {
+  const storedThemeAfterImport = localStorage.getItem(themeStorageKey);
+  if (storedThemeAfterImport === "light") themeId = "ios";
+  else if (themePresets[storedThemeAfterImport]) themeId = storedThemeAfterImport;
+} catch (error) {
+  console.error("Couldn't read the theme preference:", error);
+}
+
 const themeOverrideKeys = ["fontColor", "widgetColor", "shadow", "scrim", "scrimStrength", "widgetTransparency", "widgetBlur", "outlineStrength", "haloStrength", "glassTint", "glassBlur", "glassLight", "neonColor"];
 let themeOverrides = {};
 /* The glass themes throw their rim light in one of three temperatures. */
@@ -580,7 +610,52 @@ function themeShadowCss(strength) {
   return `0 ${offset.toFixed(1)}px ${blur.toFixed(1)}px rgba(0, 0, 0, ${alpha.toFixed(3)})`;
 }
 
-function applyThemeCustomization() {
+/* Every floating surface that is not the settings card itself — the theme
+   editor and wallpaper preview panels, the image pickers, the command palette,
+   the right-click menus, the search dropdown, the toasts — takes its surface
+   from the active theme, so opening one never drops back to the default look.
+   The colours are written to :root as custom properties, once per theme. */
+function applyPopupTheme() {
+  const root = document.documentElement.style;
+  const preset = themePresets[themeId];
+  let background = "rgba(19, 35, 40, 0.96)";
+  let text = "#ffffff";
+  let border = "rgba(255, 255, 255, .18)";
+  let light = false;
+
+  if (preset) {
+    const dialog = Array.isArray(preset.dialog) ? preset.dialog : [19, 35, 40];
+    const alpha = Number.isFinite(preset.dialogAlpha) ? preset.dialogAlpha : 0.96;
+    background = `rgba(${dialog[0]}, ${dialog[1]}, ${dialog[2]}, ${alpha.toFixed(2)})`;
+    text = typeof preset.fontColor === "string" ? preset.fontColor : "#ffffff";
+    light = Boolean(preset.light);
+    border = light ? "rgba(16, 42, 50, .14)" : "rgba(255, 255, 255, .18)";
+  } else {
+    const user = userThemes.find((theme) => theme.id === themeId);
+    if (user) {
+      const surface = hexToRgb(user.surface) || [19, 35, 40];
+      const glassy = user.style === "glass";
+      background = `rgba(${surface.join(", ")}, ${glassy ? 0.66 : 0.96})`;
+      text = user.text || "#ffffff";
+      light = userThemeLuminance(user.background) > 0.55;
+      border = user.border || (light ? "rgba(16, 42, 50, .14)" : "rgba(255, 255, 255, .18)");
+    }
+  }
+
+  /* Small menus and toasts keep a see-through surface even where the theme's
+     dialog colour is nearly solid; the big panels take the full value. */
+  const softBackground = background.replace(/,\s*([\d.]+)\)$/, (_, alpha) => `, ${Number(Math.min(Number(alpha), 0.8).toFixed(2))})`);
+  root.setProperty("--popup-bg", background);
+  root.setProperty("--popup-bg-soft", softBackground);
+  root.setProperty("--popup-border", border);
+  root.setProperty("--popup-text", text);
+  root.setProperty("--popup-muted", light ? "rgba(20, 45, 55, .62)" : "rgba(255, 255, 255, .62)");
+  root.setProperty("--popup-soft", light ? "rgba(16, 42, 50, .06)" : "rgba(255, 255, 255, .08)");
+  root.setProperty("--popup-soft-border", light ? "rgba(16, 42, 50, .14)" : "rgba(255, 255, 255, .18)");
+  root.setProperty("--popup-veil", light ? "rgba(70, 90, 110, .38)" : "rgba(5, 13, 17, .6)");
+}
+
+function applyThemeCustomization(options = {}) {
   const override = themeOverride(themeId);
   const root = document.documentElement.style;
   if (override.fontColor) root.setProperty("--theme-font-color", override.fontColor);
@@ -608,10 +683,14 @@ function applyThemeCustomization() {
     "--scrim-opacity",
     scrimOn ? String(Number((clampVal(scrimStrength, 0, 100) / 100).toFixed(2))) : "0"
   );
+  // Popups and menus follow the same theme as the page behind them.
+  applyPopupTheme();
   // Widget colour + shadow are painted by applyWidgetBackgrounds().
   applyWidgetBackgrounds();
-  // The widget outline sliders show the theme's value until one is set.
-  if (widgetState) syncWidgetsSettingsUI();
+  // The widget outline sliders show the theme's value until one is set. While
+  // a theme control is being dragged that rebuild is skipped: it walks every
+  // settings row and is what made the preview feel sticky.
+  if (widgetState && !options.quiet) syncWidgetsSettingsUI();
 }
 try {
   if (localStorage.getItem(temperatureUnitStorageKey) === "f") temperatureUnit = "f";
@@ -682,15 +761,34 @@ applyTextAppearance();
 /* Widgets-section preferences. They load up here because parts of the page
    (weather card rendering) run before the widget module is reached. */
 const widgetRightclickStorageKey = "stillroom-widget-rightclick";
+const widgetLockStorageKey = "stillroom-widget-lock";
 const settingsCardStorageKey = "stillroom-settings-card";
 const forecastStorageKey = "stillroom-forecast-days";
+const hourlyWeatherStorageKey = "stillroom-weather-hourly";
 let widgetRightclickEnabled = true;
+/* One switch for the whole layer; each widget also carries its own lock in
+   its saved state. Either one stops dragging and resizing, while hiding,
+   stacking and reset keep working. */
+let widgetLayoutLocked = false;
 let settingsCardAppearance = { transparency: 0, blur: 50 };
 let forecastDays = { tomorrow: true, after: true };
+/* The hourly strip and the sunrise/sunset line are opt-in: the card stays
+   exactly as it was until the toggle in its settings is switched on. */
+let hourlyWeatherEnabled = false;
+try {
+  hourlyWeatherEnabled = localStorage.getItem(hourlyWeatherStorageKey) === "on";
+} catch (error) {
+  console.error("Couldn't read the hourly weather preference:", error);
+}
 try {
   if (localStorage.getItem(widgetRightclickStorageKey) === "off") widgetRightclickEnabled = false;
 } catch (error) {
   console.error("Couldn't read the right-click preference:", error);
+}
+try {
+  widgetLayoutLocked = localStorage.getItem(widgetLockStorageKey) === "on";
+} catch (error) {
+  console.error("Couldn't read the layout lock:", error);
 }
 try {
   const savedAppearance = JSON.parse(localStorage.getItem(settingsCardStorageKey) || "null");
@@ -709,6 +807,215 @@ try {
   }
 } catch (error) {
   console.error("Couldn't read the forecast preference:", error);
+}
+
+/* ---------- Performance profile ----------
+
+   One setting decides how much the page is allowed to do. Low pins the costly
+   work off — live video, blur and motion — and shows those switches pale and
+   disabled. High is the page as it has always been: everything on and every
+   switch in the user's hands. Very high pins everything on, including the
+   live preview clips, for machines that never drop frames. */
+const performanceStorageKey = "stillroom-performance";
+const PERFORMANCE_TIERS = ["low", "balanced", "high", "very-high"];
+const PERFORMANCE_TIER_NAMES = { low: "Low", balanced: "Balanced", high: "High", "very-high": "Very high" };
+/* The feature list is rendered in these groups; every feature names one below. */
+const PERFORMANCE_FEATURE_GROUPS = [
+  { id: "video", label: "Video playback" },
+  { id: "effects", label: "Glass, motion and glow" }
+];
+const PERFORMANCE_FEATURES = [
+  { id: "videoWallpaper", group: "video", label: "Live video wallpaper", short: "live wallpaper", cost: "GPU", desc: "Plays a video wallpaper. Off holds it on a still frame." },
+  { id: "videoWidgets", group: "video", label: "Video widgets", short: "video widgets", cost: "GPU", desc: "Loops video widgets. Off shows their first frame only." },
+  { id: "videoPreviews", group: "video", label: "Video previews while editing", short: "editor previews", cost: "GPU", desc: "The preview window in the wallpaper editor plays the clip." },
+  { id: "blur", group: "effects", label: "Blur and glass", short: "blur", cost: "GPU", desc: "Frosted panels and widgets. Off paints every surface flat." },
+  { id: "motion", group: "effects", label: "Animations", short: "animation", cost: "CPU", desc: "Entrance, hover and panel transitions." },
+  { id: "glow", group: "effects", label: "Glow and shadows", short: "glow", cost: "CPU", desc: "Text halos, outlines and drop shadows." },
+  { id: "ultra", group: "effects", label: "Ultra effects", short: "Ultra effects", cost: "GPU", only: "very-high", desc: "Deeper glass, sharper live theme previews, richer hover lift and a slow ambient drift on photo wallpapers." },
+  { id: "libraryVideo", group: "video", label: "Live wallpaper previews", short: "live library clips", cost: "GPU", only: "very-high", desc: "Play videos and animate GIFs inside the stored-wallpaper cards. Turn off to keep those cards as still frames." },
+  { id: "animations", group: "effects", label: "Extra animations", short: "extra animations", cost: "CPU", desc: "Cards and panels pop in, quick links spring further, and values like the clock swap with a short slide instead of appearing at once." },
+  { id: "blendWallpaper", group: "effects", label: "Day & night blend", short: "day/night blend", cost: "GPU", desc: "Shares the screen between a wallpaper's day and night images — still, GIF or video day sides — moving the split edge from evening to night and sweeping it back in the morning on your own clock. The hours are editable in the wallpaper editor beside the blend switch." }
+];
+const DEFAULT_PERFORMANCE_FEATURES = {
+  videoWallpaper: true,
+  videoWidgets: true,
+  videoPreviews: true,
+  blur: true,
+  motion: true,
+  glow: true,
+  ultra: true,
+  libraryVideo: true,
+  animations: false,
+  blendWallpaper: true
+};
+/* A lock is the value the level pins a feature to; an absent lock leaves it to
+   the user's own switch. */
+const PERFORMANCE_LOCKS = {
+  low: {
+    videoWallpaper: "off",
+    videoWidgets: "off",
+    videoPreviews: "off",
+    blur: "off",
+    motion: "off",
+    glow: "off",
+    ultra: "off",
+    libraryVideo: "off",
+    animations: "off",
+    blendWallpaper: "off"
+  },
+  /* Balanced keeps the page looking rich and allows the one clip that matters —
+     the wallpaper — while the busy decoders (video widgets, editor previews,
+     stored clips) hold a still frame. */
+  balanced: {
+    videoWidgets: "off",
+    videoPreviews: "off",
+    ultra: "off",
+    libraryVideo: "off",
+    animations: "off",
+    blendWallpaper: "off"
+  },
+  high: { ultra: "off", libraryVideo: "off" },
+  "very-high": {
+    videoWallpaper: "on",
+    videoWidgets: "on",
+    videoPreviews: "on",
+    blur: "on",
+    motion: "on",
+    glow: "on",
+    ultra: "on",
+    animations: "on",
+    blendWallpaper: "on"
+  }
+};
+const perfSettings = (() => {
+  const settings = { tier: "high", features: { ...DEFAULT_PERFORMANCE_FEATURES } };
+  try {
+    const saved = JSON.parse(localStorage.getItem(performanceStorageKey) || "null");
+    if (saved && PERFORMANCE_TIERS.includes(saved.tier)) settings.tier = saved.tier;
+    if (saved && saved.features && typeof saved.features === "object") {
+      for (const feature of PERFORMANCE_FEATURES) {
+        if (typeof saved.features[feature.id] === "boolean") settings.features[feature.id] = saved.features[feature.id];
+      }
+    }
+  } catch (error) {
+    console.error("Couldn't read the performance profile:", error);
+  }
+  return settings;
+})();
+
+function performanceFeature(id) {
+  const locks = PERFORMANCE_LOCKS[perfSettings.tier] || {};
+  if (Object.prototype.hasOwnProperty.call(locks, id)) return locks[id] === "on";
+  return perfSettings.features[id] !== false;
+}
+
+/* What a level would resolve a feature to if you picked it: its lock, or the
+   default that level starts from. Lets the panel describe a switch before it
+   is made. */
+function featureForTier(tier, id) {
+  const locks = PERFORMANCE_LOCKS[tier] || {};
+  if (Object.prototype.hasOwnProperty.call(locks, id)) return locks[id] === "on";
+  return DEFAULT_PERFORMANCE_FEATURES[id] !== false;
+}
+
+/* Heavy media does not need to decode when nobody can see it. The extra pause
+   is a preference of its own rather than a tier lock: it starts on at Low and
+   Balanced, where every frame counts, and off at High and Very high, where the
+   page is expected to look as it always has. Picking a level while the switch
+   is untouched moves the default with it. */
+const pauseMediaStorageKey = "stillroom-pause-media";
+const performancePauseToggle = document.querySelector("#performance-pause-toggle");
+let mediaPauseFrame = null;
+
+function defaultPauseMediaForTier(tier) {
+  return tier === "low" || tier === "balanced";
+}
+
+function pauseMediaEnabled() {
+  try {
+    const saved = localStorage.getItem(pauseMediaStorageKey);
+    if (saved === "on") return true;
+    if (saved === "off") return false;
+  } catch (error) { /* an unreadable store simply follows the level */ }
+  return defaultPauseMediaForTier(perfSettings.tier);
+}
+
+function joinWords(items) {
+  if (items.length <= 1) return items.join("");
+  return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/* What picking another level would actually switch, in the page's own words. */
+function describeTierChange(fromTier, toTier) {
+  const off = [];
+  const on = [];
+  for (const feature of PERFORMANCE_FEATURES) {
+    const from = featureForTier(fromTier, feature.id);
+    const to = featureForTier(toTier, feature.id);
+    if (from && !to) off.push(feature.short);
+    else if (!from && to) on.push(feature.short);
+  }
+  const parts = [];
+  if (off.length) parts.push(`turns off ${joinWords(off)}`);
+  if (on.length) parts.push(`turns on ${joinWords(on)}`);
+  return parts.join(" and ");
+}
+
+/* How far the chosen level has drifted from its own stock switches. Pinned
+   features never count: the level decides those, not you. */
+function countTierChanges(tier = perfSettings.tier) {
+  const locks = PERFORMANCE_LOCKS[tier] || {};
+  return PERFORMANCE_FEATURES.filter((feature) => {
+    if (Object.prototype.hasOwnProperty.call(locks, feature.id)) return false;
+    return (perfSettings.features[feature.id] !== false) !== (DEFAULT_PERFORMANCE_FEATURES[feature.id] !== false);
+  }).length;
+}
+
+/* The three root classes are the page-wide switches: no motion pass, no
+   backdrop blur, no glows. They go on before the first paint so a Low page
+   never flashes an animation it is about to drop. */
+function syncPerformanceRootClasses() {
+  const root = document.documentElement;
+  root.dataset.perf = perfSettings.tier;
+  root.classList.toggle("perf-no-motion", !performanceFeature("motion"));
+  root.classList.toggle("perf-no-blur", !performanceFeature("blur"));
+  root.classList.toggle("perf-no-glow", !performanceFeature("glow"));
+  root.classList.toggle("perf-ultra", performanceFeature("ultra"));
+  root.classList.toggle("perf-animations", performanceFeature("animations"));
+}
+syncPerformanceRootClasses();
+
+/* A small repaint animation for values that swap in place: the time format,
+   the temperature unit, the weekday switch. Ordinary motion settings leave it
+   instant, and so does the OS reduced-motion preference.
+
+   It only slides and fades. Scaling the text was the rough part: every frame
+   of a scaled glyph run has to be re-rasterised, which is exactly the kind of
+   work a fade cannot hide. A 3D translate keeps the element on its own layer
+   for the duration, so the fade runs on the compositor. */
+function animateSwap(element, distance = 6) {
+  if (!element || !performanceFeature("motion")) return;
+  if (typeof element.animate !== "function") return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  /* Holding the shortcut key can start a second swap before the first ends;
+     two animations on one element fight over the same properties. */
+  if (element._swapAnimation) element._swapAnimation.cancel();
+  element.style.willChange = "opacity, transform";
+  const animation = element.animate(
+    [
+      { opacity: 0, transform: `translate3d(0, ${distance}px, 0)` },
+      { opacity: 1, transform: "translate3d(0, 0, 0)" }
+    ],
+    { duration: 240, easing: "cubic-bezier(.22, .61, .36, 1)" }
+  );
+  element._swapAnimation = animation;
+  const settle = () => {
+    if (element._swapAnimation !== animation) return; // a newer swap owns it
+    element._swapAnimation = null;
+    element.style.willChange = "";
+  };
+  animation.addEventListener("finish", settle);
+  animation.addEventListener("cancel", settle);
 }
 
 function updateClock() {
@@ -921,7 +1228,8 @@ async function loadWeatherForCoordinates(latitude, longitude) {
     latitude: String(latitude),
     longitude: String(longitude),
     current: "weather_code,temperature_2m,wind_speed_10m",
-    daily: "weather_code,temperature_2m_max",
+    daily: "weather_code,temperature_2m_max,sunrise,sunset",
+    hourly: "weather_code,temperature_2m",
     forecast_days: "3",
     timezone: "auto",
     temperature_unit: temperatureUnit === "f" ? "fahrenheit" : "celsius",
@@ -938,6 +1246,17 @@ async function loadWeatherForCoordinates(latitude, longitude) {
   const daily = data.daily || {};
   const codes = Array.isArray(daily.weather_code) ? daily.weather_code : [];
   const highs = Array.isArray(daily.temperature_2m_max) ? daily.temperature_2m_max : [];
+  /* The next few hours after the current one, the same request as the rest. */
+  const hourlyTimes = Array.isArray(data.hourly && data.hourly.time) ? data.hourly.time : [];
+  const hourlyCodes = Array.isArray(data.hourly && data.hourly.weather_code) ? data.hourly.weather_code : [];
+  const hourlyTemps = Array.isArray(data.hourly && data.hourly.temperature_2m) ? data.hourly.temperature_2m : [];
+  const anchorTime = String(current.time || hourlyTimes[0] || "");
+  const hourly = [];
+  for (let index = 0; index < hourlyTimes.length; index += 1) {
+    if (anchorTime && String(hourlyTimes[index]) <= anchorTime) continue;
+    hourly.push({ time: hourlyTimes[index], code: Number(hourlyCodes[index]), temp: Number(hourlyTemps[index]) });
+    if (hourly.length >= 8) break;
+  }
   weatherSnapshot = {
     latitude,
     longitude,
@@ -949,11 +1268,18 @@ async function loadWeatherForCoordinates(latitude, longitude) {
       code: Number(codes[index]),
       max: Number(highs[index])
     })),
+    hourly,
+    /* Local sunrise/sunset strings for today; the day/night wallpaper pair
+       swaps on them, and the panel needs no second request. */
+    sunrise: Array.isArray(daily.sunrise) ? daily.sunrise[0] : "",
+    sunset: Array.isArray(daily.sunset) ? daily.sunset[0] : "",
     unit: temperatureUnit,
     savedAt: Date.now()
   };
   localStorage.setItem("stillroom-weather-cache", JSON.stringify(weatherSnapshot));
   renderWeatherBar();
+  /* Sunrise and sunset just arrived, so a day/night pair can swap now. */
+  syncNightWallpaper();
   setLocationWeatherStatus(`Showing local weather: ${weatherIcon.title}.`);
 }
 
@@ -1763,6 +2089,167 @@ try {
 
 let remainingSeconds = configuredTimerDuration;
 let timerInterval = null;
+/* The session is stored as an end time rather than a leftover count, so closing
+   the tab does not stop the clock and a throttled background timer cannot
+   drift behind the wall clock. */
+let timerEndsAt = 0;
+const timerStateKey = "stillroom-timer-state";
+
+/* Completion feedback: a chime, a system notification and a visible DONE
+   state. The tab is usually in the background by then, so the alert has to
+   work without the user looking at it. The switch lives in the focus timer's
+   settings dropdown and is stored like any other setting. */
+const focusAlertStorageKey = "stillroom-focus-alert";
+let focusAlertEnabled = true;
+try {
+  focusAlertEnabled = localStorage.getItem(focusAlertStorageKey) !== "off";
+} catch (error) {
+  console.error("Couldn't read the focus alert preference:", error);
+}
+const baseDocumentTitle = document.title;
+let focusChimeContext = null;
+
+function syncFocusAlertUI() {
+  const toggle = document.querySelector("#focus-alert-toggle");
+  if (toggle) toggle.checked = focusAlertEnabled;
+}
+
+function setFocusAlertEnabled(enabled) {
+  focusAlertEnabled = Boolean(enabled);
+  try {
+    localStorage.setItem(focusAlertStorageKey, focusAlertEnabled ? "on" : "off");
+  } catch (error) {
+    console.error("Couldn't save the focus alert preference:", error);
+  }
+  syncFocusAlertUI();
+  showToast(focusAlertEnabled ? "Focus alerts on" : "Focus alerts off");
+}
+
+/* The chime needs an audio context unlocked by a click, so starting a session
+   primes it; if the context is still asleep when the session ends, resuming it
+   in the completion handler is the best that can be done. */
+function primeFocusChime() {
+  if (!focusAlertEnabled) return;
+  try {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    if (!focusChimeContext || focusChimeContext.state === "closed") focusChimeContext = new Context();
+    if (focusChimeContext.state === "suspended") focusChimeContext.resume().catch(() => {});
+  } catch (error) {
+    /* No chime; the toast and notification still arrive. */
+  }
+}
+
+function playFocusChime() {
+  if (!focusAlertEnabled) return;
+  const context = focusChimeContext;
+  if (!context || context.state === "closed" || typeof context.createOscillator !== "function") return;
+  const schedule = () => {
+    try {
+      const start = context.currentTime + 0.03;
+      [784, 988, 1319].forEach((frequency, index) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        const noteStart = start + index * 0.19;
+        oscillator.type = "sine";
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(0.0001, noteStart);
+        gain.gain.exponentialRampToValueAtTime(0.14, noteStart + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, noteStart + 0.62);
+        oscillator.connect(gain).connect(context.destination);
+        oscillator.start(noteStart);
+        oscillator.stop(noteStart + 0.65);
+      });
+    } catch (error) {
+      /* Audio is a bonus; never let it break the completion path. */
+    }
+  };
+  if (context.state === "suspended") context.resume().then(schedule).catch(() => {});
+  else schedule();
+}
+
+/* DONE stays on the card until the next session starts: a background tab that
+   finished ten minutes ago should still say so when it is opened. */
+function setFocusDone(done) {
+  const widget = document.querySelector(".focus-widget");
+  if (widget) widget.classList.toggle("is-done", done);
+  if (timerLabel) timerLabel.textContent = done ? "DONE" : "FOCUS";
+  document.title = done ? "Focus session done — Crystal Wall" : baseDocumentTitle;
+  if (done && timerProgress) timerProgress.style.strokeDashoffset = "0";
+}
+
+function requestFocusNotificationPermission() {
+  if (!focusAlertEnabled || typeof Notification !== "function") return;
+  if (Notification.permission !== "default") return;
+  try {
+    Notification.requestPermission().catch(() => {});
+  } catch (error) {
+    /* Notifications stay optional. */
+  }
+}
+
+function saveTimerState() {
+  try {
+    localStorage.setItem(timerStateKey, JSON.stringify({
+      duration: configuredTimerDuration,
+      remaining: remainingSeconds,
+      endsAt: timerInterval !== null ? timerEndsAt : 0
+    }));
+  } catch (error) {
+    console.error("Couldn't save the focus timer state:", error);
+  }
+}
+
+function clearTimerState() {
+  try { localStorage.removeItem(timerStateKey); } catch (error) { /* nothing to clear */ }
+}
+
+function notifyFocusComplete() {
+  setFocusDone(true);
+  showToast("Focus session complete. Nice work!");
+  playFocusChime();
+  if (!focusAlertEnabled) return;
+  if (typeof Notification !== "function" || Notification.permission !== "granted") return;
+  try {
+    const notification = new Notification("Focus session complete", {
+      body: `${Math.max(1, Math.round(configuredTimerDuration / 60))} minutes of focus done. Take a breath.`,
+      tag: "crystal-wall-focus",
+      silent: true
+    });
+    notification.onclick = () => {
+      try { window.focus(); } catch (error) { /* the browser may refuse */ }
+      notification.close();
+    };
+  } catch (error) {
+    /* The page still has the toast and the chime if the system refuses. */
+  }
+}
+
+/* Bring back a session that outlived its tab. Returns true when it is still
+   running and should resume. */
+function restoreTimerState() {
+  let stored = null;
+  try { stored = JSON.parse(localStorage.getItem(timerStateKey) || "null"); } catch { stored = null; }
+  if (!stored || !Number.isFinite(Number(stored.remaining))) return false;
+  if (Number.isInteger(stored.duration) && stored.duration > 0 && stored.duration <= 999 * 60 + 59) {
+    configuredTimerDuration = stored.duration;
+  }
+  const endsAt = Number(stored.endsAt) || 0;
+  if (endsAt > Date.now()) {
+    timerEndsAt = endsAt;
+    remainingSeconds = Math.max(1, Math.ceil((endsAt - Date.now()) / 1000));
+    return true;
+  }
+  if (endsAt > 0) {
+    /* It ran out while no tab was open: say so once, then forget it. */
+    remainingSeconds = 0;
+    clearTimerState();
+    notifyFocusComplete();
+    return false;
+  }
+  remainingSeconds = clampVal(Math.round(Number(stored.remaining)), 0, configuredTimerDuration);
+  return false;
+}
 const circumference = 2 * Math.PI * 54;
 timerProgress.style.strokeDasharray = String(circumference);
 
@@ -1781,32 +2268,48 @@ function stopTimer() {
   timerToggle.title = "Start focus timer";
 }
 
-timerToggle.addEventListener("click", () => {
-  if (timerInterval !== null) {
-    window.clearInterval(timerInterval);
-    timerInterval = null;
-    timerToggle.classList.remove("is-running");
-    timerToggle.setAttribute("aria-label", "Resume focus timer");
-    timerToggle.title = "Resume focus timer";
-    return;
-  }
+/* Recomputed from the end time on every tick, so a throttled or paused tab
+   never falls behind the wall clock. */
+function tickTimer() {
+  remainingSeconds = Math.max(0, Math.round((timerEndsAt - Date.now()) / 1000));
+  renderTimer();
+  if (remainingSeconds > 0) return;
+  stopTimer();
+  clearTimerState();
+  notifyFocusComplete();
+}
 
-  if (remainingSeconds === 0) remainingSeconds = configuredTimerDuration;
+function startTimer() {
   timerToggle.classList.add("is-running");
   timerToggle.setAttribute("aria-label", "Pause focus timer");
   timerToggle.title = "Pause focus timer";
-  timerInterval = window.setInterval(() => {
-    remainingSeconds -= 1;
+  if (timerInterval !== null) window.clearInterval(timerInterval);
+  timerInterval = window.setInterval(tickTimer, 250);
+  saveTimerState();
+}
+
+if (restoreTimerState()) startTimer();
+renderTimer();
+syncFocusMinutesUI();
+syncFocusAlertUI();
+
+timerToggle.addEventListener("click", () => {
+  if (timerInterval !== null) {
+    stopTimer();
+    timerToggle.setAttribute("aria-label", "Resume focus timer");
+    timerToggle.title = "Resume focus timer";
+    saveTimerState();
+    return;
+  }
+  if (remainingSeconds <= 0) {
+    remainingSeconds = configuredTimerDuration;
     renderTimer();
-    if (remainingSeconds <= 0) {
-      window.clearInterval(timerInterval);
-      timerInterval = null;
-      timerToggle.classList.remove("is-running");
-      timerToggle.setAttribute("aria-label", "Start focus timer");
-      timerToggle.title = "Start focus timer";
-      showToast("Focus session complete. Nice work!");
-    }
-  }, 1000);
+  }
+  setFocusDone(false);
+  primeFocusChime();
+  requestFocusNotificationPermission();
+  timerEndsAt = Date.now() + remainingSeconds * 1000;
+  startTimer();
 });
 
 timerEditButton.addEventListener("click", () => {
@@ -1846,14 +2349,20 @@ timerEditor.addEventListener("submit", (event) => {
     console.error("Couldn't save the focus duration:", error);
     showToast("Timer updated, but couldn't save it for next time");
   }
+  setFocusDone(false);
   renderTimer();
+  timerEndsAt = 0;
+  saveTimerState();
   timerEditor.hidden = true;
 });
 
 document.querySelector("#timer-reset").addEventListener("click", () => {
   stopTimer();
   remainingSeconds = configuredTimerDuration;
+  timerEndsAt = 0;
+  setFocusDone(false);
   renderTimer();
+  saveTimerState();
 });
 
 const quoteStorageKey = "stillroom-quotes";
@@ -2815,6 +3324,72 @@ wallpaperDialog.addEventListener("scroll", closeWallpaperContextMenu, true);
    (the theme cards, the editor mock) gets a frame grabbed from the video the
    first time it can actually be drawn. */
 const videoPosterCache = { src: "", url: "" };
+/* Wallpaper cards are rebuilt every time the library is rendered; a video card
+   used to load and seek the whole clip again each time. Keep the frame it drew. */
+const videoCardPosterCache = new Map(); // wallpaper id -> small JPEG data URL
+/* One still per clip, shared by every list that shows a video (wallpaper cards,
+   rotation chips and the photo picker), so a re-render never goes blank. */
+const videoStillCache = new Map(); // clip source -> Promise<small JPEG data URL>
+
+function videoStillFrame(src) {
+  if (!src) return Promise.resolve("");
+  const cached = videoStillCache.get(src);
+  if (cached) return cached;
+  const promise = new Promise((resolve) => {
+    const video = document.createElement("video");
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = "auto";
+    video.addEventListener("error", () => resolve(""), { once: true });
+    const capture = () => {
+      if (!video.videoWidth) {
+        resolve("");
+        return;
+      }
+      const width = Math.min(480, video.videoWidth);
+      const height = Math.max(1, Math.round(width * (video.videoHeight / video.videoWidth)));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      try {
+        canvas.getContext("2d").drawImage(video, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      } catch (error) {
+        console.error("Couldn't capture a frame of the video:", error);
+        resolve("");
+      }
+    };
+    video.addEventListener("loadeddata", () => {
+      /* The very first frame of a clip is often black, so the still is taken a
+         little way into it. */
+      const target = Math.min(0.2, (video.duration || 0) / 2);
+      if (target > 0.01) {
+        video.addEventListener("seeked", capture, { once: true });
+        try {
+          video.currentTime = target;
+          return;
+        } catch (error) {
+          /* Seeking is not always allowed; the current frame will do. */
+        }
+      }
+      capture();
+    }, { once: true });
+    video.src = src;
+  });
+  videoStillCache.set(src, promise);
+  return promise;
+}
+
+/* Paint a clip's still onto any element that shows a picture in a list. */
+function setVideoStillBackground(element, src) {
+  videoStillFrame(src).then((still) => {
+    if (!still || !element.isConnected) return;
+    element.style.backgroundImage = `url("${still}")`;
+    element.style.backgroundSize = "cover";
+    element.style.backgroundPosition = "center";
+    element.style.backgroundRepeat = "no-repeat";
+  });
+}
 
 function captureVideoWallpaperPoster(video) {
   if (!video || video.readyState < 2 || !video.videoWidth) return "";
@@ -2970,6 +3545,73 @@ function fitWallpaperSurface(surface, clipper, wallpaper) {
 
 let appliedWallpaper = null; // the wallpaper currently on the scene
 
+let wallpaperMotionPaused = false;
+/* True while a GIF wallpaper is holding its first frame because the tab is in
+   the background under the media pause setting. Kept apart from the panel's
+   own pause so the two can overlap without one restoring the other's still. */
+let wallpaperHiddenGifStill = false;
+
+/* A GIF is decoded on the CPU frame by frame, and the settings card frosts
+   whatever is behind it — so a big animated GIF was re-decoded and re-blurred
+   every frame while the panel was up. Hold GIFs on their still frame until the
+   panel closes, then hand the animation back.
+
+   Video is different: it decodes in the GPU, so keeping it playing behind the
+   open panel costs one blur pass the compositor was already doing. The panel
+   opens over a live wallpaper instead of a frozen one. */
+function setWallpaperMotionPaused(paused) {
+  wallpaperMotionPaused = Boolean(paused);
+  syncUltraWallpaperMotion();
+  if (!appliedWallpaper) return;
+  if (appliedWallpaper.type === "video") {
+    /* Closing the panel is the moment to make sure playback survived; the
+       panel itself never stops it. */
+    if (!wallpaperMotionPaused) syncWallpaperVideoPlayback();
+    return;
+  }
+  const surface = document.querySelector("#wallpaper-surface");
+  if (!surface) return;
+  const raw = wallpaperFileUrl(appliedWallpaper);
+  if (!isGifSource(raw)) return;
+  if (!wallpaperMotionPaused) {
+    /* A hidden tab keeps its still frame even when the panel starts closing. */
+    if (wallpaperHiddenGifStill) return;
+    surface.style.backgroundImage = wallpaperImageUrl(appliedWallpaper);
+    return;
+  }
+  gifStillFrame(raw).then((still) => {
+    if (still && wallpaperMotionPaused && surface.isConnected) {
+      surface.style.backgroundImage = `url("${still}")`;
+    }
+  });
+}
+
+/* A GIF is decoded frame by frame on the CPU, so an animated wallpaper keeps
+   costing even in a hidden tab. Under the media pause setting it holds its
+   first frame while the tab is in the background and gets the animation back
+   the moment it is shown again. */
+function syncGifWallpaperForHiddenTab() {
+  if (!appliedWallpaper || appliedWallpaper.type === "video") return;
+  const raw = wallpaperFileUrl(appliedWallpaper);
+  if (!isGifSource(raw)) return;
+  const surface = document.querySelector("#wallpaper-surface");
+  if (!surface) return;
+  const hold = pauseMediaEnabled() && document.visibilityState === "hidden";
+  if (!hold) {
+    if (!wallpaperHiddenGifStill) return;
+    wallpaperHiddenGifStill = false;
+    if (!wallpaperMotionPaused) surface.style.backgroundImage = wallpaperImageUrl(appliedWallpaper);
+    return;
+  }
+  if (wallpaperHiddenGifStill) return;
+  wallpaperHiddenGifStill = true;
+  gifStillFrame(raw).then((still) => {
+    if (still && wallpaperHiddenGifStill && surface.isConnected) {
+      surface.style.backgroundImage = `url("${still}")`;
+    }
+  });
+}
+
 /* Window resizes change the surface's bounding box; re-fit without
    touching the media. */
 function reapplyWallpaperTransforms() {
@@ -2982,21 +3624,357 @@ function reapplyWallpaperTransforms() {
       else fitWallpaperSurface(surface, scene, appliedWallpaper);
     }
   }
+  /* A window resize changes the box the night layer covers too, so let the next
+     sync lay it out again instead of reusing the cached fit. */
+  nightSurfaceKey = "";
+  if (appliedWallpaper && appliedWallpaper.nightDataUrl) syncNightWallpaper();
   if (editingWallpaper && wallpaperEditor && !wallpaperEditor.hidden) updateWallpaperPreview();
 }
+
+/* ---- Day / night wallpaper pair ----------------------------------------
+   A stored image can carry a second image for the dark hours. Only the night
+   layer changes when the sun goes down: it fades in over the day picture, so
+   the swap costs one opacity transition and no re-layout. */
+
+const nightWallpaperStorageKey = "stillroom-night-wallpaper";
+
+function nightWallpaperEnabled() {
+  try { return localStorage.getItem(nightWallpaperStorageKey) !== "off"; } catch (error) { return true; }
+}
+
+function setNightWallpaperEnabled(enabled) {
+  try {
+    localStorage.setItem(nightWallpaperStorageKey, enabled ? "on" : "off");
+  } catch (error) {
+    console.error("Couldn't save the day/night wallpaper setting:", error);
+  }
+  /* Switching the pair off and on is a request to see the night layer again,
+     so the page and every preview re-read it instead of keeping the off state. */
+  nightSurfaceKey = "";
+  syncNightWallpaper();
+  syncLibraryNightSplits();
+  if (editingWallpaper && wallpaperEditor && !wallpaperEditor.hidden) updateWallpaperPreviewNight();
+  showToast(enabled ? "Day/night wallpapers on" : "Day/night wallpapers off — the day image stays");
+}
+
+/* The night half can be a still image or a video. Older pairs predate the
+   nightType field, so a data URL is enough to tell what was stored. */
+function wallpaperNightType(wallpaper) {
+  if (!wallpaper || !wallpaper.nightDataUrl) return "image";
+  if (wallpaper.nightType === "video") return "video";
+  return /^data:video\//i.test(wallpaper.nightDataUrl) ? "video" : "image";
+}
+
+/* The night layer carries the wallpaper's own zoom, rotation and pan, so it
+   lands exactly where the day image does.
+
+   A still night half can be a data URL or a shipped system asset, and it is
+   carried as a built-in's `imageUrl` so the image helpers pick the night
+   picture rather than the day wallpaper's own `imageUrl`. */
+function wallpaperNightVariant(wallpaper) {
+  if (!wallpaper || !wallpaper.nightDataUrl) return null;
+  const type = wallpaperNightType(wallpaper);
+  if (type === "video") {
+    return { ...wallpaper, type, dataUrl: wallpaper.nightDataUrl };
+  }
+  return {
+    ...wallpaper,
+    type,
+    isBuiltin: true,
+    imageUrl: wallpaper.nightDataUrl,
+    dataUrl: wallpaper.nightDataUrl
+  };
+}
+
+/* Night is between sunset and sunrise. The weather request already brings both
+   times for today; without weather the page falls back to a quiet evening
+   window rather than never changing. */
+function isNightAtTheMoment() {
+  const now = Date.now();
+  const sunrise = Date.parse((weatherSnapshot && weatherSnapshot.sunrise) || "");
+  const sunset = Date.parse((weatherSnapshot && weatherSnapshot.sunset) || "");
+  if (Number.isFinite(sunrise) && Number.isFinite(sunset)) return now < sunrise || now >= sunset;
+  const date = new Date(now);
+  const hour = date.getHours() + date.getMinutes() / 60;
+  return hour >= 19 || hour < 6.5;
+}
+
+/* How far into the night the page is: 0 is full day, 1 is full night.
+
+   The blend runs on the reader's own clock. The two windows are editable in
+   the wallpaper editor's blend block and kept in minutes after midnight, so
+   4 pm–8 pm in London, Kolkata and New York alike by default: the night image
+   starts taking over at 16:00 and is complete at 20:00, and the day image
+   returns between 04:00 and 08:00 — or whatever hours were chosen. */
+const NIGHT_BLEND_DEFAULT_HOURS = {
+  eveningStart: 16 * 60,
+  eveningEnd: 20 * 60,
+  morningStart: 4 * 60,
+  morningEnd: 8 * 60
+};
+const nightBlendHoursStorageKey = "stillroom-night-blend-hours";
+let nightBlendHours = { ...NIGHT_BLEND_DEFAULT_HOURS };
+
+function normalizeNightBlendHours(value) {
+  if (!value || typeof value !== "object") return null;
+  const hours = {};
+  for (const key of Object.keys(NIGHT_BLEND_DEFAULT_HOURS)) {
+    const minutes = Number(value[key]);
+    if (!Number.isFinite(minutes)) return null;
+    hours[key] = Math.min(23 * 60 + 59, Math.max(0, Math.round(minutes)));
+  }
+  /* A window that ends before it starts would make the curve jump. */
+  if (hours.morningEnd <= hours.morningStart) return null;
+  if (hours.eveningEnd <= hours.eveningStart) return null;
+  return hours;
+}
+
+try {
+  const storedBlendHours = normalizeNightBlendHours(
+    JSON.parse(localStorage.getItem(nightBlendHoursStorageKey) || "null")
+  );
+  if (storedBlendHours) nightBlendHours = storedBlendHours;
+} catch (error) {
+  console.error("Couldn't read the blend hours:", error);
+}
+
+function nightBlendMinutes(now = Date.now()) {
+  const date = new Date(now);
+  return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+}
+
+function nightBlendProgress(now = Date.now()) {
+  const minutes = nightBlendMinutes(now);
+  const { morningStart, morningEnd, eveningStart, eveningEnd } = nightBlendHours;
+  if (minutes < morningStart) return 1;
+  if (minutes < morningEnd) return 1 - (minutes - morningStart) / (morningEnd - morningStart);
+  if (minutes < eveningStart) return 0;
+  if (minutes < eveningEnd) return (minutes - eveningStart) / (eveningEnd - eveningStart);
+  return 1;
+}
+
+/* The night share changes hands twice a day, so the two transitions travel in
+   opposite directions: the evening phase grows the night in from the left (or
+   top) edge, and the morning phase keeps it anchored to the far edge so the
+   day comes back from the same side the night arrived — the edge also sweeps
+   the other way on screen. */
+function nightBlendMirrored(now = Date.now()) {
+  const minutes = nightBlendMinutes(now);
+  return minutes >= nightBlendHours.morningStart && minutes < nightBlendHours.morningEnd;
+}
+
+/* The night layer's clip: `p` is the share of the screen the night image takes.
+   Vertical grows it in from the left, horizontal from the top, and the diagonal
+   is a slanted edge that sweeps the same way. `mirrored` is the morning phase,
+   where the night retreats towards the opposite edge instead. */
+function nightSplitClip(progress, split, mirrored = false) {
+  const p = Math.max(0, Math.min(1, Number(progress) || 0));
+  const pct = Number((p * 100).toFixed(3));
+  if (mirrored) {
+    if (split === "horizontal") {
+      return `polygon(0 calc(100% - ${pct}%), 100% calc(100% - ${pct}%), 100% 100%, 0 100%)`;
+    }
+    if (split === "slash") {
+      const slant = Number((p * 40).toFixed(3));
+      return `polygon(100% 0, calc(100% - ${pct}% - ${slant}%) 0, calc(100% - ${pct}%) 100%, 100% 100%)`;
+    }
+    return `polygon(calc(100% - ${pct}%) 0, 100% 0, 100% 100%, calc(100% - ${pct}%) 100%)`;
+  }
+  if (split === "horizontal") return `polygon(0 0, 100% 0, 100% ${pct}%, 0 ${pct}%)`;
+  if (split === "slash") {
+    /* The edge leans more as the night grows, so no sliver shows at noon. */
+    const slant = Number((p * 40).toFixed(3));
+    return `polygon(0 0, calc(${pct}% + ${slant}%) 0, ${pct}% 100%, 0 100%)`;
+  }
+  return `polygon(0 0, ${pct}% 0, ${pct}% 100%, 0 100%)`;
+}
+
+function nightBlendActive(wallpaper = appliedWallpaper) {
+  return Boolean(wallpaper
+    && wallpaper.nightDataUrl
+    && wallpaper.nightBlend
+    && nightWallpaperEnabled()
+    && performanceFeature("blendWallpaper"));
+}
+
+let nightSurfaceKey = "";
+
+function resetNightLayer(layer) {
+  if (!layer) return;
+  layer.classList.remove("is-night", "is-blended");
+  layer.style.clipPath = "";
+}
+
+function syncNightWallpaper() {
+  const surface = document.querySelector("#wallpaper-night-surface");
+  const video = document.querySelector("#wallpaper-night-video");
+  if (!surface) return;
+  const wallpaper = appliedWallpaper;
+  const night = nightWallpaperEnabled() ? wallpaperNightVariant(wallpaper) : null;
+  if (!night) {
+    resetNightLayer(surface);
+    resetNightLayer(video);
+    if (video) { video.pause(); video.hidden = true; }
+    nightSurfaceKey = "";
+    return;
+  }
+  const isVideoNight = night.type === "video";
+  const layer = isVideoNight ? video : surface;
+  if (!layer) return;
+  /* Laying the layer out costs a fit; the clock only moves the clip. */
+  const key = `${wallpaper.id}|${wallpaper.rotation}|${wallpaper.zoom}|${wallpaper.panX}|${wallpaper.panY}|${night.type}|${wallpaper.nightDataUrl.length}`;
+  if (key !== nightSurfaceKey) {
+    const scene = document.querySelector(".scene");
+    if (isVideoNight) {
+      resetNightLayer(surface);
+      video.hidden = false;
+      if (video.getAttribute("src") !== night.dataUrl) video.src = night.dataUrl;
+      if (scene) fitWallpaperSurface(video, scene, night);
+    } else {
+      if (video) {
+        resetNightLayer(video);
+        video.pause();
+        video.hidden = true;
+      }
+      setWallpaperImage(surface, night);
+      if (scene) fitWallpaperSurface(surface, scene, night);
+    }
+    nightSurfaceKey = key;
+  }
+  if (!isVideoNight) resetNightLayer(video);
+  if (nightBlendActive(wallpaper)) {
+    const progress = nightBlendProgress();
+    layer.style.clipPath = nightSplitClip(progress, wallpaper.nightSplit || "vertical", nightBlendMirrored());
+    layer.classList.add("is-blended");
+    layer.classList.toggle("is-night", progress > 0.0005);
+  } else {
+    layer.classList.remove("is-blended");
+    layer.style.clipPath = "";
+    layer.classList.toggle("is-night", isNightAtTheMoment());
+  }
+  /* The clip only runs while its share is on screen. */
+  if (isVideoNight) {
+    if (layer.classList.contains("is-night")) {
+      if (video.paused) video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }
+}
+
+/* The plain swap only needs a minute-by-minute look; the blend moves its edge
+   with the clock, so it is redrawn every second while it is on screen. */
+window.setInterval(syncNightWallpaper, 60 * 1000);
+window.setInterval(() => {
+  if (document.visibilityState === "hidden") return;
+  if (nightBlendActive()) syncNightWallpaper();
+}, 1000);
+
+/* The editor's split follows the same clock while the editor is open. */
+window.setInterval(() => {
+  if (!editingWallpaper || !editingWallpaper.nightBlend || !editingWallpaper.nightDataUrl) return;
+  const clip = nightSplitClip(nightBlendProgress(), editingWallpaper.nightSplit || "vertical", nightBlendMirrored());
+  for (const selector of ["#wallpaper-preview-night", "#wallpaper-preview-night-video"]) {
+    const layer = document.querySelector(selector);
+    if (!layer || layer.hidden) continue;
+    layer.style.clipPath = clip;
+  }
+}, 1000);
+
+/* Theme cards and wallpaper cards show the same split the page is showing, so
+   the library answers "what will this look like now?" without opening a card. */
+window.setInterval(() => {
+  if (document.visibilityState === "hidden") return;
+  if (!wallpaperDialog || !wallpaperDialog.open) return;
+  syncLibraryNightSplits();
+}, 1000);
+
+/* The night copy inside the editor's preview frame: the same split the new tab
+   will show, so the cut can be judged before applying. */
+function updateWallpaperPreviewNight() {
+  const layer = document.querySelector("#wallpaper-preview-night");
+  const video = document.querySelector("#wallpaper-preview-night-video");
+  if (!layer) return;
+  const blending = Boolean(editingWallpaper
+    && editingWallpaper.nightDataUrl
+    && editingWallpaper.nightBlend
+    && !wallpaperNightPreview);
+  layer.hidden = true;
+  layer.style.clipPath = "";
+  layer.style.backgroundImage = "";
+  if (video) {
+    video.hidden = true;
+    video.pause();
+    resetNightLayer(video);
+  }
+  if (!blending) return;
+  const nightVariant = wallpaperNightVariant(editingWallpaper);
+  const clip = nightSplitClip(nightBlendProgress(), editingWallpaper.nightSplit || "vertical", nightBlendMirrored());
+  if (nightVariant.type === "video") {
+    if (!video) return;
+    video.hidden = false;
+    video.classList.add("is-night");
+    if (video.getAttribute("src") !== nightVariant.dataUrl) video.src = nightVariant.dataUrl;
+    video.style.clipPath = clip;
+    video.play().catch(() => {});
+    return;
+  }
+  layer.hidden = false;
+  layer.style.backgroundImage = wallpaperImageUrl(nightVariant);
+  layer.style.clipPath = clip;
+  syncPreviewNightPan(layer, nightVariant);
+}
+
+/* The page lays the night image out with the wallpaper's own pan offsets; a
+   plain `cover` centre crop in the preview would disagree as soon as the pan
+   is moved, so the preview copies the same positioning. */
+function syncPreviewNightPan(layer, nightVariant) {
+  const apply = () => applyWallpaperPan(layer, nightVariant, { width: layer.offsetWidth, height: layer.offsetHeight });
+  apply();
+  const raw = wallpaperImageRawUrl(nightVariant);
+  if (!raw) return;
+  getWallpaperImageSize(raw).then(apply).catch(() => {});
+}
+
+const nightWallpaperToggle = document.querySelector("#wallpaper-night-toggle");
+
+function syncNightWallpaperToggle() {
+  if (!nightWallpaperToggle) return;
+  nightWallpaperToggle.checked = nightWallpaperEnabled();
+}
+
+if (nightWallpaperToggle) {
+  syncNightWallpaperToggle();
+  nightWallpaperToggle.addEventListener("change", () => {
+    setNightWallpaperEnabled(nightWallpaperToggle.checked);
+  });
+}
+
+/* A folder sync or a restore can write the stored value from another tab; the
+   switch follows the store instead of waiting for a reload. This tab's own
+   writes do not fire the event, so the sync paths call the same function. */
+window.addEventListener("storage", (event) => {
+  if (event.key !== null && event.key !== nightWallpaperStorageKey) return;
+  syncNightWallpaperToggle();
+  syncNightWallpaper();
+});
 
 function applyWallpaperToPage(wallpaper) {
   const scene = document.querySelector(".scene");
   const surface = document.querySelector("#wallpaper-surface");
   const video = document.querySelector("#wallpaper-video");
   appliedWallpaper = wallpaper;
+  wallpaperHiddenGifStill = false;
+  syncNightWallpaper();
 
   if (wallpaper.type === 'video') {
+    const live = performanceFeature("videoWallpaper");
     surface.style.backgroundImage = 'none';
     if (video.src !== wallpaper.dataUrl) {
       video.src = wallpaper.dataUrl;
       video.hidden = false;
-      if (document.visibilityState === "hidden") video.pause();
+      if (!live) pauseVideoOnFrame(video);
+      else if (document.visibilityState === "hidden" && pauseMediaEnabled()) video.pause();
       else video.play().catch(e => console.error("Video autoplay failed:", e));
       /* The first frame that actually plays is the still image the theme
          previews show — a paused video on frame zero has nothing to draw yet. */
@@ -3024,16 +4002,22 @@ function applyWallpaperToPage(wallpaper) {
       if (video.readyState >= 2) nudgeForPoster();
       else video.addEventListener("loadeddata", nudgeForPoster, { once: true });
     }
+    // Pinned off keeps the video element visible on one decoded frame: the
+    // wallpaper still shows, while no frames are decoded in the background.
+    if (!live) pauseVideoOnFrame(video);
     fitWallpaperSurface(video, scene, wallpaper);
   } else {
     video.hidden = true;
     video.pause();
     video.src = "";
     surface.style.backgroundImage = wallpaperImageUrl(wallpaper);
+    if (wallpaperMotionPaused && isGifSource(wallpaperFileUrl(wallpaper))) setGifStillBackground(surface, wallpaperFileUrl(wallpaper));
     fitWallpaperSurface(surface, scene, wallpaper);
   }
 
   scene.style.filter = `brightness(${wallpaper.brightness / 100})`;
+  syncUltraWallpaperMotion();
+  if (wallpaper.type !== "video") syncGifWallpaperForHiddenTab();
 }
 
 /* A live wallpaper has no business decoding while nobody can see it: the video
@@ -3041,9 +4025,21 @@ function applyWallpaperToPage(wallpaper) {
    picks up again when the new tab comes back. */
 function syncWallpaperVideoPlayback() {
   const hidden = document.visibilityState === "hidden";
+  const liveWallpaper = performanceFeature("videoWallpaper");
+  const livePreview = performanceFeature("videoPreviews");
   for (const element of [document.querySelector("#wallpaper-video"), document.querySelector("#wallpaper-preview-video")]) {
     if (!element || element.hidden || !element.src) continue;
-    if (hidden) {
+    // A performance level can pin a clip to its still frame even while the
+    // tab is in front; the poster stays, only the decoding stops.
+    if (element.id === "wallpaper-video" && !liveWallpaper) {
+      if (!element.paused) element.pause();
+      continue;
+    }
+    if (element.id === "wallpaper-preview-video" && !livePreview) {
+      if (!element.paused) element.pause();
+      continue;
+    }
+    if (hidden && pauseMediaEnabled()) {
       if (!element.paused) element.pause();
     } else if (element.paused) {
       element.play().catch(() => {});
@@ -3072,10 +4068,14 @@ function renderWallpaperGrid() {
     userWallpaperOrder
   );
   orderedSystemWallpapers.forEach((wallpaper) => {
-    systemWallpaperGrid.append(createWallpaperCard(wallpaper, "system"));
+    const card = createWallpaperCard(wallpaper, "system");
+    systemWallpaperGrid.append(card);
+    if (wallpaperCardObserver) wallpaperCardObserver.observe(card);
   });
   uploadedWallpapers.forEach((wallpaper) => {
-    userWallpaperGrid.append(createWallpaperCard(wallpaper, "user"));
+    const card = createWallpaperCard(wallpaper, "user");
+    userWallpaperGrid.append(card);
+    if (wallpaperCardObserver) wallpaperCardObserver.observe(card);
   });
   if (uploadedWallpapers.length === 0) {
     const emptyState = document.createElement("p");
@@ -3083,6 +4083,62 @@ function renderWallpaperGrid() {
     emptyState.textContent = "No wallpapers yet. Upload an image or video to get started.";
     userWallpaperGrid.append(emptyState);
   }
+  syncWallpaperLibraryPreviews();
+  syncLibraryNightSplits();
+}
+
+/* Live cards are the one place the page decodes several clips at once, so
+   they only run while the wallpaper tab is actually on screen. Everything
+   else keeps its paused poster, and a GIF's <img> loses its source so the
+   animation stops instead of looping behind another panel. */
+/* The library gate above is per tab; this one is per card. A long library used
+   to start every clip in it as soon as the wallpaper panel was visible — a
+   dozen decoders for cards scrolled out of sight. */
+const visibleWallpaperCards = new WeakSet();
+const wallpaperCardObserver = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver((entries) => {
+    let changed = false;
+    for (const entry of entries) {
+      if (entry.isIntersecting) {
+        if (!visibleWallpaperCards.has(entry.target)) changed = true;
+        visibleWallpaperCards.add(entry.target);
+      } else if (visibleWallpaperCards.delete(entry.target)) {
+        changed = true;
+      }
+    }
+    if (changed) syncWallpaperLibraryPreviews();
+  }, { rootMargin: "160px" })
+  : null;
+
+function wallpaperCardOnScreen(element) {
+  if (!wallpaperCardObserver) return true;
+  const card = element.closest(".wallpaper-card");
+  return !card || visibleWallpaperCards.has(card);
+}
+
+function syncWallpaperLibraryPreviews() {
+  const live = performanceFeature("libraryVideo")
+    && !(pauseMediaEnabled() && document.visibilityState === "hidden")
+    && Boolean(wallpaperDialog && wallpaperDialog.open && wallpaperLibrary && !wallpaperLibrary.hidden);
+  for (const cardVideo of document.querySelectorAll(".wallpaper-card-video")) {
+    if (live && wallpaperCardOnScreen(cardVideo)) {
+      if (cardVideo.paused) cardVideo.play().catch(() => {});
+    } else if (!cardVideo.paused) {
+      cardVideo.pause();
+    }
+  }
+  for (const cardGif of document.querySelectorAll(".wallpaper-card-gif")) {
+    if (live && wallpaperCardOnScreen(cardGif)) {
+      if (cardGif.getAttribute("src") !== cardGif.dataset.src) cardGif.src = cardGif.dataset.src;
+    } else if (cardGif.hasAttribute("src")) {
+      cardGif.removeAttribute("src");
+    }
+  }
+}
+
+if (wallpaperLibrary) {
+  new MutationObserver(() => syncWallpaperLibraryPreviews())
+    .observe(wallpaperLibrary, { attributes: true, attributeFilter: ["hidden"] });
 }
 
 function orderWallpapers(wallpapers, order) {
@@ -3117,10 +4173,14 @@ function getRotationPool() {
 }
 
 function setRotationWallpaperImage(element, wallpaper) {
-  element.style.backgroundImage = wallpaper.type === "video" ? "none" : wallpaperImageUrl(wallpaper);
+  const raw = wallpaper.type === "video" ? "" : wallpaperFileUrl(wallpaper);
+  const still = isGifSource(raw);
+  element.style.backgroundImage = wallpaper.type === "video" || still ? "none" : wallpaperImageUrl(wallpaper);
   element.style.backgroundSize = "cover";
   element.style.backgroundPosition = "center";
   element.style.backgroundRepeat = "no-repeat";
+  if (wallpaper.type === "video") setVideoStillBackground(element, wallpaper.dataUrl);
+  else if (still) setGifStillBackground(element, raw);
 }
 
 function renderRotationList() {
@@ -3225,6 +4285,167 @@ function applyRandomRotationWallpaper() {
   return wallpaper;
 }
 
+/* ---- A wallpaper per weekday --------------------------------------------
+   Each wallpaper can be tied to one day of the week (or none). A day belongs
+   to one wallpaper only, and on that day the wallpaper is applied by itself
+   once — at the first new tab of the day, or at midnight while one is open. */
+const WEEKDAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const WEEKDAY_STORAGE_KEY = "stillroom-wallpaper-weekdays";
+const WEEKDAY_APPLIED_KEY = "stillroom-wallpaper-weekday-applied";
+
+function readWeekdayAssignments() {
+  const empty = [null, null, null, null, null, null, null];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(WEEKDAY_STORAGE_KEY) || "[]");
+    if (!Array.isArray(parsed)) return empty;
+    return empty.map((_, day) => (typeof parsed[day] === "string" && parsed[day] ? parsed[day] : null));
+  } catch (error) {
+    return empty;
+  }
+}
+
+function readWeekdayAppliedStamp() {
+  try { return localStorage.getItem(WEEKDAY_APPLIED_KEY) || ""; } catch (error) { return ""; }
+}
+
+let weekdayAssignments = readWeekdayAssignments();
+let weekdayAppliedStamp = readWeekdayAppliedStamp();
+
+function saveWeekdayAssignments() {
+  try { localStorage.setItem(WEEKDAY_STORAGE_KEY, JSON.stringify(weekdayAssignments)); } catch (error) {}
+}
+
+function weekdayOfWallpaper(wallpaperId) {
+  const day = weekdayAssignments.indexOf(wallpaperId);
+  return day === -1 ? null : day;
+}
+
+function wallpaperForWeekday(day) {
+  const id = weekdayAssignments[day];
+  return id ? getWallpaperById(id) : null;
+}
+
+function localDayStamp(date = new Date()) {
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
+/* Applies today's wallpaper once per day. The stamp is kept so a manual pick
+   later the same day is not overruled until the next day starts. */
+async function applyWeekdayWallpaper({ force = false } = {}) {
+  const stamp = localDayStamp();
+  if (!force && weekdayAppliedStamp === stamp) return;
+  weekdayAppliedStamp = stamp;
+  try { localStorage.setItem(WEEKDAY_APPLIED_KEY, stamp); } catch (error) {}
+  const today = new Date().getDay();
+  const wallpaper = wallpaperForWeekday(today);
+  if (!wallpaper || wallpaper.id === activeWallpaperId) return;
+  activeWallpaperId = wallpaper.id;
+  applyWallpaperToPage(wallpaper);
+  saveWallpaperOrder().catch(() => {});
+  showToast(`${WEEKDAY_NAMES[today]}: ${wallpaper.name} applied`);
+}
+
+async function setWallpaperWeekday(wallpaperId, day, { applyToday = true } = {}) {
+  const wallpaper = getWallpaperById(wallpaperId);
+  if (!wallpaper) return;
+  /* A day holds one wallpaper, so assigning it here releases it elsewhere. */
+  const next = weekdayAssignments.map((id) => (id === wallpaperId ? null : id));
+  if (day !== null) next[day] = wallpaperId;
+  weekdayAssignments = next;
+  saveWeekdayAssignments();
+  renderWallpaperGrid();
+  syncWallpaperWeekdayControl();
+  if (day === null) {
+    showToast(`${wallpaper.name} is no longer tied to a day`);
+    return;
+  }
+  showToast(`${wallpaper.name} applies every ${WEEKDAY_NAMES[day]}`);
+  if (applyToday && day === new Date().getDay()) await applyWeekdayWallpaper({ force: true });
+}
+
+/* The weekly day lives in the wallpaper editor, beside the other wallpaper
+   settings. A day another wallpaper holds stays in the list but is dimmed and
+   cannot be picked. */
+const wallpaperWeekdaySelect = document.querySelector("#wallpaper-weekday");
+const wallpaperWeekdayValue = document.querySelector("#wallpaper-weekday-value");
+/* The picker is a draft like the name and the image controls: Done or Apply
+   keeps it, Cancel leaves the schedule exactly as it was. */
+let wallpaperWeekdayDraft = null;
+
+function syncWallpaperWeekdayControl() {
+  if (!wallpaperWeekdaySelect) return;
+  wallpaperWeekdaySelect.replaceChildren();
+  if (!editingWallpaper) {
+    wallpaperWeekdaySelect.disabled = true;
+    wallpaperWeekdayDraft = null;
+    return;
+  }
+  wallpaperWeekdaySelect.disabled = false;
+  const assigned = wallpaperWeekdayDraft;
+  const noDay = document.createElement("option");
+  noDay.value = "";
+  noDay.textContent = "No day";
+  wallpaperWeekdaySelect.append(noDay);
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    const option = document.createElement("option");
+    option.value = String(day);
+    const ownerId = weekdayAssignments[day];
+    if (ownerId && ownerId !== editingWallpaper.id) {
+      const owner = getWallpaperById(ownerId);
+      option.disabled = true;
+      option.textContent = `${WEEKDAY_NAMES[day]} (${owner ? owner.name : "taken"})`;
+    } else {
+      option.textContent = WEEKDAY_NAMES[day];
+    }
+    wallpaperWeekdaySelect.append(option);
+  }
+  wallpaperWeekdaySelect.value = assigned === null ? "" : String(assigned);
+  wallpaperWeekdaySelect.classList.toggle("is-set", assigned !== null);
+  if (wallpaperWeekdayValue) {
+    wallpaperWeekdayValue.textContent = assigned === null ? "Not set" : WEEKDAY_NAMES[assigned];
+  }
+}
+
+if (wallpaperWeekdaySelect) {
+  wallpaperWeekdaySelect.addEventListener("change", () => {
+    if (!editingWallpaper) return;
+    wallpaperWeekdayDraft = wallpaperWeekdaySelect.value === "" ? null : Number(wallpaperWeekdaySelect.value);
+    syncWallpaperWeekdayControl();
+  });
+}
+
+/* Called by Done and Apply, not by the picker itself. Done keeps the editor's
+   promise not to change the background, so it leaves today's wallpaper alone. */
+async function commitWallpaperWeekday({ applyToday = true } = {}) {
+  if (!editingWallpaper) return;
+  if (wallpaperWeekdayDraft === weekdayOfWallpaper(editingWallpaper.id)) return;
+  await setWallpaperWeekday(editingWallpaper.id, wallpaperWeekdayDraft, { applyToday });
+}
+
+/* The schedule is a stored setting, so an open tab follows the store: assigning
+   a day in one new tab updates the cards here and, when today's wallpaper is
+   the entry that changed, the page follows too. A restore clears and rewrites
+   the whole store, which arrives here the same way. */
+function syncWeekdayAssignmentsFromStore() {
+  const next = readWeekdayAssignments();
+  const today = new Date().getDay();
+  const todayChanged = next[today] !== weekdayAssignments[today];
+  weekdayAssignments = next;
+  if (wallpaperDialog && wallpaperDialog.open) renderWallpaperGrid();
+  if (editingWallpaper) syncWallpaperWeekdayControl();
+  if (!todayChanged) return;
+  const wallpaper = wallpaperForWeekday(today);
+  if (!wallpaper || wallpaper.id === activeWallpaperId) return;
+  activeWallpaperId = wallpaper.id;
+  applyWallpaperToPage(wallpaper);
+  showToast(`${WEEKDAY_NAMES[today]}: ${wallpaper.name} applied`);
+}
+
+window.addEventListener("storage", (event) => {
+  if (event.key !== null && event.key !== WEEKDAY_STORAGE_KEY) return;
+  syncWeekdayAssignmentsFromStore();
+});
+
 function createWallpaperCard(wallpaper, group) {
   const card = document.createElement("div");
   card.className = "wallpaper-card";
@@ -3236,23 +4457,59 @@ function createWallpaperCard(wallpaper, group) {
   previewButton.setAttribute("aria-label", `Preview ${wallpaper.name}`);
   previewButton.addEventListener("click", () => openWallpaperEditor(wallpaper));
 
+  const liveLibraryPreviews = performanceFeature("libraryVideo");
   if (wallpaper.type === "video") {
-    const tempVideo = document.createElement("video");
-    tempVideo.src = wallpaper.dataUrl;
-    tempVideo.muted = true;
-    tempVideo.currentTime = 1;
-    tempVideo.onloadeddata = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 132;
-      canvas.height = 122;
-      const context = canvas.getContext("2d");
-      if (context) {
-        context.drawImage(tempVideo, 0, 0, canvas.width, canvas.height);
-        previewButton.style.backgroundImage = `url(${canvas.toDataURL("image/jpeg", 0.7)})`;
-      }
-    };
+    /* The card shows a frame of the clip. A card rebuilt after the poster was
+       captured reuses it instead of decoding the clip again. */
+    const cachedPoster = videoCardPosterCache.get(wallpaper.id);
+    if (cachedPoster) {
+      previewButton.style.backgroundImage = `url("${cachedPoster}")`;
+      previewButton.style.backgroundSize = "cover";
+      previewButton.style.backgroundPosition = "center";
+    } else {
+      videoStillFrame(wallpaper.dataUrl).then((poster) => {
+        if (!poster || !previewButton.isConnected) return;
+        videoCardPosterCache.set(wallpaper.id, poster);
+        previewButton.style.backgroundImage = `url("${poster}")`;
+        previewButton.style.backgroundSize = "cover";
+        previewButton.style.backgroundPosition = "center";
+      });
+    }
+    /* At Very high the clip runs in the card itself, over the poster that
+       stays underneath as the fallback and paused frame. */
+    if (liveLibraryPreviews) {
+      const cardVideo = document.createElement("video");
+      cardVideo.className = "wallpaper-card-video";
+      cardVideo.muted = true;
+      cardVideo.loop = true;
+      cardVideo.playsInline = true;
+      cardVideo.preload = "metadata";
+      cardVideo.src = wallpaper.dataUrl;
+      cardVideo.setAttribute("aria-hidden", "true");
+      previewButton.append(cardVideo);
+    }
+  } else if (isGifSource(wallpaperFileUrl(wallpaper))) {
+    /* A GIF card shows its first frame until Very high turns the film on. */
+    setGifStillBackground(previewButton, wallpaperFileUrl(wallpaper));
+    if (liveLibraryPreviews) {
+      const cardGif = document.createElement("img");
+      cardGif.className = "wallpaper-card-gif";
+      cardGif.alt = "";
+      cardGif.setAttribute("aria-hidden", "true");
+      cardGif.dataset.src = wallpaperFileUrl(wallpaper);
+      previewButton.append(cardGif);
+    }
   } else {
     setWallpaperImage(previewButton, wallpaper);
+  }
+
+  /* A blended pair shows its live split right in the card, so the library
+     answers "what does this look like now?" without opening it. */
+  if (wallpaper.nightDataUrl) {
+    const nightSplit = document.createElement("span");
+    nightSplit.className = "wallpaper-card-night-split";
+    nightSplit.setAttribute("aria-hidden", "true");
+    previewButton.append(nightSplit);
   }
 
   const label = document.createElement("span");
@@ -3260,11 +4517,32 @@ function createWallpaperCard(wallpaper, group) {
   label.textContent = wallpaper.name;
   previewButton.append(label);
 
+  const assignedDay = weekdayOfWallpaper(wallpaper.id);
+  const badges = document.createElement("span");
+  badges.className = "wallpaper-card-badges";
   if (wallpaper.id === defaultWallpaperId) {
     const badge = document.createElement("span");
     badge.className = "wallpaper-card-badge";
     badge.textContent = "Default";
-    previewButton.append(badge);
+    badges.append(badge);
+  }
+  if (assignedDay !== null) {
+    const dayBadge = document.createElement("span");
+    dayBadge.className = "wallpaper-card-badge is-day";
+    dayBadge.textContent = WEEKDAY_NAMES[assignedDay];
+    badges.append(dayBadge);
+  }
+  if (badges.childElementCount) previewButton.append(badges);
+
+  /* A moon where a wallpaper carries a night half, so a pair can be spotted
+     from the library without opening every card. */
+  if (wallpaper.nightDataUrl) {
+    const nightBadge = document.createElement("span");
+    nightBadge.className = "wallpaper-card-night";
+    nightBadge.title = `${wallpaper.name} has a night version`;
+    nightBadge.setAttribute("aria-label", "Has a night version");
+    nightBadge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"/></svg>';
+    previewButton.append(nightBadge);
   }
   card.append(previewButton);
 
@@ -3570,6 +4848,18 @@ function sizeWallpaperPreview() {
   preview.style.height = `${height}px`;
 }
 
+/* The editor's preview follows the night toggle: everything that lays the
+   preview out asks for this, so a drag or a zoom step keeps showing the half
+   the user is looking at. */
+function previewedEditingWallpaper() {
+  if (!editingWallpaper) return editingWallpaper;
+  /* The night half may be a still or a clip; the preview swaps in its type
+     along with its source. */
+  return wallpaperNightPreview && editingWallpaper.nightDataUrl
+    ? wallpaperNightVariant(editingWallpaper)
+    : editingWallpaper;
+}
+
 function updateWallpaperPreview() {
   const previewInner = document.querySelector("#wallpaper-preview-inner");
   const previewVideo = document.querySelector("#wallpaper-preview-video");
@@ -3578,20 +4868,34 @@ function updateWallpaperPreview() {
     wallpaperNameInput.value = editingWallpaper.name || wallpaperNameInput.value || "Untitled wallpaper";
   }
 
-  if (editingWallpaper.type === 'video') {
+  /* "Preview night" swaps the frame to the night half — which may itself be a
+     clip — so that half can be judged on its own. */
+  const previewed = previewedEditingWallpaper();
+  if (previewed.type === 'video') {
+    const live = performanceFeature("videoPreviews");
     previewInner.style.backgroundImage = 'none';
-    if (previewVideo.src !== editingWallpaper.dataUrl) {
-      previewVideo.src = editingWallpaper.dataUrl;
-      previewVideo.hidden = false;
+    if (previewVideo.src !== previewed.dataUrl) {
+      previewVideo.src = previewed.dataUrl;
+    }
+    previewVideo.hidden = false;
+    if (live) {
+      previewVideo.autoplay = true;
       previewVideo.play().catch(e => console.error("Preview video autoplay failed:", e));
+    } else {
+      // Pinned off: one decoded frame stays on screen, playback does not run.
+      previewVideo.autoplay = false;
+      pauseVideoOnFrame(previewVideo);
     }
   } else {
     previewVideo.hidden = true;
     previewVideo.pause();
     previewVideo.src = "";
-    const imageUrl = wallpaperImageUrl(editingWallpaper);
-    previewInner.style.backgroundImage = imageUrl;
+    /* The editor can show the night half before the sun goes down; it is a
+       preview only, so the page-level swap is left alone. */
+    previewInner.style.backgroundImage = wallpaperImageUrl(previewed);
   }
+
+  updateWallpaperPreviewNight();
 
   // The preview frame mirrors the screen's shape before we measure it.
   sizeWallpaperPreview();
@@ -3599,13 +4903,13 @@ function updateWallpaperPreview() {
   // The preview clips like the screen does: size the inner surface to the
   // *rotated* preview box so rotation re-lays-out instead of spinning a
   // cropped slice (bands on the sides).
-  fitWallpaperSurface(previewInner, document.querySelector("#wallpaper-preview"), editingWallpaper);
+  fitWallpaperSurface(previewInner, document.querySelector("#wallpaper-preview"), previewed);
   previewInner.style.filter = `brightness(${editingWallpaper.brightness / 100})`;
 
   // Warm the size cache so drag-to-position can map pointer movement to the
   // image's crop before the user grabs it.
-  const rawPreviewUrl = wallpaperImageRawUrl(editingWallpaper);
-  if (rawPreviewUrl && editingWallpaper.type !== "video") getWallpaperImageSize(rawPreviewUrl);
+  const rawPreviewUrl = wallpaperImageRawUrl(previewed);
+  if (rawPreviewUrl && previewed.type !== "video") getWallpaperImageSize(rawPreviewUrl);
   updateWallpaperPositionReadout();
 
   wallpaperZoom.value = String(editingWallpaper.zoom);
@@ -3615,6 +4919,340 @@ function updateWallpaperPreview() {
   wallpaperRotationValue.value = `${editingWallpaper.rotation}°`;
   wallpaperRotationChoice.textContent = `${editingWallpaper.rotation}°`;
   wallpaperBrightnessValue.value = `${editingWallpaper.brightness}%`;
+}
+
+/* Every wallpaper can carry a night half — the shipped presets as well as the
+   user's own uploads, video and GIF day sides included. */
+let wallpaperNightPreview = false;
+
+/* Everything that can serve as the night half, in the library's own order:
+   the system wallpapers first, then the user's uploads. The wallpaper being
+   edited is left out — its day picture is already on screen. */
+function nightPickerGroups() {
+  if (!editingWallpaper) return [];
+  const currentId = editingWallpaper.id;
+  const system = systemWallpaperOrder
+    .map((id) => systemWallpaperPresets.find((preset) => preset.id === id))
+    .filter((wallpaper) => wallpaper && wallpaper.id !== currentId);
+  const user = savedWallpapers.filter((wallpaper) => wallpaper
+    && !wallpaper.isBuiltin
+    && wallpaper.id !== currentId
+    && typeof wallpaper.dataUrl === "string"
+    && wallpaper.dataUrl.length > 0);
+  return [
+    { title: "System wallpapers", items: system },
+    { title: "Your wallpapers", items: user }
+  ];
+}
+
+function applyNightMedia(dataUrl, type, name) {
+  if (!editingWallpaper || !dataUrl) return;
+  editingWallpaper.nightDataUrl = dataUrl;
+  if (type === "video") editingWallpaper.nightType = "video";
+  else delete editingWallpaper.nightType;
+  wallpaperNightPreview = true;
+  syncWallpaperNightControl();
+  updateWallpaperPreview();
+  const what = type === "video" ? "night video" : "night image";
+  showWallpaperNotice(name
+    ? `“${name}” is the ${what} — press Done or Apply to keep it`
+    : `Night ${type} added — press Done or Apply to keep it`);
+}
+
+function syncWallpaperNightControl() {
+  const row = document.querySelector("#wallpaper-night-row");
+  const status = document.querySelector("#wallpaper-night-status");
+  const clear = document.querySelector("#wallpaper-night-clear");
+  const preview = document.querySelector("#wallpaper-night-preview");
+  const blendRow = document.querySelector("#wallpaper-night-blend-row");
+  if (!row) return;
+  const supported = Boolean(editingWallpaper);
+  row.hidden = !supported;
+  if (!supported) {
+    if (blendRow) blendRow.hidden = true;
+    return;
+  }
+  const hasNight = Boolean(editingWallpaper.nightDataUrl);
+  if (!hasNight) wallpaperNightPreview = false;
+  if (status) status.textContent = hasNight ? "Set" : "Not set";
+  if (clear) clear.hidden = !hasNight;
+  if (preview) {
+    preview.hidden = !hasNight;
+    preview.textContent = wallpaperNightPreview ? "Show day" : "Preview night";
+    preview.setAttribute("aria-pressed", String(wallpaperNightPreview));
+  }
+
+  /* The blend settings only exist once there is a night image to blend. */
+  if (blendRow) {
+    blendRow.hidden = !hasNight;
+    const blend = document.querySelector("#wallpaper-night-blend");
+    const blendStatus = document.querySelector("#wallpaper-night-blend-status");
+    const split = document.querySelector("#wallpaper-night-split");
+    const note = document.querySelector("#wallpaper-night-note");
+    const available = Boolean(performanceFeature("blendWallpaper"));
+    if (blend) {
+      blend.checked = Boolean(editingWallpaper.nightBlend);
+      blend.disabled = !available;
+    }
+    if (blendStatus) blendStatus.textContent = editingWallpaper.nightBlend ? "On" : "Off";
+    if (split) {
+      split.value = editingWallpaper.nightSplit || "vertical";
+      split.disabled = !available || !editingWallpaper.nightBlend;
+    }
+    if (note) note.hidden = available;
+  }
+}
+
+const wallpaperNightPreviewButton = document.querySelector("#wallpaper-night-preview");
+if (wallpaperNightPreviewButton) {
+  wallpaperNightPreviewButton.addEventListener("click", () => {
+    if (!editingWallpaper || !editingWallpaper.nightDataUrl) return;
+    wallpaperNightPreview = !wallpaperNightPreview;
+    syncWallpaperNightControl();
+    updateWallpaperPreview();
+  });
+}
+
+const wallpaperNightUpload = document.querySelector("#wallpaper-night-upload");
+if (wallpaperNightUpload) {
+  wallpaperNightUpload.addEventListener("change", () => {
+    const file = wallpaperNightUpload.files && wallpaperNightUpload.files[0];
+    wallpaperNightUpload.value = "";
+    if (!file || !editingWallpaper) return;
+    const mediaType = determineMediaType(file);
+    if (mediaType === "unknown") {
+      showWallpaperNotice("Choose an image or video for the night version");
+      return;
+    }
+    /* A clip or a GIF is kept as it is (a GIF must stay animated, so it is
+       never re-encoded); a plain still is shrunk like any other upload. */
+    const ready = mediaType === "video" || isGifFile(file)
+      ? readMediaFile(file)
+      : scaleImageToDataUrl(file);
+    ready
+      .then((dataUrl) => applyNightMedia(dataUrl, mediaType))
+      .catch(() => showWallpaperNotice("Couldn't read that file"));
+  });
+}
+
+/* "Choose image or video" opens the same little source sheet the photo widget
+   uses: the stored library, or a file from the device. */
+const wallpaperNightPicker = document.querySelector("#wallpaper-night-picker");
+const wallpaperNightPickerSources = document.querySelector("#wallpaper-night-picker-sources");
+const wallpaperNightPickerGrid = document.querySelector("#wallpaper-night-picker-grid");
+const wallpaperNightPickerEmpty = document.querySelector("#wallpaper-night-picker-empty");
+const wallpaperNightPickerBack = document.querySelector("#wallpaper-night-picker-back");
+const wallpaperNightPickerTitle = document.querySelector("#wallpaper-night-picker-title");
+
+function showWallpaperNightPickerSources() {
+  if (wallpaperNightPickerSources) wallpaperNightPickerSources.hidden = false;
+  if (wallpaperNightPickerGrid) {
+    wallpaperNightPickerGrid.hidden = true;
+    wallpaperNightPickerGrid.className = "widget-photo-picker-grid";
+    wallpaperNightPickerGrid.replaceChildren();
+  }
+  if (wallpaperNightPickerEmpty) wallpaperNightPickerEmpty.hidden = true;
+  if (wallpaperNightPickerBack) wallpaperNightPickerBack.hidden = true;
+  if (wallpaperNightPickerTitle) wallpaperNightPickerTitle.textContent = "Choose a photo or video";
+}
+
+function closeWallpaperNightPicker() {
+  if (wallpaperNightPicker && wallpaperNightPicker.open) wallpaperNightPicker.close();
+}
+
+function showStoredNightWallpapers() {
+  const groups = nightPickerGroups();
+  const total = groups.reduce((count, group) => count + group.items.length, 0);
+  if (wallpaperNightPickerSources) wallpaperNightPickerSources.hidden = true;
+  if (wallpaperNightPickerBack) wallpaperNightPickerBack.hidden = false;
+  if (wallpaperNightPickerTitle) wallpaperNightPickerTitle.textContent = "Stored wallpapers";
+  if (wallpaperNightPickerEmpty) {
+    wallpaperNightPickerEmpty.hidden = total > 0;
+    wallpaperNightPickerEmpty.textContent = "No wallpapers to pick from yet.";
+  }
+  if (!wallpaperNightPickerGrid) return;
+  wallpaperNightPickerGrid.replaceChildren();
+  wallpaperNightPickerGrid.className = "widget-photo-picker-groups";
+  wallpaperNightPickerGrid.hidden = total === 0;
+  for (const group of groups) {
+    if (!group.items.length) continue;
+    const wrap = document.createElement("div");
+    wrap.className = "widget-photo-picker-group";
+    const heading = document.createElement("strong");
+    heading.className = "widget-photo-picker-group-title";
+    heading.textContent = group.title;
+    wrap.append(heading);
+    const sectionGrid = document.createElement("div");
+    sectionGrid.className = "widget-photo-picker-grid";
+    for (const wallpaper of group.items) {
+      const isVideo = wallpaper.type === "video";
+      const src = isVideo ? wallpaper.dataUrl : wallpaperFileUrl(wallpaper);
+      if (!src) continue;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "widget-photo-picker-item";
+      const name = wallpaper.name || "Wallpaper";
+      button.title = name;
+      button.setAttribute("aria-label", `Use ${name} as the night ${isVideo ? "video" : "image"}`);
+      const image = document.createElement("img");
+      image.alt = "";
+      /* Lists show a still frame; a video or GIF is never decoded for its tile. */
+      if (isVideo) {
+        const poster = videoCardPosterCache.get(wallpaper.id);
+        if (poster) image.src = poster;
+        else videoStillFrame(src).then((still) => { if (still && image.isConnected) image.src = still; });
+      } else if (isGifSource(src)) {
+        gifStillFrame(src).then((still) => { if (still && image.isConnected) image.src = still; });
+      } else {
+        image.src = src;
+      }
+      button.append(image);
+      button.addEventListener("click", () => {
+        closeWallpaperNightPicker();
+        applyNightMedia(src, isVideo ? "video" : "image", name);
+      });
+      sectionGrid.append(button);
+    }
+    wrap.append(sectionGrid);
+    wallpaperNightPickerGrid.append(wrap);
+  }
+}
+
+const wallpaperNightChooseButton = document.querySelector("#wallpaper-night-choose");
+if (wallpaperNightChooseButton) {
+  wallpaperNightChooseButton.addEventListener("click", () => {
+    if (!editingWallpaper) return;
+    showWallpaperNightPickerSources();
+    if (wallpaperNightPicker && !wallpaperNightPicker.open) wallpaperNightPicker.showModal();
+  });
+}
+
+const wallpaperNightPickerClose = document.querySelector("#wallpaper-night-picker-close");
+if (wallpaperNightPickerClose) {
+  wallpaperNightPickerClose.addEventListener("click", closeWallpaperNightPicker);
+}
+if (wallpaperNightPickerBack) {
+  wallpaperNightPickerBack.addEventListener("click", showWallpaperNightPickerSources);
+}
+if (wallpaperNightPickerSources) {
+  wallpaperNightPickerSources.addEventListener("click", (event) => {
+    const source = event.target.closest("[data-night-source]")?.dataset.nightSource;
+    if (source === "stored") showStoredNightWallpapers();
+    else if (source === "device") {
+      closeWallpaperNightPicker();
+      wallpaperNightUpload?.click();
+    }
+  });
+}
+
+const wallpaperNightBlendToggle = document.querySelector("#wallpaper-night-blend");
+if (wallpaperNightBlendToggle) {
+  wallpaperNightBlendToggle.addEventListener("change", () => {
+    if (!editingWallpaper) return;
+    editingWallpaper.nightBlend = wallpaperNightBlendToggle.checked;
+    if (!editingWallpaper.nightSplit) editingWallpaper.nightSplit = "vertical";
+    /* Turning the blend on is a request to see the split, not the night half
+       on its own. */
+    if (editingWallpaper.nightBlend) wallpaperNightPreview = false;
+    syncWallpaperNightControl();
+    updateWallpaperPreview();
+  });
+}
+
+const wallpaperNightSplitSelect = document.querySelector("#wallpaper-night-split");
+if (wallpaperNightSplitSelect) {
+  wallpaperNightSplitSelect.addEventListener("change", () => {
+    if (!editingWallpaper) return;
+    editingWallpaper.nightSplit = wallpaperNightSplitSelect.value;
+    updateWallpaperPreview();
+  });
+}
+
+/* The two blend windows, shared by every day/night pair: stored in minutes
+   after midnight, shown in the reader's own clock format. */
+const nightBlendHourInputs = {
+  eveningStart: document.querySelector("#night-blend-evening-start"),
+  eveningEnd: document.querySelector("#night-blend-evening-end"),
+  morningStart: document.querySelector("#night-blend-morning-start"),
+  morningEnd: document.querySelector("#night-blend-morning-end")
+};
+
+function minutesToTimeInput(minutes) {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+function timeInputToMinutes(value) {
+  const match = /^(\d{1,2}):(\d{2})$/.exec(String(value || ""));
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
+  return hours * 60 + minutes;
+}
+
+function syncNightBlendHourInputs() {
+  for (const [key, input] of Object.entries(nightBlendHourInputs)) {
+    if (input) input.value = minutesToTimeInput(nightBlendHours[key]);
+  }
+}
+
+function applyNightBlendHourInputs() {
+  const next = {};
+  for (const [key, input] of Object.entries(nightBlendHourInputs)) {
+    if (!input) return;
+    const minutes = timeInputToMinutes(input.value);
+    if (minutes === null) {
+      syncNightBlendHourInputs();
+      return;
+    }
+    next[key] = minutes;
+  }
+  if (next.eveningEnd <= next.eveningStart) {
+    showToast("The night blend needs to end after it starts");
+    syncNightBlendHourInputs();
+    return;
+  }
+  if (next.morningEnd <= next.morningStart) {
+    showToast("The day return needs to end after it starts");
+    syncNightBlendHourInputs();
+    return;
+  }
+  nightBlendHours = next;
+  try {
+    localStorage.setItem(nightBlendHoursStorageKey, JSON.stringify(nightBlendHours));
+  } catch (error) {
+    console.error("Couldn't save the blend hours:", error);
+  }
+  syncNightWallpaper();
+  if (editingWallpaper) updateWallpaperPreviewNight();
+  syncLibraryNightSplits();
+}
+
+for (const input of Object.values(nightBlendHourInputs)) {
+  if (input) input.addEventListener("change", applyNightBlendHourInputs);
+}
+syncNightBlendHourInputs();
+
+
+const wallpaperNightClear = document.querySelector("#wallpaper-night-clear");
+if (wallpaperNightClear) {
+  wallpaperNightClear.addEventListener("click", () => {
+    if (!editingWallpaper) return;
+    delete editingWallpaper.nightDataUrl;
+    delete editingWallpaper.nightBlend;
+    delete editingWallpaper.nightType;
+    wallpaperNightPreview = false;
+    updateWallpaperPreview();
+    /* The page may already be showing that wallpaper; drop the night layer
+       straight away instead of waiting for the next apply. */
+    if (appliedWallpaper && appliedWallpaper.id === editingWallpaper.id) {
+      delete appliedWallpaper.nightDataUrl;
+      delete appliedWallpaper.nightBlend;
+      delete appliedWallpaper.nightType;
+      syncNightWallpaper();
+    }
+    syncWallpaperNightControl();
+  });
 }
 
 function openWallpaperEditor(wallpaper) {
@@ -3638,7 +5276,11 @@ function openWallpaperEditor(wallpaper) {
   wallpaperEditor.hidden = false;
 
   // CRITICAL: Update the preview DOM element immediately
+  wallpaperNightPreview = false;
+  wallpaperWeekdayDraft = weekdayOfWallpaper(editingWallpaper.id);
   updateWallpaperPreview();
+  syncWallpaperNightControl();
+  syncWallpaperWeekdayControl();
 }
 
 function showWallpaperLibrary() {
@@ -3998,6 +5640,7 @@ if (zenResetButton) {
    clock, date, search bar, quick links, weather card, greeting and focus
    timer, dressed in the theme and over the wallpaper actually on screen. */
 const themeMiniatureMarkup = `
+  <span class="mini-night"></span>
   <span class="mini-shade"></span>
   <span class="mini-scrim"></span>
   <span class="mini-clock">12:04</span>
@@ -4013,6 +5656,7 @@ const themeMiniatureMarkup = `
    It reuses the miniature's class names, so every theme's card dressing
    (radii, borders, glow, glass) is already correct in the big mock. */
 const themeMockMarkup = `
+  <span class="mini-night"></span>
   <span class="mini-shade"></span>
   <span class="mini-scrim"></span>
   <span class="mini-clock">12:04</span>
@@ -4026,8 +5670,7 @@ const themeMockMarkup = `
   </span>
   <span class="mini-widget"><b>21\u00b0</b><em>Clear</em></span>
   <span class="mini-timer"><span class="mock-timer-time">25:00</span></span>
-  <span class="mini-greeting">Good afternoon</span>
-  <span class="mock-quote">Take a breath. You're right where you need to be.</span>`;
+  <span class="mini-greeting">Good afternoon</span>`;
 
 /* Mirror what is actually on the page into the mock, so the preview is the
    new tab rather than a diagram of it. Cheap enough to run on every drag. */
@@ -4045,7 +5688,6 @@ function updateThemeMockContent() {
   if (clockText && clockText !== "--:--") setText(".mini-clock", meridiem ? `${clockText} ${meridiem}` : clockText);
   setText(".mini-date", text("#date-text"));
   setText(".mini-greeting", text("#greeting"));
-  setText(".mock-quote", text("#quote-welcome"));
   setText(".mock-timer-time", text("#timer-display"));
   const shortcuts = Array.from(document.querySelectorAll(".shortcut")).slice(0, 4);
   const tiles = Array.from(mock.querySelectorAll(".mini-tiles i"));
@@ -4063,41 +5705,40 @@ function updateThemeMockContent() {
   });
 }
 
-function syncThemeMock() {
+function syncThemeMock(options = {}) {
   const mock = document.querySelector("#theme-editor-preview");
   if (!mock) return;
   if (mock.dataset.ready !== "true") {
     mock.innerHTML = themeMockMarkup;
     mock.dataset.ready = "true";
   }
+  ensureThemePreviewVideo(mock, isVideoWallpaperOnPage());
+  syncLibraryNightSplits();
+  startThemeVideoPreviews();
   mock.dataset.themePreview = themeEditorTheme || themeId;
-  updateThemeMockContent();
+  /* The content (clock, labels, icons) is unrelated to a colour drag, and
+     re-reading every icon's markup each tick is what made the mock lag. */
+  if (options.content !== false) updateThemeMockContent();
 }
 
-function syncThemePreviews() {
-  const previews = document.querySelectorAll(".theme-preview");
-  if (!previews.length) return;
-  for (const preview of previews) {
-    if (!preview.firstElementChild) preview.innerHTML = themeMiniatureMarkup;
-  }
-  const wallpaper = appliedWallpaper || getWallpaperById(activeWallpaperId);
-  /* A live wallpaper lends the previews a still frame instead of falling back
-     to the shipped wallpaper. */
-  const imageUrl = wallpaperImageRawUrl(wallpaper) || videoWallpaperPosterUrl(wallpaper) || builtinWallpaper.imageUrl;
-  for (const preview of previews) {
-    const theme = preview.dataset.themePreview;
-    const preset = themePresets[theme] || themePresets.default;
-    const override = themeOverride(theme);
-    const widgetRgb = hexToRgb(override.widgetColor);
-    // A glass theme's tint paints its panes, so the previews take that colour
-    // ahead of the widget colour and show the tint as it is dragged.
-    const tint = hexToRgb(override.glassTint);
-    const shadow = themeShadowCss(override.shadow);
-    // The preview wears the theme's own variable block, so its accent, ink
-    // and glass colours are the theme's rather than the page's.
-    preview.dataset.theme = theme;
-    if (theme === "neon") applyNeonPalette(preview.style, override.neonColor);
-    preview.style.setProperty("--mini-wallpaper", `url("${imageUrl}")`);
+/* Paint one preview card with a theme's colours. Split out from
+   syncThemePreviews so a drag can repaint just the editor's mock instead of
+   all fourteen cards. */
+function applyThemePreviewStyle(preview, theme, imageUrl) {
+  const preset = themePresets[theme] || themePresets.default;
+  const override = themeOverride(theme);
+  const widgetRgb = hexToRgb(override.widgetColor);
+  // A glass theme's tint paints its panes, so the previews take that colour
+  // ahead of the widget colour and show the tint as it is dragged.
+  const tint = hexToRgb(override.glassTint);
+  const shadow = themeShadowCss(override.shadow);
+  /* A preview of the theme you are using inherits the live page's theme, so
+     the mock shows what the new tab actually shows — glass, font colour,
+     overrides and all. Other cards wear their own preset. */
+  if (preview.id === "theme-editor-preview" && theme === themeId) delete preview.dataset.theme;
+  else preview.dataset.theme = theme;
+  if (theme === "neon") applyNeonPalette(preview.style, override.neonColor);
+  preview.style.setProperty("--mini-wallpaper", `url("${imageUrl}")`);
     preview.style.setProperty("--mini-text", override.fontColor || preset.fontColor);
     const textRgb = hexToRgb(override.fontColor || preset.fontColor) || [255, 255, 255];
     preview.style.setProperty("--mini-text-rgb", textRgb.join(", "));
@@ -4118,8 +5759,320 @@ function syncThemePreviews() {
       ? Number((clampVal(Number.isFinite(override.scrimStrength) ? override.scrimStrength : 100, 0, 100) / 100).toFixed(2))
       : 0;
     preview.style.setProperty("--mini-scrim", String(miniScrim));
-    const miniFade = Number.isFinite(override.widgetTransparency) ? 1 - override.widgetTransparency / 100 : 1;
-    preview.style.setProperty("--mini-fade", String(Number(miniFade.toFixed(2))));
+  const miniFade = Number.isFinite(override.widgetTransparency) ? 1 - override.widgetTransparency / 100 : 1;
+  preview.style.setProperty("--mini-fade", String(Number(miniFade.toFixed(2))));
+}
+
+/* Theme cards are 112px tall. Handing each of the fourteen of them the raw
+   upload meant copying a multi-megabyte data URL into fourteen inline styles
+   and, for a GIF, animating fourteen copies at once — the panel stalled and the
+   previews often never painted at all. Each wallpaper is shrunk once to a small
+   still JPEG and every preview shares that one image. */
+const themePreviewThumbCache = new Map(); // source -> small JPEG data URL ("" when it failed)
+const themePreviewThumbPending = new Set();
+let themePreviewThumbTimer = 0;
+
+function shrinkThemePreviewSource(src) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      const naturalWidth = image.naturalWidth || 360;
+      const naturalHeight = image.naturalHeight || 1;
+      const width = Math.min(360, naturalWidth);
+      const height = Math.max(1, Math.round(width * (naturalHeight / naturalWidth)));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      try {
+        canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.72));
+      } catch (error) {
+        console.error("Couldn't shrink the wallpaper for the theme previews:", error);
+        resolve("");
+      }
+    };
+    image.onerror = () => resolve("");
+    image.src = src;
+  });
+}
+
+function themePreviewThumbnail(src) {
+  const cached = themePreviewThumbCache.get(src);
+  if (cached !== undefined) return cached;
+  if (!themePreviewThumbPending.has(src)) {
+    themePreviewThumbPending.add(src);
+    const ready = isGifSource(src) ? gifStillFrame(src) : shrinkThemePreviewSource(src);
+    ready.then((thumb) => {
+      themePreviewThumbPending.delete(src);
+      themePreviewThumbCache.set(src, thumb || "");
+      /* The cards asked for this wallpaper while it was still being drawn;
+         repaint them once, together, instead of on every sync. */
+      if (thumb && !themePreviewThumbTimer) {
+        themePreviewThumbTimer = setTimeout(() => {
+          themePreviewThumbTimer = 0;
+          syncThemePreviews();
+        }, 30);
+      }
+    });
+  }
+  return "";
+}
+
+function themePreviewWallpaperUrl(wallpaper) {
+  if (!wallpaper) return builtinWallpaper.imageUrl;
+  if (wallpaper.type === "video") return videoWallpaperPosterUrl(wallpaper) || builtinWallpaper.imageUrl;
+  const raw = wallpaperImageRawUrl(wallpaper);
+  if (!raw) return builtinWallpaper.imageUrl;
+  if (wallpaper.isBuiltin) return raw;
+  // A GIF always needs a still frame; a light upload can be used as it is.
+  if (!isGifSource(raw) && raw.length < 200000) return raw;
+  return themePreviewThumbnail(raw) || builtinWallpaper.imageUrl;
+}
+
+/* A blended pair's night half as a small still the cards and library tiles can
+   share. A night clip contributes one frame, exactly like its day side. */
+const nightPreviewStillCache = new Map();
+
+function nightPreviewImageUrl(wallpaper) {
+  if (!wallpaper || !wallpaper.nightDataUrl) return "";
+  if (wallpaperNightType(wallpaper) !== "video") return themePreviewThumbnail(wallpaper.nightDataUrl);
+  const cached = nightPreviewStillCache.get(wallpaper.nightDataUrl);
+  if (cached !== undefined) return cached;
+  nightPreviewStillCache.set(wallpaper.nightDataUrl, "");
+  videoStillFrame(wallpaper.nightDataUrl)
+    .then((still) => (still ? shrinkThemePreviewSource(still) : ""))
+    .then((thumb) => {
+      nightPreviewStillCache.set(wallpaper.nightDataUrl, thumb || "");
+      if (thumb) syncLibraryNightSplits();
+    });
+  return "";
+}
+
+/* What a small preview should show for a wallpaper right now: the blend's
+   split edge, the whole night image after the plain sunset swap, or nothing.
+   Mirrors syncNightWallpaper so the cards agree with the page. */
+function nightPreviewState(wallpaper, progress, mirrored) {
+  if (!wallpaper || !wallpaper.nightDataUrl || !nightWallpaperEnabled()) return null;
+  if (nightBlendActive(wallpaper)) {
+    return { clip: nightSplitClip(progress, wallpaper.nightSplit || "vertical", mirrored) };
+  }
+  if (isNightAtTheMoment()) return { clip: "" };
+  return null;
+}
+
+/* Theme cards, the customise mock and the wallpaper library all show the same
+   night layer the page is showing, moved by the same clock. */
+function syncLibraryNightSplits() {
+  const progress = nightBlendProgress();
+  const mirrored = nightBlendMirrored();
+  const applied = appliedWallpaper || getWallpaperById(activeWallpaperId);
+  const appliedState = nightPreviewState(applied, progress, mirrored);
+  const appliedUrl = appliedState ? nightPreviewImageUrl(applied) : "";
+  for (const preview of document.querySelectorAll(".theme-preview")) {
+    const night = preview.querySelector(".mini-night");
+    if (!night) continue;
+    if (!appliedState || !appliedUrl) {
+      night.style.display = "none";
+      night.style.backgroundImage = "";
+      night.style.clipPath = "";
+      /* The cached URL has to go with the picture: a switch turned off and on
+         would otherwise compare equal and stay blank. */
+      delete night.dataset.nightImage;
+      continue;
+    }
+    night.style.display = "";
+    if (night.dataset.nightImage !== appliedUrl) {
+      night.style.backgroundImage = `url("${appliedUrl}")`;
+      night.dataset.nightImage = appliedUrl;
+    }
+    night.style.clipPath = appliedState.clip;
+  }
+  for (const overlay of document.querySelectorAll(".wallpaper-card-night-split")) {
+    const card = overlay.closest(".wallpaper-card");
+    const wallpaper = card ? getWallpaperById(card.dataset.wallpaperId) : null;
+    const state = nightPreviewState(wallpaper, progress, mirrored);
+    const url = state ? nightPreviewImageUrl(wallpaper) : "";
+    if (!state || !url) {
+      overlay.style.display = "none";
+      overlay.style.backgroundImage = "";
+      overlay.style.clipPath = "";
+      delete overlay.dataset.nightImage;
+      continue;
+    }
+    overlay.style.display = "";
+    if (overlay.dataset.nightImage !== url) {
+      overlay.style.backgroundImage = `url("${url}")`;
+      overlay.dataset.nightImage = url;
+    }
+    overlay.style.clipPath = state.clip;
+  }
+}
+
+function syncThemePreviews() {
+  const previews = document.querySelectorAll(".theme-preview");
+  if (!previews.length) return;
+  for (const preview of previews) {
+    if (!preview.firstElementChild) preview.innerHTML = themeMiniatureMarkup;
+  }
+  const wallpaper = appliedWallpaper || getWallpaperById(activeWallpaperId);
+  /* A live wallpaper lends the previews a still frame instead of falling back
+     to the shipped wallpaper. */
+  const imageUrl = themePreviewWallpaperUrl(wallpaper);
+  const isVideo = Boolean(wallpaper && wallpaper.type === "video");
+  for (const preview of previews) {
+    ensureThemePreviewVideo(preview, isVideo);
+    applyThemePreviewStyle(preview, preview.dataset.themePreview, imageUrl);
+  }
+  syncLibraryNightSplits();
+  startThemeVideoPreviews();
+}
+
+/* ---- Live wallpaper in the theme cards and the customise mock ----------
+   The previews show the wallpaper actually moving. They are all fed by the one
+   <video> element that already plays the new tab's wallpaper, copied into a
+   small canvas behind each preview: fourteen separate players would mean
+   fourteen decoders, fourteen audio clocks and visible stutter. One decoder,
+   one animation frame loop, a handful of tiny blits per frame. */
+const themeVideoPreview = {
+  frame: 0,
+  lastPaint: 0,
+  scratch: new Map(), // "width x height" -> offscreen canvas holding one fitted frame
+  painted: false
+};
+const themePreviewVideoFps = 24;
+
+function isVideoWallpaperOnPage() {
+  return Boolean(appliedWallpaper && appliedWallpaper.type === "video");
+}
+
+function themePreviewVideoSource() {
+  if (!isVideoWallpaperOnPage()) return null;
+  const video = document.querySelector("#wallpaper-video");
+  if (!video || !video.src) return null;
+  return video;
+}
+
+/* Only paint while a panel that shows previews is actually on screen. */
+function themePreviewVideoVisible() {
+  if (!wallpaperDialog || !wallpaperDialog.open) return false;
+  if (themesLibrary && !themesLibrary.hidden) return true;
+  return Boolean(themeEditor && !themeEditor.hidden);
+}
+
+function ensureThemePreviewVideo(preview, active) {
+  if (!preview) return null;
+  let canvas = preview.querySelector("canvas.mini-video");
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.className = "mini-video";
+    canvas.setAttribute("aria-hidden", "true");
+    preview.insertBefore(canvas, preview.firstChild);
+  }
+  preview.classList.toggle("is-video", Boolean(active));
+  /* A card that stopped showing a clip keeps its last canvas frame, so the
+     canvas itself is taken out of the picture. */
+  canvas.style.display = active ? "" : "none";
+  return active ? canvas : null;
+}
+
+function themeVideoScratch(width, height) {
+  const key = `${width}x${height}`;
+  let canvas = themeVideoPreview.scratch.get(key);
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    themeVideoPreview.scratch.set(key, canvas);
+  }
+  return canvas;
+}
+
+/* The video is scaled once per distinct preview size into a scratch canvas and
+   then copied 1:1, so fourteen cards cost one video draw and fourteen blits. */
+function drawThemeVideoFrame(video) {
+  if (!video || video.readyState < 2 || !video.videoWidth) return;
+  const sourceWidth = video.videoWidth;
+  const sourceHeight = video.videoHeight;
+  // Ultra gives the cards a sharper frame on high-density screens.
+  const dpr = Math.min(performanceFeature("ultra") ? 3 : 2, window.devicePixelRatio || 1);
+  const fitted = new Set();
+  for (const preview of document.querySelectorAll(".theme-preview.is-video")) {
+    if (preview.offsetParent === null) continue;
+    const canvas = preview.querySelector("canvas.mini-video");
+    if (!canvas) continue;
+    const cssWidth = preview.clientWidth;
+    const cssHeight = preview.clientHeight;
+    if (!cssWidth || !cssHeight) continue;
+    const width = Math.max(2, Math.round(cssWidth * dpr));
+    const height = Math.max(2, Math.round(cssHeight * dpr));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    const key = `${width}x${height}`;
+    let frame = fitted.has(key) ? themeVideoPreview.scratch.get(key) : null;
+    if (!frame) {
+      frame = themeVideoScratch(width, height);
+      const context = frame.getContext("2d");
+      if (!context) continue;
+      // Cover: fill the card, cropping the overhanging sides of the clip.
+      const scale = Math.max(width / sourceWidth, height / sourceHeight);
+      const cropWidth = Math.max(1, Math.round(width / scale));
+      const cropHeight = Math.max(1, Math.round(height / scale));
+      context.drawImage(
+        video,
+        Math.round((sourceWidth - cropWidth) / 2),
+        Math.round((sourceHeight - cropHeight) / 2),
+        cropWidth,
+        cropHeight,
+        0,
+        0,
+        width,
+        height
+      );
+      fitted.add(key);
+    }
+    const target = canvas.getContext("2d");
+    if (!target) continue;
+    target.drawImage(frame, 0, 0);
+  }
+  themeVideoPreview.painted = true;
+}
+
+function paintThemeVideoPreviews(now) {
+  themeVideoPreview.frame = 0;
+  if (!themePreviewVideoVisible()) return;
+  const video = themePreviewVideoSource();
+  if (!video) return;
+  /* A paused or still-loading clip is drawn once so a card never sits empty;
+     the loop then stops until playback starts (see the play/seeked hooks). */
+  if (video.paused || video.readyState < 2 || !video.videoWidth) {
+    if (!themeVideoPreview.painted) drawThemeVideoFrame(video);
+    return;
+  }
+  if (now - themeVideoPreview.lastPaint >= 1000 / themePreviewVideoFps) {
+    themeVideoPreview.lastPaint = now;
+    drawThemeVideoFrame(video);
+  }
+  scheduleThemeVideoPreviews();
+}
+
+function scheduleThemeVideoPreviews() {
+  if (themeVideoPreview.frame) return;
+  themeVideoPreview.frame = requestAnimationFrame(paintThemeVideoPreviews);
+}
+
+function startThemeVideoPreviews() {
+  themeVideoPreview.painted = false;
+  if (!themePreviewVideoVisible()) return;
+  if (!themePreviewVideoSource()) return;
+  scheduleThemeVideoPreviews();
+}
+
+const wallpaperVideoForPreviews = document.querySelector("#wallpaper-video");
+if (wallpaperVideoForPreviews) {
+  /* Autoplay, a resume after the tab comes back, or a seek all bring the loop
+     back if it had stopped on a paused clip. */
+  for (const eventName of ["play", "playing", "seeked", "loadeddata"]) {
+    wallpaperVideoForPreviews.addEventListener(eventName, startThemeVideoPreviews);
   }
 }
 
@@ -4151,6 +6104,7 @@ function showThemesLibrary() {
   syncThemeOrderButton();
   syncThemePreviews();
   syncThemeChoices();
+  syncNightThemeUI();
   syncThemeGridRows();
   syncGlassPanel();
   if (themeEditorTheme) syncThemeEditor();
@@ -4173,7 +6127,8 @@ const settingsPanelTabs = new Map([
   [themesLibrary, themesSettingsTab],
   [zenLibrary, zenSettingsTab],
   [shortcutsLibrary, shortcutsSettingsTab],
-  [backupLibrary, backupSettingsTab]
+  [backupLibrary, backupSettingsTab],
+  [aboutLibrary, aboutSettingsTab]
 ]);
 let lastSettingsTab = null;
 
@@ -4256,8 +6211,16 @@ async function initializeWallpaperSettings() {
   } else {
     applyWallpaperToPage(activeWallpaper);
   }
+  /* A day whose wallpaper no longer exists is released on load. */
+  const knownAssignments = weekdayAssignments.map((id) => (id && getWallpaperById(id) ? id : null));
+  if (knownAssignments.some((id, index) => id !== weekdayAssignments[index])) {
+    weekdayAssignments = knownAssignments;
+    saveWeekdayAssignments();
+  }
+
   renderRotationList();
   renderWallpaperGrid();
+  applyWeekdayWallpaper().catch(() => {});
 
   // Force close the dialog immediately on startup
   if (wallpaperDialog) {
@@ -4268,6 +6231,12 @@ async function initializeWallpaperSettings() {
 
 const wallpaperReady = initializeWallpaperSettings();
 wallpaperReady.catch((error) => showToast(`Couldn't load wallpaper settings: ${error.message}`));
+
+/* Midnight, or first waking up after it: a weekday wallpaper takes over once. */
+window.setInterval(() => {
+  if (document.visibilityState === "hidden") return;
+  applyWeekdayWallpaper().catch(() => {});
+}, 30 * 1000);
 const musicReady = initializeMusicSettings();
 musicReady.catch((error) => showToast(`Couldn't load music settings: ${error.message}`));
 
@@ -4290,6 +6259,8 @@ settingsToggle.addEventListener("click", async () => {
     // Ensure style is grid before showing
     wallpaperDialog.style.display = 'grid';
     wallpaperDialog.showModal();
+    setWallpaperMotionPaused(true);
+    syncWallpaperLibraryPreviews();
   } catch (error) {
     console.error("Settings toggle error:", error);
     showToast(`Couldn't open wallpaper settings: ${error.message}`);
@@ -4300,6 +6271,8 @@ settingsToggle.addEventListener("click", async () => {
    on a control inside the now-hidden dialog, so the next Tab press went
    nowhere visible. Hand focus back to the gear instead. */
 wallpaperDialog.addEventListener("close", () => {
+  setWallpaperMotionPaused(false);
+  syncWallpaperLibraryPreviews();
   wallpaperDialog.style.display = "none";
   if (wallpaperDialog.contains(document.activeElement)) {
     settingsToggle.focus({ preventScroll: true });
@@ -4486,11 +6459,22 @@ function renderNeonSwatches(current) {
 
 function syncThemeEditor(options = {}) {
   if (!themeEditorTheme) return;
+  /* A drag only has to repaint the mock; the rows, labels and swatches catch
+     up once the control is released. */
+  if (options.light) {
+    const mock = document.querySelector("#theme-editor-preview");
+    if (mock) {
+      const wallpaper = appliedWallpaper || getWallpaperById(activeWallpaperId);
+      const imageUrl = themePreviewWallpaperUrl(wallpaper);
+      applyThemePreviewStyle(mock, themeEditorTheme, imageUrl);
+    }
+    return;
+  }
   const preset = themePresets[themeEditorTheme];
   const override = themeOverride(themeEditorTheme);
   themeEditorTitle.textContent = `Customize ${preset.label}`;
-  themeEditorSubtitle.textContent = "Drag a control: this mock and the page update as you go.";
-  syncThemeMock();
+  themeEditorSubtitle.textContent = "Drag to preview it here, then Apply to new tab.";
+  syncThemeMock({ content: options.light !== true });
   if (options.previews !== false) syncThemePreviews();
   // Only Dark neon has a neon colour to choose; the row hides for the rest.
   themeEditorNeonRow.hidden = themeEditorTheme !== "neon";
@@ -4536,16 +6520,20 @@ let themePreviewPending = null;
 
 function refreshThemeCustomization(theme) {
   if (colourPickerPreviewing || themeLivePreview > 0) {
-    /* One repaint per frame-ish tick, however fast the pointer streams events
-       (a timeout rather than a frame, so a parked rAF cannot freeze it). */
+    /* One repaint per tick, however fast the pointer streams events (a timeout
+       rather than a frame, so a parked rAF cannot freeze it). The tick only
+       repaints what a drag can change — the page's variables and the mock —
+       and leaves the fourteen preview cards and the settings rows for the
+       release, which is what took the drag from sticky to smooth. */
     themePreviewPending = theme;
     if (!themePreviewFrame) {
       themePreviewFrame = setTimeout(() => {
         themePreviewFrame = 0;
         const pending = themePreviewPending;
-        if (pending === themeId) applyThemeCustomization();
-        if (themeEditorTheme === pending) syncThemeEditor({ previews: false });
-      }, 16);
+        themePreviewPending = null;
+        if (pending === themeId) applyThemeCustomization({ quiet: true });
+        if (themeEditorTheme === pending) syncThemeEditor({ previews: false, light: true });
+      }, 40);
     }
     return;
   }
@@ -4575,7 +6563,9 @@ function openThemeEditor(theme) {
   themesLibrary.hidden = true;
   themeEditor.hidden = false;
   animateSettingsPanel(themeEditor);
+  themeWeekdayDraft = themeWeekdayOf(theme);
   syncThemeEditor();
+  syncThemeWeekdayControl();
   // Keep the mock's clock and greeting honest while the window is open.
   clearInterval(themeMockClock);
   themeMockClock = setInterval(updateThemeMockContent, 20000);
@@ -4584,6 +6574,7 @@ function openThemeEditor(theme) {
 
 function hideThemeEditor() {
   themeEditorTheme = null;
+  themeWeekdayDraft = null;
   themeEditor.hidden = true;
   clearInterval(themeMockClock);
   themeMockClock = null;
@@ -4993,6 +6984,36 @@ themeEditor.querySelectorAll("[data-theme-clear]").forEach((button) => {
   button.addEventListener("click", () => setThemeOverride(themeEditorTheme, button.dataset.themeClear, undefined));
 });
 
+/* What the mock shows becomes what the new tab shows: the overrides are
+   saved, the theme is made active if it was not, and every surface is
+   repainted from scratch. Header and footer carry the same button. */
+function applyThemeEditor() {
+  const theme = themeEditorTheme || themeId;
+  if (!theme || !themePresets[theme]) {
+    showToast("Open a theme first, then press Apply");
+    return;
+  }
+  /* A slider still in its drag state would otherwise leave the next repaint
+     half-previewed, so clear it before committing. */
+  themeLivePreview = 0;
+  themePreviewPending = null;
+  themeEditorTheme = theme;
+  saveThemeOverrides();
+  commitThemeWeekday();
+  const nightLookKept = applyEditedTheme(theme);
+  syncThemeEditor();
+  syncThemeWeekdayControl();
+  showToast(
+    nightLookKept
+      ? `${themeLabel(theme)} saved — your night theme stays until morning`
+      : `${themeLabel(theme)} applied — your new tab shows it now`,
+  );
+}
+
+for (const selector of ["#theme-editor-apply", "#theme-editor-apply-top"]) {
+  document.querySelector(selector)?.addEventListener("click", applyThemeEditor);
+}
+
 document.querySelector("#theme-editor-defaults").addEventListener("click", () => {
   if (!themeEditorTheme) return;
   delete themeOverrides[themeEditorTheme];
@@ -5365,6 +7386,7 @@ function renderUserThemes() {
   applyThemeOrder();
   syncThemePreviews();
   syncThemeChoices();
+  syncNightThemeUI();
   syncThemeGridRows();
 }
 
@@ -5767,6 +7789,8 @@ document.querySelector("#wallpaper-reset-settings").addEventListener("click", ()
   requestSettingsReset("Wallpaper", async (deleteUploads) => {
     try {
       await resetWallpaperSettings(deleteUploads);
+      weekdayAssignments = [null, null, null, null, null, null, null];
+      saveWeekdayAssignments();
       savedWallpapers = savedWallpapers.filter((wallpaper) => !wallpaper.isBuiltin
         && !deleteUploads);
       userWallpaperOrder = deleteUploads ? [] : userWallpaperOrder;
@@ -5953,7 +7977,7 @@ wallpaperPreviewBox.addEventListener("pointermove", (event) => {
   // slide that keeps the frame covered.
   if (ranges.x > 0.5) editingWallpaper.panX = clampVal(drag.panX + dx / ranges.x * 50, 0, 100);
   if (ranges.y > 0.5) editingWallpaper.panY = clampVal(drag.panY + dy / ranges.y * 50, 0, 100);
-  fitWallpaperSurface(previewSurface, wallpaperPreviewBox, editingWallpaper);
+  fitWallpaperSurface(previewSurface, wallpaperPreviewBox, previewedEditingWallpaper());
   updateWallpaperPositionReadout();
 });
 
@@ -5993,6 +8017,7 @@ async function persistWallpaperSelection(makeDefault) {
     activeWallpaperId = editingWallpaper.id;
     defaultWallpaperId = settings.defaultId;
 
+    await commitWallpaperWeekday();
     applyWallpaperToPage(editingWallpaper);
     renderWallpaperGrid();
 
@@ -6034,6 +8059,13 @@ async function saveWallpaperEdits() {
       ...savedWallpapers.filter((wallpaper) => wallpaper.id !== editingWallpaper.id),
       { ...editingWallpaper }
     ];
+    /* The page may be showing this wallpaper right now, so hand it the new
+       record (a night image included) instead of the one it applied earlier. */
+    await commitWallpaperWeekday({ applyToday: false });
+    if (appliedWallpaper && appliedWallpaper.id === editingWallpaper.id) {
+      appliedWallpaper = { ...editingWallpaper };
+      syncNightWallpaper();
+    }
     renderWallpaperGrid();
     showWallpaperLibrary();
     showToast("Wallpaper settings saved");
@@ -6097,6 +8129,10 @@ document.querySelector("#wallpaper-delete-confirm-button").addEventListener("cli
   try {
     await deleteSavedWallpaper(deletedId, settings);
     savedWallpapers = savedWallpapers.filter((wallpaper) => wallpaper.id !== deletedId);
+    if (weekdayAssignments.includes(deletedId)) {
+      weekdayAssignments = weekdayAssignments.map((id) => (id === deletedId ? null : id));
+      saveWeekdayAssignments();
+    }
     defaultWallpaperId = nextDefaultId;
     activeWallpaperId = nextActiveId;
     applyWallpaperToPage(getWallpaperById(activeWallpaperId) || builtinWallpaper);
@@ -6124,6 +8160,58 @@ function determineMediaType(file) {
   if (/\.(mp4|webm|mov|m4v|ogg|ogv|avi|mkv|wmv)$/i.test(extension)) return "video";
 
   return "unknown";
+}
+
+function isGifFile(file) {
+  if (!file) return false;
+  return (file.type || "").toLowerCase() === "image/gif" || /\.gif$/i.test(file.name || "");
+}
+
+/* A GIF is a normal picture everywhere it is picked. Lists and previews show
+   only its first frame, so a heavy animated file never keeps decoding inside a
+   settings panel; the animation plays only where the GIF itself is in use. */
+function isGifSource(src) {
+  if (typeof src === "string") {
+    return src.startsWith("data:image/gif") || /\.gif(?:[?#]|$)/i.test(src);
+  }
+  return Boolean(src && typeof src === "object" && (src.type || "").toLowerCase() === "image/gif");
+}
+
+const gifStillCache = new Map(); // gif source -> Promise<still frame data URL>
+
+function gifStillFrame(src) {
+  const cached = gifStillCache.get(src);
+  if (cached) return cached;
+  const promise = new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => {
+      const naturalWidth = image.naturalWidth || 480;
+      const naturalHeight = image.naturalHeight || 1;
+      const width = Math.min(480, naturalWidth);
+      const height = Math.max(1, Math.round(width * (naturalHeight / naturalWidth)));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      try {
+        canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      } catch (error) {
+        console.error("Couldn't freeze the first frame of the GIF:", error);
+        resolve("");
+      }
+    };
+    image.onerror = () => resolve("");
+    image.src = src;
+  });
+  gifStillCache.set(src, promise);
+  return promise;
+}
+
+function setGifStillBackground(element, src) {
+  gifStillFrame(src).then((still) => {
+    if (!still || !element.isConnected) return;
+    element.style.backgroundImage = `url("${still}")`;
+  });
 }
 
 function readMediaFile(file) {
@@ -6484,6 +8572,10 @@ const BASE_WIDGET_DEFS = [
   { id: "weather-note", selector: ".weather",            label: "Weather note",     min: { w: 170, h: 46 } },
   { id: "focus-timer",  selector: ".focus-widget",       label: "Focus timer",      min: { w: 150, h: 165 } },
   { id: "notes",        selector: "#widget-notes",        label: "Notes",            min: { w: 250, h: 150 }, defaultHidden: true },
+  { id: "countdown",    selector: "#widget-countdown",   label: "Countdown",        managed: true, min: { w: 190, h: 110 }, defaultHidden: true },
+  { id: "todo",         selector: "#widget-todo",        label: "To-do list",       managed: true, min: { w: 240, h: 180 }, defaultHidden: true },
+  { id: "world-clock",  selector: "#widget-world-clock", label: "World clock",      managed: true, min: { w: 210, h: 132 }, defaultHidden: true },
+  { id: "recent",       selector: "#widget-recent",      label: "Most visited & bookmarks", managed: true, min: { w: 250, h: 180 }, defaultHidden: true },
   { id: "greeting",     selector: ".welcome",            label: "Greeting",         min: { w: 220, h: 88 } }
 ];
 const PHOTO_WIDGET_PREFIX = "photo-";
@@ -7599,6 +9691,13 @@ function promoteWidgets() {
   }
 }
 
+const managedDefaultLayouts = {
+  "world-clock": { left: true, y: 96, w: 250, h: 168 },
+  countdown: { left: true, y: 276, w: 260, h: 148 },
+  todo: { left: true, y: 400, w: 260, h: 200 },
+  recent: { y: 96, h: 236 }
+};
+
 function widgetDefaults() {
   const bounds = widgetBounds();
   const defaults = {};
@@ -7634,16 +9733,22 @@ function widgetDefaults() {
       // search bar are not covered on first load.
       const column = Math.max(def.min.w, (bounds.width - centerPanelNaturalWidth) / 2 - 16);
       const width = Math.min(364, column);
+      /* The cards that share a column stack under each other instead of on top
+         of it: left holds the world clock, then the countdown and the to-do
+         list; right holds the weather card and the recent sites below it. */
+      const layout = managedDefaultLayouts[def.id] || { y: 96, h: 236 };
+      const cardWidth = layout.w || width;
       defaults[def.id] = {
-        // The weather card stays hidden until the user turns it on.
-        visible: def.id !== "weather-bar",
-        x: Math.max(WIDGET_MARGIN, bounds.width - WIDGET_MARGIN - width),
-        y: 96,
-        w: width,
-        h: 236,
+        // The weather card and the opt-in cards stay hidden until someone asks.
+        visible: def.id !== "weather-bar" && !def.defaultHidden,
+        x: layout.left ? WIDGET_MARGIN : Math.max(WIDGET_MARGIN, bounds.width - WIDGET_MARGIN - cardWidth),
+        y: layout.y,
+        w: cardWidth,
+        h: layout.h,
         transparency: 0,
         blur: 50,
-        color: ""
+        color: "",
+        z: 0
       };
       continue;
     }
@@ -7660,6 +9765,8 @@ function widgetDefaults() {
       blur: 50,
       // A widget's own colour, empty until the user picks one.
       color: "",
+      // 0 keeps the design's own stacking; front/back change it.
+      z: 0,
       // Text and time widgets have no glass; their own fade starts at 0.
       textTransparency: 0,
       textBlur: 0,
@@ -7733,7 +9840,9 @@ function loadWidgetState() {
       textBlur: saved && Number.isFinite(saved.textBlur) ? saved.textBlur : (base.textBlur || 0),
       textColor: saved && typeof saved.textColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.textColor) ? saved.textColor.toLowerCase() : "",
       textOutline: saved && Number.isFinite(saved.textOutline) ? saved.textOutline : null,
-      textHalo: saved && Number.isFinite(saved.textHalo) ? saved.textHalo : null
+      textHalo: saved && Number.isFinite(saved.textHalo) ? saved.textHalo : null,
+      z: saved && Number.isFinite(saved.z) ? saved.z : 0,
+      locked: Boolean(saved && saved.locked === true)
     };
     if (def.photo || def.video) {
       if (def.photo) entry.hasPhoto = saved && typeof saved.hasPhoto === "boolean" ? saved.hasPhoto : Boolean(base.hasPhoto);
@@ -7874,8 +9983,29 @@ function widgetAlphaFactor(transparency) {
   return 1 - clampVal(Number(transparency) || 0, 0, 100) / 100;
 }
 
-function widgetBlurPx(blur) {
-  return clampVal(Number(blur) || 0, 0, 100) * 0.32;
+/* The widget slider is anchored at 50% = the glass depth the widget paints
+   today, so its reader matches the real blur and 0% still means no blur at
+   all. Most widgets stock 16px; the glass themes give the search bar and the
+   quick-access tiles their own --glass-blur depth instead. */
+const GLASS_BLUR_WIDGETS = new Set(["search", "shortcuts"]);
+
+function themeGlassBlurPx() {
+  if (!themePreset().glass) return 0;
+  const override = themeOverride(themeId);
+  if (Number.isFinite(override.glassBlur)) return override.glassBlur;
+  const defaults = glassDefaultsFor(themeId);
+  return defaults ? defaults.blur : 0;
+}
+
+/* Very high's Ultra effects deepen the glass by a fixed step, so the same
+   slider position reads as a richer frost there without touching what the
+   slider means at High or Low. */
+function ultraBlurScale() {
+  return performanceFeature("ultra") ? 1.3 : 1;
+}
+
+function widgetBlurPx(blur, stockPx = 16) {
+  return (clampVal(Number(blur) || 0, 0, 100) / 50) * stockPx * ultraBlurScale();
 }
 
 /* A text widget's fill and its outline are painted separately: the fill is a
@@ -8017,15 +10147,17 @@ function sampleWallpaperColor(fx, fy) {
 
 function applyTextWidgetEffect(element, fade, softening, outlineStrength, textColor, haloStrength) {
   const targets = [element, ...element.querySelectorAll("*")];
-  const active = fade > 0 || softening > 0;
   const fillAlpha = widgetAlphaFactor(fade);
   const blurPx = Number(widgetBlurPx(softening).toFixed(1));
-  // A slim, light hairline that only appears as the fill starts to go; its
-  // strength is the widget's own outline, falling back to the theme's.
+  // A slim, light hairline; its strength is the widget's own outline, falling
+  // back to the theme's.
   const outline = clampVal(Number.isFinite(outlineStrength) ? outlineStrength : 40, 0, 100);
-  // Base outline weight from the fade and the widget/theme outline setting;
-  // the contrast measured against the wallpaper scales it below.
-  const baseStroke = (Math.min(100, fade) / 100) * (outline / 100);
+  // The hairline deepens as the fill fades, but the slider carries weight on
+  // its own too: at 100 the outline is visible on fully solid text, which is
+  // what the row in the theme editor promises.
+  const baseStroke = (outline / 100) * (0.35 + 0.65 * (Math.min(100, fade) / 100));
+  // The outline alone is enough to need the painted-text treatment.
+  const active = fade > 0 || softening > 0 || outline > 0;
   const chosenColor = typeof textColor === "string" && /^#[0-9a-f]{6}$/i.test(textColor) ? textColor : "";
   // Measure the wallpaper under the widget once, then let each piece of text
   // decide for itself how much halo its contrast with that colour needs.
@@ -8081,6 +10213,9 @@ function applyWidgetBackgrounds() {
   const globalBlur = Number.isFinite(override.widgetBlur) ? override.widgetBlur : null;
   const outlineStrength = Number.isFinite(override.outlineStrength) ? override.outlineStrength : 40;
   const haloStrength = Number.isFinite(override.haloStrength) ? override.haloStrength : 100;
+  // The glass themes frost the search bar and the tiles with their own depth;
+  // that depth is what 50% means for those two widgets.
+  const glassStockBlur = themeGlassBlurPx();
 
   for (const id of WIDGET_IDS) {
     const state = widgetState[id];
@@ -8089,7 +10224,14 @@ function applyWidgetBackgrounds() {
     const transparency = globalTransparency !== null ? globalTransparency : state.transparency;
     const factor = widgetAlphaFactor(transparency);
     const blur = clampVal(globalBlur !== null ? globalBlur : (Number.isFinite(state.blur) ? state.blur : 50), 0, 100);
-    element.style.setProperty("--widget-blur", `${Number(widgetBlurPx(blur).toFixed(1))}px`);
+    const stockBlur = GLASS_BLUR_WIDGETS.has(id) && glassStockBlur ? glassStockBlur : 16;
+    // A fully transparent widget would still smudge the wallpaper behind it,
+    // so the glass blur fades with the same factor.
+    element.style.setProperty("--widget-blur", performanceFeature("blur")
+      ? `${Number((widgetBlurPx(blur, stockBlur) * factor).toFixed(1))}px`
+      : "0px");
+    // Text widgets keep their own look at any theme transparency.
+    element.classList.toggle("is-clear", factor <= 0.02 && !TEXT_WIDGET_IDS.includes(id));
 
     /* The widget's own colour wins over the theme's widget colour, which in
        turn wins over the palette's own tint for that surface. */
@@ -8131,17 +10273,22 @@ function applyWidgetBackgrounds() {
   });
 
   // Text and time widgets: 0 is the untouched look, so both start at nothing.
+  // The theme's widget transparency and blur are about glass, so they never
+  // soften the lettering: text fades only through its own sliders. With the
+  // glow pass switched off the lettering keeps its plain fill — the halo and
+  // outline are exactly the shadow work the level is there to drop.
+  const glowOn = performanceFeature("glow");
   for (const id of TEXT_WIDGET_IDS) {
     const element = widgetElements[id];
     const state = widgetState[id];
     if (!element || !state) continue;
-    const fade = clampVal(globalTransparency !== null ? globalTransparency : (Number(state.textTransparency) || 0), 0, 100);
-    const softening = clampVal(globalBlur !== null ? globalBlur : (Number(state.textBlur) || 0), 0, 100);
+    const fade = glowOn ? clampVal(Number(state.textTransparency) || 0, 0, 100) : 0;
+    const softening = glowOn ? clampVal(Number(state.textBlur) || 0, 0, 100) : 0;
     element.classList.add("is-text-widget");
     // A widget's own outline wins over the theme's, until it is reset.
-    const widgetOutline = Number.isFinite(state.textOutline) ? state.textOutline : outlineStrength;
+    const widgetOutline = glowOn ? (Number.isFinite(state.textOutline) ? state.textOutline : outlineStrength) : 0;
     // A widget's own halo wins; otherwise it follows the theme's default.
-    const widgetHalo = Number.isFinite(state.textHalo) ? state.textHalo : haloStrength;
+    const widgetHalo = glowOn ? (Number.isFinite(state.textHalo) ? state.textHalo : haloStrength) : 0;
     applyTextWidgetEffect(element, fade, softening, widgetOutline, state.textColor, widgetHalo);
     element.style.removeProperty("opacity");
     element.style.removeProperty("filter");
@@ -8290,9 +10437,17 @@ function applyWidgetPositions() {
       element.style.setProperty("--widget-scale", String(clampVal(fontScale, 0.35, 3)));
     }
     element.hidden = !state.visible;
+    element.classList.toggle("is-locked", widgetIsLocked(id));
+    /* 0 leaves the design's own stacking alone (the search bar sits above a
+       plain card); front/back move a widget past every other one. Clamping
+       keeps even a stray saved number inside the layer, below the edit bar,
+       the right-click menu and the toast. */
+    if (Number.isFinite(state.z) && state.z) element.style.zIndex = String(clampVal(state.z, 1, WIDGET_IDS.length));
+    else element.style.removeProperty("z-index");
   }
   applyWidgetBackgrounds();
   refreshZenSettings();
+  scheduleMediaPauseSync();
 }
 
 function widgetToggleElement(id) {
@@ -8330,6 +10485,10 @@ function syncWidgetsSettingsUI() {
   if (!widgetState) return;
   syncWidgetToggles();
   syncWidgetDropdowns();
+  document.querySelectorAll("[data-widget-lock]").forEach((toggle) => {
+    const state = widgetState[toggle.dataset.widgetLock];
+    toggle.checked = Boolean(state && state.locked);
+  });
   document.querySelectorAll("[data-widget-transparency]").forEach((range) => {
     const id = range.dataset.widgetTransparency;
     const value = Math.round((widgetState[id] && widgetState[id].transparency) || 0);
@@ -8427,8 +10586,10 @@ function syncWidgetPreferenceUI() {
     if (element) element.checked = Boolean(checked);
   };
   setChecked("#widget-rightclick-toggle", widgetRightclickEnabled);
+  setChecked("#widget-lock-toggle", widgetLayoutLocked);
   setChecked("#forecast-tomorrow-toggle", forecastDays.tomorrow);
   setChecked("#forecast-after-toggle", forecastDays.after);
+  setChecked("#hourly-weather-toggle", hourlyWeatherEnabled);
 
   const setSlider = (selector, value) => {
     const range = document.querySelector(selector);
@@ -8445,11 +10606,17 @@ function syncWidgetPreferenceUI() {
   syncTextAppearanceControls();
 }
 
+const displayOptionSnapshot = new Map();
+
 function syncDisplayOptionUI() {
   const unitLabel = temperatureUnit === "f" ? "°F" : "°C";
   const setText = (selector, text) => {
     const element = document.querySelector(selector);
-    if (element) element.textContent = text;
+    if (!element) return;
+    const previous = displayOptionSnapshot.get(selector);
+    if (previous !== undefined && previous !== text) animateSwap(element, 4);
+    displayOptionSnapshot.set(selector, text);
+    element.textContent = text;
   };
   setText("#temperature-unit-toggle", unitLabel);
   setText("#temperature-unit-widget-toggle", unitLabel);
@@ -8534,6 +10701,13 @@ function resetSingleWidget(id) {
 
 function resetWidgetStateToDefaults() {
   widgetState = widgetDefaults();
+  /* A full reset returns the layout to a state the user can move again. */
+  widgetLayoutLocked = false;
+  try {
+    localStorage.setItem(widgetLockStorageKey, "off");
+  } catch (error) {
+    console.error("Couldn't save the layout lock:", error);
+  }
   // Defaults are measured in the live window, so it becomes the reference.
   const view = widgetBounds();
   layoutRef = { w: view.width, h: view.height };
@@ -8549,6 +10723,7 @@ function resetWidgetStateToDefaults() {
   saveWidgetState();
   applyWidgetPositions();
   syncWidgetsSettingsUI();
+  syncWidgetPreferenceUI();
 }
 
 /* ---------- weather card rendering ---------- */
@@ -8588,6 +10763,7 @@ function renderWeatherBar() {
     tempEl.textContent = "—";
     [tomorrowIcon, tomorrowTemp, afterIcon, afterTemp].forEach((el) => { el.textContent = "—"; });
     applyForecastVisibility();
+    renderWeatherExtras();
     return;
   }
 
@@ -8605,6 +10781,7 @@ function renderWeatherBar() {
   fillForecastCard(tomorrowIcon, tomorrowTemp, forecast[1], unitLabel);
   fillForecastCard(afterIcon, afterTemp, forecast[2], unitLabel);
   applyForecastVisibility();
+  renderWeatherExtras();
 }
 
 /* ---------- edit mode ---------- */
@@ -8656,6 +10833,10 @@ function finishWidgetEdit(shouldSave) {
 function startWidgetDrag(event, id) {
   if (event.pointerType === "mouse" && event.button !== 0) return;
   if (!widgetEdit || !widgetEdit.ids.includes(id)) return;
+  if (widgetIsLocked(id)) {
+    showToast("This widget is locked — unlock it in Settings → Widgets");
+    return;
+  }
   event.preventDefault();
   // Fold any window-size difference into the state before reading origins:
   // from here on the pointer math speaks live pixels.
@@ -8677,6 +10858,10 @@ function startWidgetDrag(event, id) {
 function startWidgetResize(event, id, handle) {
   if (event.pointerType === "mouse" && event.button !== 0) return;
   if (!widgetEdit || !widgetEdit.ids.includes(id)) return;
+  if (widgetIsLocked(id)) {
+    showToast("This widget is locked — unlock it in Settings → Widgets");
+    return;
+  }
   event.preventDefault();
   // Same as dragging: the handle math below works in live pixels, so bring
   // the state forward to the current window first.
@@ -8795,11 +10980,54 @@ function removeWidget(id) {
   showToast(`${widgetDefs[id].label} removed`);
 }
 
+/* Stacking order, per widget: the right-click menu and each widget's settings
+   dropdown can lift a widget over the search bar and the quick access tiles,
+   or drop it behind them. The order travels in the widget's saved state, so it
+   survives a reload and a backup. A widget's own number decides the layer; the
+   markup order breaks ties, which keeps the untouched widgets as designed. */
+function widgetStackOrder() {
+  const layer = document.querySelector("#widget-layer");
+  const positions = new Map();
+  if (layer) [...layer.children].forEach((child, index) => positions.set(child, index));
+  return WIDGET_IDS
+    .filter((id) => widgetState && widgetState[id] && widgetElements[id])
+    .sort((a, b) => {
+      const za = Number.isFinite(widgetState[a].z) ? widgetState[a].z : 0;
+      const zb = Number.isFinite(widgetState[b].z) ? widgetState[b].z : 0;
+      if (za !== zb) return za - zb;
+      const ia = positions.get(widgetElements[a]);
+      const ib = positions.get(widgetElements[b]);
+      return (Number.isFinite(ia) ? ia : 0) - (Number.isFinite(ib) ? ib : 0);
+    });
+}
+
+/* Front and back renumber the whole layer 1…n instead of growing one number
+   forever, so the stack stays well under the edit bar (60), the right-click
+   menu (70) and the toast (200) while the order built up is kept exactly. */
+function setWidgetStacking(id, where, announce = true) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  const order = widgetStackOrder().filter((entry) => entry !== id);
+  if (where === "front") order.push(id);
+  else order.unshift(id);
+  order.forEach((entry, index) => {
+    const entryState = widgetState[entry];
+    if (entryState) entryState.z = index + 1;
+  });
+  saveWidgetState();
+  applyWidgetPositions();
+  if (!announce) return;
+  const def = widgetDefs[id];
+  showToast(`${def ? def.label : "Widget"} ${where === "front" ? "brought to the front" : "sent to the back"}`);
+}
+
 function handleWidgetContextAction(action) {
   const id = contextWidgetId;
   closeWidgetContextMenu();
   if (!id) return;
-  if (action === "edit") {
+  if (action === "front" || action === "back") {
+    setWidgetStacking(id, action);
+  } else if (action === "edit") {
     enterWidgetEditMode([id]);
     openWidgetEditPopup(id, lastContextMenuPoint.x, lastContextMenuPoint.y);
     showToast(`Editing ${widgetDefs[id].label.toLowerCase()} — drag the hand to move, pull the edges to resize`);
@@ -8810,9 +11038,299 @@ function handleWidgetContextAction(action) {
 
 /* ---------- display preference toggles ---------- */
 
+/* ---- A theme per weekday, and a night theme ----------------------------
+
+   Both are ordinary stored settings, so they ride along in a backup and the
+   sync folder. A day holds one theme; the night theme is shown while the
+   applied wallpaper's night half is in (its blend hours when it is blended,
+   otherwise sunrise and sunset). */
+const themeWeekdayStorageKey = "stillroom-theme-weekdays";
+const themeWeekdayAppliedKey = "stillroom-theme-weekday-applied";
+const nightThemeStorageKey = "stillroom-night-theme";
+const nightThemeDayStorageKey = "stillroom-night-theme-day";
+
+function readStoredText(key) {
+  try { return localStorage.getItem(key) || ""; } catch (error) { return ""; }
+}
+
+function themeExists(id) {
+  return Boolean(id) && (Boolean(themePresets[id]) || userThemes.some((theme) => theme.id === id));
+}
+
+function themeLabel(id) {
+  if (themePresets[id]) return themePresets[id].label;
+  const user = userThemes.find((theme) => theme.id === id);
+  return user ? user.name : "Theme";
+}
+
+function allThemeChoices() {
+  const choices = Object.entries(themePresets).map(([id, preset]) => ({ id, label: preset.label }));
+  const seen = new Set(choices.map((choice) => choice.id));
+  for (const theme of userThemes) {
+    if (seen.has(theme.id)) continue;
+    choices.push({ id: theme.id, label: theme.name });
+  }
+  return choices;
+}
+
+function readThemeWeekdays() {
+  const empty = [null, null, null, null, null, null, null];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(themeWeekdayStorageKey) || "[]");
+    if (!Array.isArray(parsed)) return empty;
+    return empty.map((_, day) => (typeof parsed[day] === "string" && parsed[day] ? parsed[day] : null));
+  } catch (error) {
+    return empty;
+  }
+}
+
+let themeWeekdayAssignments = readThemeWeekdays();
+let themeWeekdayAppliedStamp = readStoredText(themeWeekdayAppliedKey);
+let nightThemeId = readStoredText(nightThemeStorageKey);
+let nightThemeDayId = readStoredText(nightThemeDayStorageKey);
+/* Set while another tab's write is being shown here, so applying it does not
+   bounce a write straight back at that tab. */
+let themePersistSuspended = false;
+
+if (!themeExists(nightThemeId)) nightThemeId = "";
+if (!themeExists(nightThemeDayId)) nightThemeDayId = "";
+
+function saveThemeWeekdays() {
+  try { localStorage.setItem(themeWeekdayStorageKey, JSON.stringify(themeWeekdayAssignments)); } catch (error) {}
+}
+
+function saveNightTheme() {
+  try {
+    if (nightThemeId) localStorage.setItem(nightThemeStorageKey, nightThemeId);
+    else localStorage.removeItem(nightThemeStorageKey);
+  } catch (error) {}
+}
+
+function saveNightThemeDay() {
+  try {
+    if (nightThemeDayId) localStorage.setItem(nightThemeDayStorageKey, nightThemeDayId);
+    else localStorage.removeItem(nightThemeDayStorageKey);
+  } catch (error) {}
+}
+
+function themeWeekdayOf(themeIdValue) {
+  const day = themeWeekdayAssignments.indexOf(themeIdValue);
+  return day === -1 ? null : day;
+}
+
+/* The blend curve when the wallpaper is blended; sunrise/sunset otherwise. */
+function nightThemeActiveNow() {
+  if (nightBlendActive(appliedWallpaper)) return nightBlendProgress() >= 0.5;
+  return isNightAtTheMoment();
+}
+
 function applyTheme() {
   document.documentElement.setAttribute("data-theme", themeId);
+  /* The panels, menus and toasts read these, so they follow along on every
+     paint of a theme, not only when the customization pass runs. */
+  applyPopupTheme();
 }
+
+/* The one place that paints a theme. Persisting is skipped while another tab's
+   stored value is being reflected here. */
+function applyThemeId(id, { persist = true } = {}) {
+  themeId = themeExists(id) ? id : "default";
+  if (persist && !themePersistSuspended) {
+    try { localStorage.setItem(themeStorageKey, themeId); } catch (error) { console.error("Couldn't save theme:", error); }
+  }
+  applyTheme();
+  // Widget glass, font colour and the settings card come from the theme.
+  applyThemeCustomization();
+  applySettingsCardAppearance();
+  syncThemeChoices();
+  syncThemePreviews();
+  syncGlassPanel();
+}
+
+/* Swaps between the night theme and the day theme as the day turns. */
+function syncNightTheme() {
+  if (!nightThemeId) return;
+  if (nightThemeActiveNow()) {
+    if (themeId === nightThemeId) return;
+    nightThemeDayId = themeId;
+    saveNightThemeDay();
+    applyThemeId(nightThemeId);
+    return;
+  }
+  if (themeId === nightThemeId) {
+    applyThemeId(themeExists(nightThemeDayId) ? nightThemeDayId : "default");
+  }
+}
+
+/* The day theme of a weekly assignment: never overrules the night look. */
+function setDayTheme(id) {
+  const nextId = themeExists(id) ? id : "default";
+  nightThemeDayId = nextId;
+  saveNightThemeDay();
+  if (nightThemeId && nightThemeActiveNow()) return;
+  applyThemeId(nextId);
+}
+
+function setThemeWeekday(themeIdValue, day) {
+  if (!themeExists(themeIdValue)) return;
+  const next = themeWeekdayAssignments.map((id) => (id === themeIdValue ? null : id));
+  if (day !== null) next[day] = themeIdValue;
+  themeWeekdayAssignments = next;
+  saveThemeWeekdays();
+  syncThemeChoices();
+  syncThemeWeekdayControl();
+  if (day !== null && day === new Date().getDay()) setDayTheme(themeIdValue);
+}
+
+/* Yesterday's theme is gone; today's is applied once, like the wallpaper. */
+function applyThemeWeekdayIfNeeded() {
+  const stamp = localDayStamp();
+  if (themeWeekdayAppliedStamp === stamp) return;
+  themeWeekdayAppliedStamp = stamp;
+  try { localStorage.setItem(themeWeekdayAppliedKey, stamp); } catch (error) {}
+  const today = new Date().getDay();
+  const assigned = themeWeekdayAssignments[today];
+  if (!themeExists(assigned)) return;
+  if (themeId === assigned) return;
+  setDayTheme(assigned);
+  showToast(`${WEEKDAY_NAMES[today]}: ${themeLabel(assigned)} theme applied`);
+}
+
+const nightThemeToggle = document.querySelector("#night-theme-toggle");
+const nightThemeSelect = document.querySelector("#night-theme-select");
+
+function syncNightThemeUI() {
+  if (nightThemeToggle) nightThemeToggle.checked = Boolean(nightThemeId);
+  if (!nightThemeSelect) return;
+  const choices = allThemeChoices();
+  nightThemeSelect.replaceChildren();
+  for (const choice of choices) {
+    const option = document.createElement("option");
+    option.value = choice.id;
+    option.textContent = choice.label;
+    nightThemeSelect.append(option);
+  }
+  nightThemeSelect.disabled = !nightThemeId;
+  if (nightThemeId) nightThemeSelect.value = nightThemeId;
+}
+
+/* The picker in the theme editor is a draft: Apply keeps it, closing discards. */
+const themeWeekdaySelect = document.querySelector("#theme-weekday");
+const themeWeekdayValue = document.querySelector("#theme-weekday-value");
+let themeWeekdayDraft = null;
+
+function syncThemeWeekdayControl() {
+  if (!themeWeekdaySelect) return;
+  themeWeekdaySelect.replaceChildren();
+  if (!themeEditorTheme) {
+    themeWeekdaySelect.disabled = true;
+    themeWeekdayDraft = null;
+    return;
+  }
+  themeWeekdaySelect.disabled = false;
+  const assigned = themeWeekdayDraft;
+  const noDay = document.createElement("option");
+  noDay.value = "";
+  noDay.textContent = "No day";
+  themeWeekdaySelect.append(noDay);
+  for (const day of [1, 2, 3, 4, 5, 6, 0]) {
+    const option = document.createElement("option");
+    option.value = String(day);
+    const ownerId = themeWeekdayAssignments[day];
+    if (ownerId && ownerId !== themeEditorTheme) {
+      option.disabled = true;
+      option.textContent = `${WEEKDAY_NAMES[day]} (${themeLabel(ownerId)})`;
+    } else {
+      option.textContent = WEEKDAY_NAMES[day];
+    }
+    themeWeekdaySelect.append(option);
+  }
+  themeWeekdaySelect.value = assigned === null ? "" : String(assigned);
+  themeWeekdaySelect.classList.toggle("is-set", assigned !== null);
+  if (themeWeekdayValue) {
+    themeWeekdayValue.textContent = assigned === null ? "Not set" : WEEKDAY_NAMES[assigned];
+  }
+}
+
+if (themeWeekdaySelect) {
+  themeWeekdaySelect.addEventListener("change", () => {
+    if (!themeEditorTheme) return;
+    themeWeekdayDraft = themeWeekdaySelect.value === "" ? null : Number(themeWeekdaySelect.value);
+    syncThemeWeekdayControl();
+  });
+}
+
+function commitThemeWeekday() {
+  if (!themeEditorTheme) return;
+  if (themeWeekdayDraft === themeWeekdayOf(themeEditorTheme)) return;
+  setThemeWeekday(themeEditorTheme, themeWeekdayDraft);
+}
+
+if (nightThemeToggle) {
+  nightThemeToggle.addEventListener("change", () => {
+    if (nightThemeToggle.checked) {
+      /* The theme on screen now is the day theme to come back to. */
+      if (!nightThemeDayId) {
+        nightThemeDayId = themeId;
+        saveNightThemeDay();
+      }
+      nightThemeId = themeExists(nightThemeId) ? nightThemeId : themeId;
+      saveNightTheme();
+      syncNightThemeUI();
+      syncNightTheme();
+      return;
+    }
+    const wasShowing = themeId === nightThemeId;
+    nightThemeId = "";
+    saveNightTheme();
+    syncNightThemeUI();
+    if (wasShowing) applyThemeId(themeExists(nightThemeDayId) ? nightThemeDayId : "default");
+  });
+}
+
+if (nightThemeSelect) {
+  nightThemeSelect.addEventListener("change", () => {
+    nightThemeId = themeExists(nightThemeSelect.value) ? nightThemeSelect.value : "";
+    saveNightTheme();
+    syncNightThemeUI();
+    syncNightTheme();
+  });
+}
+
+syncNightThemeUI(); /* keep the select on the stored night theme, not the first option */
+
+/* Midnight, the evening blend and the morning return all move the theme while
+   a tab is open; the first new tab of the day does the same on load. */
+wallpaperReady.then(() => {
+  syncNightTheme();
+  applyThemeWeekdayIfNeeded();
+}).catch(() => {});
+window.setInterval(() => {
+  if (document.visibilityState === "hidden") return;
+  syncNightTheme();
+  applyThemeWeekdayIfNeeded();
+}, 30 * 1000);
+
+/* Another tab can pick a theme, a weekly day or the night theme; this tab
+   follows the stored value without writing it back. */
+window.addEventListener("storage", (event) => {
+  const themeKeys = [themeStorageKey, themeWeekdayStorageKey, nightThemeStorageKey, nightThemeDayStorageKey];
+  if (event.key !== null && !themeKeys.includes(event.key)) return;
+  themeWeekdayAssignments = readThemeWeekdays();
+  themeWeekdayAppliedStamp = readStoredText(themeWeekdayAppliedKey);
+  nightThemeId = themeExists(readStoredText(nightThemeStorageKey)) ? readStoredText(nightThemeStorageKey) : "";
+  nightThemeDayId = themeExists(readStoredText(nightThemeDayStorageKey)) ? readStoredText(nightThemeDayStorageKey) : "";
+  const storedTheme = readStoredText(themeStorageKey);
+  themePersistSuspended = true;
+  try {
+    if (themeExists(storedTheme) && storedTheme !== themeId) applyThemeId(storedTheme);
+    syncNightThemeUI();
+    syncNightTheme();
+    syncThemeChoices();
+  } finally {
+    themePersistSuspended = false;
+  }
+});
 
 function syncThemeChoices() {
   document.querySelectorAll("[data-theme-card]").forEach((card) => {
@@ -8831,19 +11349,56 @@ function syncThemeChoices() {
       reset.disabled = !customized;
       reset.setAttribute("aria-disabled", String(!customized));
     }
+    /* A weekly theme carries a day pill, like a default wallpaper's tag. */
+    const day = themeWeekdayOf(theme);
+    let badge = card.querySelector(".theme-choice-day");
+    if (day === null) {
+      if (badge) badge.remove();
+    } else {
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "theme-choice-day";
+        card.append(badge);
+      }
+      badge.textContent = WEEKDAY_NAMES[day];
+    }
   });
 }
 
 function setTheme(id) {
-  themeId = themePresets[id] ? id : "default";
-  try { localStorage.setItem(themeStorageKey, themeId); } catch (error) { console.error("Couldn't save theme:", error); }
-  applyTheme();
-  // Widget glass, font colour and the settings card come from the theme.
-  applyThemeCustomization();
-  applySettingsCardAppearance();
-  syncThemeChoices();
-  syncThemePreviews();
-  syncGlassPanel();
+  const nextId = themeExists(id) ? id : "default";
+  /* At night a click chooses the night theme, so the pick is not undone by the
+     next tick; during the day it is the day theme. */
+  if (nightThemeId && nightThemeActiveNow()) {
+    if (nextId !== nightThemeId) {
+      nightThemeId = nextId;
+      saveNightTheme();
+      syncNightThemeUI();
+    }
+    applyThemeId(nextId);
+    return;
+  }
+  nightThemeDayId = nextId;
+  saveNightThemeDay();
+  applyThemeId(nextId);
+}
+
+/* Applying an edited theme is an edit, not a pick: at night it only becomes
+   the day theme to come back to, and the chosen night theme stays on screen.
+   Returns true when the night look was left in place. */
+function applyEditedTheme(theme) {
+  if (!(nightThemeId && nightThemeActiveNow())) {
+    setTheme(theme);
+    return false;
+  }
+  /* Editing the night theme itself: repaint so the new colours show now. */
+  if (theme === nightThemeId) {
+    applyThemeId(theme);
+    return true;
+  }
+  setDayTheme(theme);
+  if (themeId !== nightThemeId) applyThemeId(nightThemeId);
+  return true;
 }
 
 function setTemperatureUnit(unit) {
@@ -8864,6 +11419,10 @@ function setTimeFormatValue(format) {
   try { localStorage.setItem(timeFormatStorageKey, timeFormat); } catch (error) { console.error("Couldn't save time format:", error); }
   syncDisplayOptionUI();
   updateClock();
+  /* The clock's text swaps in place, so it gets the same short slide the
+     setting buttons do instead of snapping to the new format. */
+  animateSwap(clockTextElement, 7);
+  if (clockMeridiemElement && !clockMeridiemElement.hidden) animateSwap(clockMeridiemElement, 4);
 }
 
 function toggleTemperatureUnit() {
@@ -8899,6 +11458,37 @@ function setWidgetRightclickEnabled(enabled) {
   if (toggle) toggle.checked = widgetRightclickEnabled;
 }
 
+/* --- Layout lock: the whole layer, or one widget at a time --- */
+
+function widgetIsLocked(id) {
+  if (widgetLayoutLocked) return true;
+  const state = widgetState && widgetState[id];
+  return Boolean(state && state.locked);
+}
+
+function setWidgetLayoutLocked(enabled) {
+  widgetLayoutLocked = Boolean(enabled);
+  try {
+    localStorage.setItem(widgetLockStorageKey, widgetLayoutLocked ? "on" : "off");
+  } catch (error) {
+    console.error("Couldn't save the layout lock:", error);
+  }
+  applyWidgetPositions();
+  syncWidgetPreferenceUI();
+  showToast(widgetLayoutLocked ? "Widget layout locked" : "Widget layout unlocked");
+}
+
+function setWidgetLocked(id, locked) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.locked = Boolean(locked);
+  saveWidgetState();
+  applyWidgetPositions();
+  syncWidgetsSettingsUI();
+  const def = widgetDefs[id];
+  showToast(`${def ? def.label : "Widget"} ${state.locked ? "locked" : "unlocked"}`);
+}
+
 // --- Settings card transparency + blur (the card itself, never removable) ---
 
 function applySettingsCardAppearance() {
@@ -8915,10 +11505,22 @@ function applySettingsCardAppearance() {
     ? `linear-gradient(158deg, rgba(255, 255, 255, ${(0.18 * fade + 0.07).toFixed(3)}), rgba(255, 255, 255, ${(0.07 * fade + 0.03).toFixed(3)}) 46%, rgba(255, 255, 255, ${(0.12 * fade + 0.05).toFixed(3)})), ${solid}`
     : solid;
   dialog.style.setProperty("background", background);
-  /* Glass themes keep a working frost even when the blur slider is low. */
-  const blurValue = `${Number((blur * 0.48 + (theme.glass ? 10 : 0)).toFixed(1))}px`; // 50% = the design's 24px
+  /* Glass themes used to add a flat 10px on top of the slider, which left the
+     card frosted at 0%. The extra depth now fades in with the slider: 0% is
+     perfectly clear, while the stock 50% (and everything above it) keeps the
+     exact depth it had. */
+  const blurEnabled = performanceFeature("blur");
+  const blurPx = blurEnabled ? Math.min(blur * 0.48 + (theme.glass ? 10 : 0), blur * 0.68) * ultraBlurScale() : 0;
+  const blurValue = `${Number(blurPx.toFixed(1))}px`; // 50% = the design's 24px (34px on glass)
   dialog.style.setProperty("backdrop-filter", `blur(${blurValue})`);
   dialog.style.setProperty("-webkit-backdrop-filter", `blur(${blurValue})`);
+  /* Only the card frosts the page. The dimmed layer behind it stays sharp at
+     every slider value, so the wallpaper and widgets outside the window keep
+     their detail. The glass themes' frosted sidebar is inside the card, so it
+     follows the slider's first half like it always did. */
+  const scrimFade = blurEnabled ? Math.min(blur, 50) / 50 : 0;
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--settings-sidebar-blur", `${Number((20 * scrimFade * ultraBlurScale()).toFixed(1))}px`);
   dialog.style.setProperty("--settings-card-fade", String(Number(fade.toFixed(3))));
 }
 
@@ -9077,6 +11679,692 @@ function applyForecastVisibility() {
   forecastList.classList.toggle("is-single", !bothOff && forecastDays.tomorrow !== forecastDays.after);
 }
 
+// --- Hourly weather and sun times (off by default) ---
+
+function setHourlyWeather(enabled) {
+  hourlyWeatherEnabled = Boolean(enabled);
+  try {
+    localStorage.setItem(hourlyWeatherStorageKey, hourlyWeatherEnabled ? "on" : "off");
+  } catch (error) {
+    console.error("Couldn't save the hourly weather preference:", error);
+  }
+  const toggle = document.querySelector("#hourly-weather-toggle");
+  if (toggle) toggle.checked = hourlyWeatherEnabled;
+  renderWeatherBar();
+}
+
+function formatWeatherClock(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const hour12 = timeFormat === "12h";
+  return date.toLocaleTimeString(undefined, { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit", hour12 });
+}
+
+/* The two optional lines at the bottom of the weather card: the next hours and
+   today's sunrise and sunset. Both disappear when the toggle is off. */
+function renderWeatherExtras() {
+  const hourlyEl = document.querySelector("#weather-widget-hourly");
+  const sunEl = document.querySelector("#weather-widget-sun");
+  if (!hourlyEl || !sunEl) return;
+  const snapshot = weatherSnapshot;
+  const hourly = snapshot && Array.isArray(snapshot.hourly) ? snapshot.hourly : [];
+  if (!hourlyWeatherEnabled || !hourly.length) {
+    hourlyEl.hidden = true;
+    hourlyEl.replaceChildren();
+  } else {
+    hourlyEl.hidden = false;
+    hourlyEl.replaceChildren();
+    const unit = snapshot.unit === "f" ? "F" : "C";
+    for (const entry of hourly.slice(0, 8)) {
+      const symbol = findWeatherSymbol(entry.code) || ["", "?", ""];
+      const cell = document.createElement("div");
+      cell.className = "weather-hour";
+      const time = document.createElement("span");
+      time.className = "weather-hour-time";
+      time.textContent = formatWeatherClock(entry.time);
+      const icon = document.createElement("span");
+      icon.className = "weather-hour-icon";
+      icon.textContent = symbol[1];
+      if (symbol[2] && symbol[2] !== "—") icon.title = symbol[2];
+      const temp = document.createElement("span");
+      temp.className = "weather-hour-temp";
+      temp.textContent = Number.isFinite(entry.temp) ? `${Math.round(entry.temp)}°${unit}` : "—";
+      cell.append(time, icon, temp);
+      hourlyEl.append(cell);
+    }
+  }
+  const sunrise = snapshot ? formatWeatherClock(snapshot.sunrise) : "";
+  const sunset = snapshot ? formatWeatherClock(snapshot.sunset) : "";
+  if (!hourlyWeatherEnabled || (!sunrise && !sunset)) {
+    sunEl.hidden = true;
+    sunEl.textContent = "";
+    return;
+  }
+  sunEl.hidden = false;
+  sunEl.textContent = "";
+  if (sunrise) {
+    const rise = document.createElement("span");
+    rise.textContent = `↑ ${sunrise}`;
+    sunEl.append(rise);
+  }
+  if (sunset) {
+    const set = document.createElement("span");
+    set.textContent = `↓ ${sunset}`;
+    sunEl.append(set);
+  }
+}
+
+// --- Countdown widget ---
+
+const countdownStorageKey = "stillroom-countdown";
+
+function readCountdown() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(countdownStorageKey) || "null");
+    if (parsed && typeof parsed === "object") {
+      return {
+        label: typeof parsed.label === "string" ? parsed.label.slice(0, 24) : "",
+        date: typeof parsed.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date) ? parsed.date : ""
+      };
+    }
+  } catch (error) {
+    /* A broken value just means a blank countdown. */
+  }
+  return { label: "", date: "" };
+}
+
+let countdown = readCountdown();
+
+function renderCountdown() {
+  const title = document.querySelector("#countdown-title");
+  const days = document.querySelector("#countdown-days");
+  const caption = document.querySelector("#countdown-caption");
+  if (!title || !days || !caption) return;
+  title.textContent = countdown.label || "Countdown";
+  const target = countdown.date ? new Date(`${countdown.date}T00:00:00`) : null;
+  if (!target || Number.isNaN(target.getTime())) {
+    days.textContent = "—";
+    caption.textContent = "Set a date in Settings → Widgets";
+    return;
+  }
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const remaining = Math.round((target.getTime() - today.getTime()) / 86400000);
+  if (remaining > 0) {
+    days.textContent = String(remaining);
+    caption.textContent = remaining === 1 ? "day to go" : "days to go";
+  } else if (remaining === 0) {
+    days.textContent = "0";
+    caption.textContent = "That's today";
+  } else {
+    days.textContent = String(Math.abs(remaining));
+    caption.textContent = Math.abs(remaining) === 1 ? "day since" : "days since";
+  }
+}
+
+function syncCountdownUI() {
+  const labelInput = document.querySelector("#countdown-label");
+  const dateInput = document.querySelector("#countdown-date");
+  if (labelInput && document.activeElement !== labelInput) labelInput.value = countdown.label;
+  if (dateInput && document.activeElement !== dateInput) dateInput.value = countdown.date;
+  renderCountdown();
+}
+
+function setCountdown(next) {
+  countdown = {
+    label: typeof next.label === "string" ? next.label.slice(0, 24) : countdown.label,
+    date: typeof next.date === "string" ? next.date : countdown.date
+  };
+  try { localStorage.setItem(countdownStorageKey, JSON.stringify(countdown)); } catch (error) {
+    console.error("Couldn't save the countdown:", error);
+  }
+  syncCountdownUI();
+}
+
+const countdownLabelInput = document.querySelector("#countdown-label");
+const countdownDateInput = document.querySelector("#countdown-date");
+if (countdownLabelInput) {
+  countdownLabelInput.addEventListener("input", () => {
+    if (countdownLabelInput.value === countdown.label) return;
+    setCountdown({ ...countdown, label: countdownLabelInput.value });
+  });
+}
+if (countdownDateInput) {
+  countdownDateInput.addEventListener("change", () => setCountdown({ ...countdown, date: countdownDateInput.value }));
+}
+syncCountdownUI();
+window.setInterval(renderCountdown, 60 * 1000);
+
+// --- To-do widget ---
+
+/* The list lives in one local key, like the notes pad, so it travels in a
+   backup and through the sync folder. The daily reset stamps the day it last
+   ran in a key of its own: that stamp describes this profile's clock, not a
+   setting, so it stays on the device. */
+const todoStorageKey = "stillroom-todo";
+const todoResetDayKey = "stillroom-todo-reset-day";
+const todoMaxItems = 40;
+
+function readTodo() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(todoStorageKey) || "null");
+    if (parsed && Array.isArray(parsed.items)) {
+      return {
+        items: parsed.items
+          .filter((item) => item && typeof item.text === "string")
+          .slice(0, todoMaxItems)
+          .map((item) => ({
+            id: typeof item.id === "string" && item.id ? item.id : `task-${Math.random().toString(36).slice(2, 9)}`,
+            text: item.text.slice(0, 120),
+            done: Boolean(item.done)
+          })),
+        resetDaily: Boolean(parsed.resetDaily)
+      };
+    }
+  } catch (error) {
+    /* A broken value just means an empty list. */
+  }
+  return { items: [], resetDaily: false };
+}
+
+let todoList = readTodo();
+
+function saveTodo() {
+  try { localStorage.setItem(todoStorageKey, JSON.stringify(todoList)); } catch (error) {
+    console.error("Couldn't save the to-do list:", error);
+  }
+}
+
+function renderTodo() {
+  const list = document.querySelector("#todo-list");
+  if (!list) return;
+  list.replaceChildren(...todoList.items.map((item) => {
+    const row = document.createElement("li");
+    row.className = "todo-item";
+    row.classList.toggle("is-done", item.done);
+    row.dataset.todoId = item.id;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "todo-check";
+    checkbox.checked = item.done;
+    checkbox.setAttribute("aria-label", `Done: ${item.text}`);
+    const text = document.createElement("span");
+    text.className = "todo-text";
+    text.textContent = item.text;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "todo-remove";
+    remove.dataset.todoRemove = item.id;
+    remove.setAttribute("aria-label", `Remove ${item.text}`);
+    remove.textContent = "×";
+    row.append(checkbox, text, remove);
+    return row;
+  }));
+  list.hidden = todoList.items.length === 0;
+  const empty = document.querySelector("#todo-empty");
+  if (empty) empty.hidden = todoList.items.length > 0;
+  const count = document.querySelector("#todo-count");
+  if (count) {
+    const left = todoList.items.filter((item) => !item.done).length;
+    count.textContent = `${left} left`;
+  }
+  syncTodoSettings();
+}
+
+/* With the daily reset on, a new day unticks the list once so the checklist is
+   ready again. Tasks themselves stay. */
+function applyTodoDailyReset() {
+  if (!todoList.resetDaily) return;
+  const stamp = localDayStamp();
+  let applied = "";
+  try { applied = localStorage.getItem(todoResetDayKey) || ""; } catch (error) { applied = ""; }
+  if (applied === stamp) return;
+  try { localStorage.setItem(todoResetDayKey, stamp); } catch (error) {}
+  if (!todoList.items.some((item) => item.done)) return;
+  todoList.items = todoList.items.map((item) => ({ ...item, done: false }));
+  saveTodo();
+  renderTodo();
+}
+
+function addTodo(text) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim().slice(0, 120);
+  if (!clean) return;
+  if (todoList.items.length >= todoMaxItems) {
+    showToast(`The list holds ${todoMaxItems} tasks`);
+    return;
+  }
+  todoList.items.push({
+    id: `task-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+    text: clean,
+    done: false
+  });
+  saveTodo();
+  renderTodo();
+}
+
+function setTodoDone(id, done) {
+  const item = todoList.items.find((entry) => entry.id === id);
+  if (!item || item.done === Boolean(done)) return;
+  item.done = Boolean(done);
+  saveTodo();
+  renderTodo();
+}
+
+function removeTodo(id) {
+  const next = todoList.items.filter((item) => item.id !== id);
+  if (next.length === todoList.items.length) return;
+  todoList.items = next;
+  saveTodo();
+  renderTodo();
+}
+
+function clearDoneTodos() {
+  const next = todoList.items.filter((item) => !item.done);
+  if (next.length === todoList.items.length) {
+    showToast("No done tasks to clear");
+    return;
+  }
+  todoList.items = next;
+  saveTodo();
+  renderTodo();
+}
+
+function setTodoDailyReset(enabled) {
+  const next = Boolean(enabled);
+  /* Switching the reset on is not itself a new day: the ticks stay until
+     tomorrow morning, when the first reset runs. */
+  if (next && !todoList.resetDaily) {
+    try { localStorage.setItem(todoResetDayKey, localDayStamp()); } catch (error) {}
+  }
+  todoList.resetDaily = next;
+  saveTodo();
+  syncTodoSettings();
+}
+
+function syncTodoSettings() {
+  const toggle = document.querySelector("#todo-reset-toggle");
+  if (toggle) toggle.checked = todoList.resetDaily;
+  const clear = document.querySelector("#todo-clear-done");
+  if (clear) clear.disabled = !todoList.items.some((item) => item.done);
+}
+
+const todoListElement = document.querySelector("#todo-list");
+if (todoListElement) {
+  todoListElement.addEventListener("change", (event) => {
+    const checkbox = event.target instanceof Element ? event.target.closest(".todo-check") : null;
+    const row = checkbox ? checkbox.closest("[data-todo-id]") : null;
+    if (row) setTodoDone(row.dataset.todoId, checkbox.checked);
+  });
+  todoListElement.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-todo-remove]") : null;
+    if (button) removeTodo(button.dataset.todoRemove);
+  });
+}
+
+const todoForm = document.querySelector("#todo-form");
+const todoInput = document.querySelector("#todo-input");
+if (todoForm) {
+  todoForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    addTodo(todoInput ? todoInput.value : "");
+    if (todoInput) {
+      todoInput.value = "";
+      todoInput.focus();
+    }
+  });
+}
+
+document.querySelector("#todo-reset-toggle")?.addEventListener("change", (event) => {
+  setTodoDailyReset(event.target.checked);
+});
+document.querySelector("#todo-clear-done")?.addEventListener("click", clearDoneTodos);
+
+renderTodo();
+applyTodoDailyReset();
+window.setInterval(applyTodoDailyReset, 60 * 1000);
+window.addEventListener("storage", (event) => {
+  if (event.key !== todoStorageKey) return;
+  todoList = readTodo();
+  renderTodo();
+});
+
+// --- World clock widget ---
+
+const worldClockStorageKey = "stillroom-world-clock";
+const worldClockMinCities = 2;
+const worldClockMaxCities = 4;
+const worldClockDefaultCities = ["london", "new-york", "tokyo"];
+const WORLD_CLOCK_CITIES = [
+  { id: "new-york", label: "New York", zone: "America/New_York" },
+  { id: "los-angeles", label: "Los Angeles", zone: "America/Los_Angeles" },
+  { id: "chicago", label: "Chicago", zone: "America/Chicago" },
+  { id: "toronto", label: "Toronto", zone: "America/Toronto" },
+  { id: "mexico-city", label: "Mexico City", zone: "America/Mexico_City" },
+  { id: "sao-paulo", label: "São Paulo", zone: "America/Sao_Paulo" },
+  { id: "london", label: "London", zone: "Europe/London" },
+  { id: "paris", label: "Paris", zone: "Europe/Paris" },
+  { id: "berlin", label: "Berlin", zone: "Europe/Berlin" },
+  { id: "madrid", label: "Madrid", zone: "Europe/Madrid" },
+  { id: "rome", label: "Rome", zone: "Europe/Rome" },
+  { id: "istanbul", label: "Istanbul", zone: "Europe/Istanbul" },
+  { id: "dubai", label: "Dubai", zone: "Asia/Dubai" },
+  { id: "mumbai", label: "Mumbai", zone: "Asia/Kolkata" },
+  { id: "singapore", label: "Singapore", zone: "Asia/Singapore" },
+  { id: "hong-kong", label: "Hong Kong", zone: "Asia/Hong_Kong" },
+  { id: "seoul", label: "Seoul", zone: "Asia/Seoul" },
+  { id: "tokyo", label: "Tokyo", zone: "Asia/Tokyo" },
+  { id: "sydney", label: "Sydney", zone: "Australia/Sydney" },
+  { id: "auckland", label: "Auckland", zone: "Pacific/Auckland" },
+  { id: "cape-town", label: "Cape Town", zone: "Africa/Johannesburg" }
+];
+
+function readWorldClock() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(worldClockStorageKey) || "null");
+    if (Array.isArray(parsed)) {
+      const unique = [...new Set(parsed.filter((id) => WORLD_CLOCK_CITIES.some((city) => city.id === id)))]
+        .slice(0, worldClockMaxCities);
+      if (unique.length >= worldClockMinCities) return unique;
+    }
+  } catch (error) {
+    /* Fall back to the default cities. */
+  }
+  return [...worldClockDefaultCities];
+}
+
+let worldClockCities = readWorldClock();
+
+function saveWorldClock() {
+  try {
+    localStorage.setItem(worldClockStorageKey, JSON.stringify(worldClockCities));
+  } catch (error) {
+    console.error("Couldn't save the world clock cities:", error);
+  }
+}
+
+/* Each city reads its own zone, in the same 12h/24h shape as the main clock. */
+function worldClockTime(zone) {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      timeZone: zone,
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: timeFormat === "12h"
+    }).format(new Date());
+  } catch (error) {
+    return "—";
+  }
+}
+
+function renderWorldClock() {
+  const body = document.querySelector("#world-clock-body");
+  if (!body) return;
+  body.replaceChildren(...worldClockCities.map((id) => {
+    const city = WORLD_CLOCK_CITIES.find((entry) => entry.id === id);
+    const row = document.createElement("div");
+    row.className = "world-clock-row";
+    const name = document.createElement("span");
+    name.className = "world-clock-city";
+    name.textContent = city ? city.label : id;
+    const time = document.createElement("span");
+    time.className = "world-clock-time";
+    time.textContent = city ? worldClockTime(city.zone) : "—";
+    row.append(name, time);
+    return row;
+  }));
+}
+
+function syncWorldClockSettings() {
+  const host = document.querySelector("#world-clock-cities");
+  if (!host) return;
+  host.replaceChildren(...worldClockCities.map((id, index) => {
+    const row = document.createElement("div");
+    row.className = "world-clock-editor-row";
+    const select = document.createElement("select");
+    select.dataset.worldClockIndex = String(index);
+    select.setAttribute("aria-label", "World clock city");
+    for (const city of WORLD_CLOCK_CITIES) {
+      const option = document.createElement("option");
+      option.value = city.id;
+      option.textContent = city.label;
+      option.disabled = city.id !== id && worldClockCities.includes(city.id);
+      select.append(option);
+    }
+    select.value = id;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "option-setting-button";
+    remove.dataset.worldClockRemove = String(index);
+    remove.textContent = "Remove";
+    remove.disabled = worldClockCities.length <= worldClockMinCities;
+    if (remove.disabled) remove.title = "The card keeps at least two cities";
+    row.append(select, remove);
+    return row;
+  }));
+  const add = document.querySelector("#world-clock-add");
+  if (add) add.disabled = worldClockCities.length >= worldClockMaxCities;
+}
+
+function setWorldClockCity(index, id) {
+  if (!WORLD_CLOCK_CITIES.some((city) => city.id === id)) return;
+  if (worldClockCities.includes(id)) return;
+  worldClockCities[index] = id;
+  saveWorldClock();
+  renderWorldClock();
+  syncWorldClockSettings();
+}
+
+function addWorldClockCity() {
+  if (worldClockCities.length >= worldClockMaxCities) {
+    showToast(`The card holds ${worldClockMaxCities} cities`);
+    return;
+  }
+  const next = WORLD_CLOCK_CITIES.find((city) => !worldClockCities.includes(city.id));
+  if (!next) return;
+  worldClockCities = [...worldClockCities, next.id];
+  saveWorldClock();
+  renderWorldClock();
+  syncWorldClockSettings();
+}
+
+function removeWorldClockCity(index) {
+  if (worldClockCities.length <= worldClockMinCities) {
+    showToast("The card keeps at least two cities");
+    return;
+  }
+  worldClockCities = worldClockCities.filter((_, position) => position !== index);
+  saveWorldClock();
+  renderWorldClock();
+  syncWorldClockSettings();
+}
+
+const worldClockEditor = document.querySelector("#world-clock-cities");
+if (worldClockEditor) {
+  worldClockEditor.addEventListener("change", (event) => {
+    const select = event.target instanceof Element ? event.target.closest("[data-world-clock-index]") : null;
+    if (select) setWorldClockCity(Number(select.dataset.worldClockIndex), select.value);
+  });
+  worldClockEditor.addEventListener("click", (event) => {
+    const button = event.target instanceof Element ? event.target.closest("[data-world-clock-remove]") : null;
+    if (button) removeWorldClockCity(Number(button.dataset.worldClockRemove));
+  });
+}
+document.querySelector("#world-clock-add")?.addEventListener("click", addWorldClockCity);
+
+renderWorldClock();
+syncWorldClockSettings();
+window.setInterval(renderWorldClock, 10 * 1000);
+window.addEventListener("storage", (event) => {
+  if (event.key !== worldClockStorageKey) return;
+  worldClockCities = readWorldClock();
+  renderWorldClock();
+  syncWorldClockSettings();
+});
+
+// --- Most visited & bookmarks widget ---
+
+const recentSourceKey = "stillroom-recent-source";
+const recentFolderKey = "stillroom-recent-folder";
+const recentMaxTiles = 8;
+let recentSource = "top";
+let recentFolderId = "";
+let recentFoldersLoaded = false;
+try {
+  recentSource = localStorage.getItem(recentSourceKey) === "bookmark" ? "bookmark" : "top";
+  recentFolderId = localStorage.getItem(recentFolderKey) || "";
+} catch (error) {
+  /* The defaults are fine. */
+}
+
+function chromeArea(name) {
+  return typeof chrome !== "undefined" && chrome[name] ? chrome[name] : null;
+}
+
+/* The tiles are the quick access bar's own anchors, so a site looks the same
+   here: its favicon, or its initial until the picture arrives. */
+async function loadRecentLinks() {
+  if (recentSource === "bookmark") {
+    const bookmarks = chromeArea("bookmarks");
+    if (!bookmarks || typeof bookmarks.getChildren !== "function") {
+      return { links: [], note: "Reload the extension to let it read your bookmarks." };
+    }
+    try {
+      const children = await bookmarks.getChildren(recentFolderId || "1");
+      return {
+        links: children
+          .filter((node) => node && node.url)
+          .slice(0, recentMaxTiles)
+          .map((node) => ({ key: `recent-bm-${node.id}`, label: node.title || "", url: node.url }))
+      };
+    } catch (error) {
+      return { links: [], note: "That folder could not be read." };
+    }
+  }
+  const topSites = chromeArea("topSites");
+  if (!topSites || typeof topSites.get !== "function") {
+    return { links: [], note: "Reload the extension to let it read your most visited sites." };
+  }
+  try {
+    const sites = await topSites.get();
+    return {
+      links: sites
+        .slice(0, recentMaxTiles)
+        .map((site, index) => ({ key: `recent-top-${index}`, label: site.title || "", url: site.url }))
+    };
+  } catch (error) {
+    return { links: [], note: "Chrome has no top sites for this profile yet." };
+  }
+}
+
+let recentRenderToken = 0;
+
+async function renderRecent() {
+  const tiles = document.querySelector("#recent-tiles");
+  if (!tiles) return;
+  const token = ++recentRenderToken;
+  const { links, note } = await loadRecentLinks();
+  if (token !== recentRenderToken) return;
+  tiles.replaceChildren(...links.map((link) => quickLinkAnchor(link)));
+  tiles.hidden = links.length === 0;
+  const empty = document.querySelector("#recent-empty");
+  if (empty) {
+    empty.textContent = note || (recentSource === "bookmark" ? "That folder has no bookmarks yet." : "Nothing to show yet.");
+    empty.hidden = links.length > 0;
+  }
+  const title = document.querySelector("#recent-title");
+  if (title) title.textContent = recentSource === "bookmark" ? "Bookmarks" : "Most visited";
+}
+
+/* Every folder in the bookmark tree, named by its path so two "Work" folders
+   can still be told apart. */
+async function fillRecentFolderOptions() {
+  const select = document.querySelector("#recent-folder");
+  if (!select) return;
+  const bookmarks = chromeArea("bookmarks");
+  const folders = [];
+  if (bookmarks && typeof bookmarks.getTree === "function") {
+    try {
+      const tree = await bookmarks.getTree();
+      const walk = (nodes, trail) => {
+        for (const node of nodes || []) {
+          /* Leaf bookmarks are not folders; an empty folder still is, so it can
+             be picked and filled later. */
+          if (!node || node.url) continue;
+          const label = (node.title || "").trim();
+          const path = label ? [...trail, label] : trail;
+          if (label) folders.push({ id: node.id, label: path.join(" / ") });
+          walk(Array.isArray(node.children) ? node.children : [], path);
+        }
+      };
+      walk(tree, []);
+    } catch (error) {
+      /* Leave the select with whatever it had. */
+    }
+  }
+  if (!folders.length) {
+    select.replaceChildren();
+    select.disabled = true;
+    return;
+  }
+  select.disabled = false;
+  select.replaceChildren(...folders.map((folder) => {
+    const option = document.createElement("option");
+    option.value = folder.id;
+    option.textContent = folder.label;
+    return option;
+  }));
+  if (folders.some((folder) => folder.id === recentFolderId)) select.value = recentFolderId;
+  else {
+    recentFolderId = select.value;
+    try { localStorage.setItem(recentFolderKey, recentFolderId); } catch (error) {}
+  }
+  recentFoldersLoaded = true;
+}
+
+function syncRecentSettings() {
+  const source = document.querySelector("#recent-source");
+  if (source) source.value = recentSource;
+  const row = document.querySelector("#recent-folder-row");
+  if (row) row.hidden = recentSource !== "bookmark";
+  if (recentSource === "bookmark" && !recentFoldersLoaded) fillRecentFolderOptions();
+}
+
+const recentSourceSelect = document.querySelector("#recent-source");
+if (recentSourceSelect) {
+  recentSourceSelect.addEventListener("change", () => {
+    recentSource = recentSourceSelect.value === "bookmark" ? "bookmark" : "top";
+    try { localStorage.setItem(recentSourceKey, recentSource); } catch (error) {}
+    syncRecentSettings();
+    renderRecent();
+  });
+}
+
+const recentFolderSelect = document.querySelector("#recent-folder");
+if (recentFolderSelect) {
+  recentFolderSelect.addEventListener("change", () => {
+    recentFolderId = recentFolderSelect.value;
+    try { localStorage.setItem(recentFolderKey, recentFolderId); } catch (error) {}
+    renderRecent();
+  });
+}
+
+renderRecent();
+syncRecentSettings();
+window.setInterval(() => {
+  if (document.visibilityState === "hidden") return;
+  if (!widgetState || !widgetState.recent || !widgetState.recent.visible) return;
+  renderRecent();
+}, 5 * 60 * 1000);
+window.addEventListener("storage", (event) => {
+  if (event.key !== recentSourceKey && event.key !== recentFolderKey) return;
+  try {
+    recentSource = localStorage.getItem(recentSourceKey) === "bookmark" ? "bookmark" : "top";
+    recentFolderId = localStorage.getItem(recentFolderKey) || "";
+  } catch (error) {}
+  syncRecentSettings();
+  renderRecent();
+});
+
 // --- Orientation used for photo widgets added later (never existing ones) ---
 
 /* Orientation is per widget and applies live: flipping the buttons in a
@@ -9208,7 +12496,7 @@ function mountMediaWidget(id, stored) {
   element.dataset.widget = id;
   element.setAttribute("aria-label", `${noun} widget ${mediaWidgetNumber(id)}`);
   const mediaMarkup = kind === "video"
-    ? `<video class="media-widget-video" autoplay loop muted playsinline></video>`
+    ? `<img class="media-widget-image" alt=""><video class="media-widget-video" autoplay loop muted playsinline></video>`
     : `<img class="media-widget-image" alt="">`;
   const changeIcon = kind === "video"
     ? `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="m15.5 10.5 5.5-3v9l-5.5-3"/></svg>`
@@ -9344,32 +12632,83 @@ function releaseMediaObjectUrl(id) {
   }
 }
 
+/* A video widget follows the performance profile too: on High it loops, on Low
+   it holds a single decoded frame so the widget still shows its picture. */
+function settleMediaVideoPlayback(video) {
+  if (!video) return;
+  if (performanceFeature("videoWidgets")) {
+    video.autoplay = true;
+    video.loop = true;
+    if (widgetVideoShouldHold(video)) video.pause();
+    else video.play().catch(() => {});
+    return;
+  }
+  video.autoplay = false;
+  video.pause();
+  const seek = () => {
+    try { video.currentTime = Math.min(0.2, (video.duration || 0) / 2 || 0.2); } catch (error) { /* not ready */ }
+  };
+  if (video.readyState >= 1) seek();
+  else video.addEventListener("loadedmetadata", seek, { once: true });
+}
+
 function renderMediaWidget(id) {
   const element = widgetElements[id];
   const state = widgetState && widgetState[id];
   if (!element || !state) return;
   const has = isVideoWidgetId(id) ? Boolean(state.hasVideo) : Boolean(state.hasPhoto);
   element.classList.toggle("has-media", has);
-  const media = element.querySelector(".media-widget-image, .media-widget-video");
-  if (!media) return;
+  const video = element.querySelector(".media-widget-video");
+  const image = element.querySelector(".media-widget-image");
+  if (!video && !image) return;
+
+  const clear = () => {
+    element.classList.remove("is-still");
+    if (video) {
+      video.removeAttribute("src");
+      try { video.load(); } catch (error) { /* nothing to unload */ }
+    }
+    if (image) image.removeAttribute("src");
+  };
+
+  /* A video widget can also hold a GIF. It is drawn as a still picture then:
+     a <video> element has no frame to show for it. A photo widget only ever
+     has an <img>, so a normal picture is painted there. */
+  const paint = (src) => {
+    const still = isGifSource(src);
+    element.classList.toggle("is-still", still);
+    const url = mediaDisplayUrl(id, src);
+    if (still || !video) {
+      if (video) {
+        video.removeAttribute("src");
+        try { video.load(); } catch (error) { /* nothing to unload */ }
+      }
+      if (image) image.src = url;
+      return;
+    }
+    if (image) image.removeAttribute("src");
+    video.src = url;
+    settleMediaVideoPlayback(video);
+  };
+
   if (!has) {
     releaseMediaObjectUrl(id);
-    media.removeAttribute("src");
+    clear();
     return;
   }
   const cached = photoImageCache.get(id);
   if (cached) {
-    media.src = mediaDisplayUrl(id, cached);
+    paint(cached);
     return;
   }
-  media.removeAttribute("src");
+  clear();
   readPhotoImage(id)
     .then((src) => {
-      if (!src || !media.isConnected) return;
+      if (!src || !element.isConnected) return;
       photoImageCache.set(id, src);
       const stateNow = widgetState[id];
       const stillHas = isVideoWidgetId(id) ? stateNow.hasVideo : stateNow.hasPhoto;
-      if (stillHas) media.src = mediaDisplayUrl(id, src);
+      if (stillHas) paint(src);
     })
     .catch((error) => console.error(`Couldn't load the ${mediaWidgetKind(id)}:`, error));
 }
@@ -9394,11 +12733,13 @@ function withPhotoImageStore(mode, run) {
 }
 
 function writePhotoImage(id, data) {
+  backupWidgetMediaMeasurement = null;
   return withPhotoImageStore("readwrite", (store) => store.put({ id, data }));
 }
 
 function deletePhotoImage(id) {
   photoImageCache.delete(id);
+  backupWidgetMediaMeasurement = null;
   return withPhotoImageStore("readwrite", (store) => store.delete(id));
 }
 
@@ -9425,7 +12766,7 @@ function openMediaPicker(id) {
   pendingPhotoPickerId = id;
   const kind = mediaWidgetKind(id);
   const fileInput = document.querySelector("#widget-photo-file");
-  if (fileInput) fileInput.accept = kind === "video" ? "video/*" : "image/*";
+  if (fileInput) fileInput.accept = kind === "video" ? "video/*,image/gif,.gif" : "image/*,.gif";
   const picker = document.querySelector("#widget-photo-picker");
   if (picker && !picker.open) picker.showModal();
   showMediaPickerSources();
@@ -9476,7 +12817,9 @@ function showStoredWallpapers() {
         .filter(Boolean);
   const userItems = (savedWallpapers || []).filter((wallpaper) => {
     if (!wallpaper || wallpaper.isBuiltin) return false;
-    return kind === "video" ? wallpaper.type === "video" : wallpaper.type !== "video";
+    // A GIF is a picture, but a video widget can hold one too (as a still).
+    if (kind === "video") return wallpaper.type === "video" || isGifSource(wallpaperFileUrl(wallpaper));
+    return wallpaper.type !== "video";
   });
 
   const sections = [
@@ -9511,19 +12854,38 @@ function showStoredWallpapers() {
       section.items.forEach((wallpaper) => {
         const src = kind === "video" ? (wallpaper.dataUrl || wallpaper.imageUrl || "") : wallpaperFileUrl(wallpaper);
         if (!src) return;
+        const gif = isGifSource(src);
         const button = document.createElement("button");
         button.type = "button";
         button.className = "widget-photo-picker-item";
         const name = wallpaper.name || "Stored wallpaper";
         button.title = name;
         button.setAttribute("aria-label", `Use ${name} as the ${kind}`);
-        if (kind === "video") {
-          const video = document.createElement("video");
-          video.muted = true;
-          video.playsInline = true;
-          video.preload = "metadata";
-          video.src = src;
-          button.appendChild(video);
+        if (gif) {
+          /* A still first frame, like the video tiles. */
+          const image = document.createElement("img");
+          image.alt = "";
+          image.loading = "lazy";
+          gifStillFrame(src).then((still) => {
+            if (image.isConnected) image.src = still || src;
+          });
+          button.appendChild(image);
+        } else if (kind === "video") {
+          /* A still frame, exactly like a GIF tile: a <video> sitting on its
+             first frame is usually black. */
+          const image = document.createElement("img");
+          image.alt = "";
+          button.appendChild(image);
+          const poster = videoCardPosterCache.get(wallpaper.id) || "";
+          if (poster) {
+            image.src = poster;
+          } else {
+            videoStillFrame(src).then((still) => {
+              if (!still || !image.isConnected) return;
+              videoCardPosterCache.set(wallpaper.id, still);
+              image.src = still;
+            });
+          }
         } else {
           const image = document.createElement("img");
           image.alt = "";
@@ -9616,6 +12978,10 @@ function addMediaWidget(kind) {
   captureMediaNatural(id);
   const defaults = widgetDefaults();
   if (defaults[id]) widgetState[id] = defaults[id];
+  // A new widget joins the stack at the top: once anything has been sent to
+  // the front or back the rest carry small numbers, and a plain 0 would leave
+  // the newcomer buried underneath them. The renumber keeps it bounded.
+  setWidgetStacking(id, "front", false);
   createMediaSettingsRow(id);
   saveWidgetState();
   applyWidgetPositions();
@@ -9666,6 +13032,413 @@ function clearMediaSource(id) {
   showToast(kind === "video" ? `Video deleted from ${label}` : `Picture deleted from ${label}`);
 }
 
+/* ---------- saved layouts ----------
+
+   A preset is a snapshot of the widget layer as it is right now: which widgets
+   are showing, their rects and their stacking. It lives in an ordinary
+   `stillroom-` key, so it rides along in a backup and the sync folder like the
+   rest of the widget state. Rects are stored in the frame they were captured
+   in; restoring in a differently sized window scales the positions (a size is
+   the user's choice, so widths and heights are kept) and lets the usual clamp
+   keep everything on screen. Widgets added after a preset was saved are not in
+   it, so they keep their own place rather than being hidden by a restore. */
+const widgetPresetStorageKey = "stillroom-widget-presets";
+const widgetPresetLimit = 12;
+
+function readWidgetPresets() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(widgetPresetStorageKey) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((entry) => entry && typeof entry.id === "string" && typeof entry.name === "string"
+      && entry.widgets && typeof entry.widgets === "object");
+  } catch (error) {
+    console.error("Couldn't read the saved layouts:", error);
+    return [];
+  }
+}
+
+function writeWidgetPresets(presets) {
+  try {
+    localStorage.setItem(widgetPresetStorageKey, JSON.stringify(presets));
+    return true;
+  } catch (error) {
+    console.error("Couldn't save the layouts:", error);
+    showToast("Couldn't save the layout");
+    return false;
+  }
+}
+
+function renderWidgetPresets() {
+  const list = document.querySelector("#widget-layout-preset-list");
+  const empty = document.querySelector("#widget-layout-preset-empty");
+  if (!list) return;
+  const presets = readWidgetPresets();
+  list.replaceChildren();
+  for (const preset of presets) {
+    const row = document.createElement("div");
+    row.className = "widget-layout-preset-row";
+
+    const copy = document.createElement("div");
+    copy.className = "widget-layout-preset-copy";
+    const name = document.createElement("strong");
+    name.textContent = preset.name;
+    const meta = document.createElement("span");
+    const showing = Object.values(preset.widgets).filter((entry) => entry && entry.visible).length;
+    const saved = Number.isFinite(preset.savedAt)
+      ? new Date(preset.savedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })
+      : "";
+    meta.textContent = `${showing} widget${showing === 1 ? "" : "s"} showing${saved ? ` · ${saved}` : ""}`;
+    copy.append(name, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "widget-layout-preset-actions";
+    const apply = document.createElement("button");
+    apply.type = "button";
+    apply.className = "option-setting-button";
+    apply.dataset.presetApply = preset.id;
+    apply.textContent = "Apply";
+    apply.setAttribute("aria-label", `Apply layout ${preset.name}`);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "option-setting-button is-danger";
+    remove.dataset.presetDelete = preset.id;
+    remove.textContent = "Delete";
+    remove.setAttribute("aria-label", `Delete layout ${preset.name}`);
+    actions.append(apply, remove);
+
+    row.append(copy, actions);
+    list.append(row);
+  }
+  if (empty) empty.hidden = presets.length > 0;
+}
+
+function saveCurrentWidgetPreset() {
+  if (!widgetState) return;
+  const presets = readWidgetPresets();
+  if (presets.length >= widgetPresetLimit) {
+    showToast(`You can keep ${widgetPresetLimit} layouts — delete one first`);
+    return;
+  }
+  const input = document.querySelector("#widget-layout-preset-name");
+  const typed = input ? input.value.trim() : "";
+  const name = (typed || `Layout ${presets.length + 1}`).slice(0, 32);
+  const view = widgetBounds();
+  const ref = layoutRef && layoutRef.w > 0 && layoutRef.h > 0 ? layoutRef : view;
+  const widgets = {};
+  for (const id of WIDGET_IDS) {
+    const state = widgetState[id];
+    if (!state) continue;
+    widgets[id] = {
+      visible: Boolean(state.visible),
+      x: Math.round(state.x),
+      y: Math.round(state.y),
+      w: Math.round(state.w),
+      h: Math.round(state.h),
+      z: Number.isFinite(state.z) ? state.z : 0
+    };
+  }
+  presets.push({
+    id: `preset-${Date.now().toString(36)}`,
+    name,
+    savedAt: Date.now(),
+    ref: { w: ref.w, h: ref.h },
+    widgets
+  });
+  if (!writeWidgetPresets(presets)) return;
+  if (input) input.value = "";
+  renderWidgetPresets();
+  showToast(`Layout saved: ${name}`);
+}
+
+function applyWidgetPreset(presetId) {
+  const preset = readWidgetPresets().find((entry) => entry.id === presetId);
+  if (!preset || !widgetState) return;
+  const view = widgetBounds();
+  const frame = layoutRef && layoutRef.w > 0 && layoutRef.h > 0 ? layoutRef : view;
+  const sourceW = preset.ref && preset.ref.w > 0 ? preset.ref.w : frame.w;
+  const sourceH = preset.ref && preset.ref.h > 0 ? preset.ref.h : frame.h;
+  const sx = sourceW > 0 ? frame.w / sourceW : 1;
+  const sy = sourceH > 0 ? frame.h / sourceH : 1;
+  let restored = 0;
+  for (const [id, saved] of Object.entries(preset.widgets)) {
+    const state = widgetState[id];
+    if (!state || !saved || typeof saved !== "object") continue;
+    if (typeof saved.visible === "boolean") state.visible = saved.visible;
+    if (Number.isFinite(saved.x)) state.x = Math.round(saved.x * sx);
+    if (Number.isFinite(saved.y)) state.y = Math.round(saved.y * sy);
+    if (Number.isFinite(saved.w)) state.w = Math.round(saved.w);
+    if (Number.isFinite(saved.h)) state.h = Math.round(saved.h);
+    if (Number.isFinite(saved.z)) state.z = saved.z;
+    clampWidgetRect(id, { width: frame.w, height: frame.h });
+    restored += 1;
+  }
+  if (!restored) {
+    showToast("That layout has no widgets this page can show");
+    return;
+  }
+  saveWidgetState();
+  applyWidgetPositions();
+  syncWidgetsSettingsUI();
+  showToast(`Layout applied: ${preset.name}`);
+}
+
+function deleteWidgetPreset(presetId) {
+  const presets = readWidgetPresets();
+  const preset = presets.find((entry) => entry.id === presetId);
+  if (!preset) return;
+  if (!writeWidgetPresets(presets.filter((entry) => entry.id !== presetId))) return;
+  renderWidgetPresets();
+  showToast(`Layout removed: ${preset.name}`);
+}
+
+function wireWidgetPresets() {
+  const input = document.querySelector("#widget-layout-preset-name");
+  const save = document.querySelector("#widget-layout-preset-save");
+  const list = document.querySelector("#widget-layout-preset-list");
+  if (save && !save.dataset.wired) {
+    save.dataset.wired = "1";
+    save.addEventListener("click", saveCurrentWidgetPreset);
+  }
+  if (input && !input.dataset.wired) {
+    input.dataset.wired = "1";
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      saveCurrentWidgetPreset();
+    });
+  }
+  if (list && !list.dataset.wired) {
+    list.dataset.wired = "1";
+    list.addEventListener("click", (event) => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.dataset.presetApply) applyWidgetPreset(button.dataset.presetApply);
+      else if (button.dataset.presetDelete) deleteWidgetPreset(button.dataset.presetDelete);
+    });
+  }
+  renderWidgetPresets();
+}
+
+/* ---------- find a widget from the top of Settings ----------
+
+   The dialog carries one filter above every panel: typing lists the widgets
+   whose name, description or dropdown setting matches, and choosing one opens
+   the Widgets panel at that widget with its dropdown already down. It is a
+   jump, not a filter of the list, so nothing is hidden from the user. */
+const settingsWidgetFilter = document.querySelector("#settings-widget-filter");
+const settingsWidgetResults = document.querySelector("#settings-widget-results");
+const settingsWidgetClear = document.querySelector("#settings-widget-find-clear");
+let settingsFindMatches = [];
+let settingsFindActive = -1;
+
+/* The clock, date, weather card and weather note live in Time & Weather
+   rather than the Widgets list, so a match in either panel is a match. */
+function settingsWidgetItemFor(id) {
+  return document.querySelector(`#widgets-library [data-widget-item="${id}"]`)
+    || document.querySelector(`#time-weather-library [data-widget-item="${id}"]`)
+    || null;
+}
+
+/* Every label the widget's dropdown shows: option rows, sliders, text rows
+   and the group title. That is what "find a setting" searches through. */
+function settingsFindSettingLabels(id) {
+  /* Time & Weather carries its own copy of four widgets (and a setting row
+     such as Temperature unit that only lives there), so every copy is read
+     for matching even though the jump opens the Widgets panel's row. */
+  const labels = [];
+  document.querySelectorAll(`[data-widget-dropdown="${id}"]`).forEach((dropdown) => {
+    dropdown.querySelectorAll(".widget-option-row > span:first-child, .widget-transparency-row > span:first-child, .widget-text-row > span:first-child, .widget-transparency-title").forEach((element) => {
+      const text = (element.textContent || "").trim();
+      if (text) labels.push(text);
+    });
+  });
+  return [...new Set(labels)];
+}
+
+function settingsFindWidgets(query) {
+  const needle = query.trim().toLowerCase();
+  if (!needle) return [];
+  const matches = [];
+  for (const def of WIDGET_DEFS) {
+    const item = settingsWidgetItemFor(def.id);
+    if (!item) continue;
+    const description = item.querySelector(".widget-setting-copy p");
+    const label = def.label;
+    if (label.toLowerCase().includes(needle)) {
+      matches.push({ id: def.id, label, detail: description ? description.textContent.trim() : "", matched: "" });
+      continue;
+    }
+    const hit = settingsFindSettingLabels(def.id).find((text) => text.toLowerCase().includes(needle));
+    if (hit) matches.push({ id: def.id, label, detail: description ? description.textContent.trim() : "", matched: hit });
+  }
+  return matches.slice(0, 8);
+}
+
+function hideSettingsFindResults() {
+  settingsFindActive = -1;
+  if (settingsWidgetResults) {
+    settingsWidgetResults.hidden = true;
+    settingsWidgetResults.replaceChildren();
+  }
+  if (settingsWidgetFilter) settingsWidgetFilter.setAttribute("aria-expanded", "false");
+}
+
+function setSettingsFindActive(index) {
+  if (!settingsWidgetResults) return;
+  const buttons = [...settingsWidgetResults.querySelectorAll("[data-widget-find]")];
+  if (!buttons.length) {
+    settingsFindActive = -1;
+    return;
+  }
+  settingsFindActive = (index + buttons.length) % buttons.length;
+  buttons.forEach((button, position) => button.classList.toggle("is-active", position === settingsFindActive));
+  buttons[settingsFindActive].scrollIntoView({ block: "nearest" });
+}
+
+function renderSettingsFindResults() {
+  if (!settingsWidgetFilter || !settingsWidgetResults) return;
+  const query = settingsWidgetFilter.value;
+  if (settingsWidgetClear) settingsWidgetClear.hidden = !query;
+  if (!query.trim()) {
+    hideSettingsFindResults();
+    return;
+  }
+  settingsFindMatches = settingsFindWidgets(query);
+  settingsWidgetResults.replaceChildren();
+  if (!settingsFindMatches.length) {
+    const empty = document.createElement("p");
+    empty.className = "settings-widget-empty";
+    empty.textContent = `No widget or setting matches “${query.trim()}”`;
+    settingsWidgetResults.append(empty);
+  } else {
+    settingsFindMatches.forEach((match, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "settings-widget-result";
+      button.dataset.widgetFind = match.id;
+      button.setAttribute("role", "option");
+      button.setAttribute("aria-selected", index === 0 ? "true" : "false");
+      const label = document.createElement("strong");
+      label.textContent = match.label;
+      const detail = document.createElement("span");
+      detail.textContent = match.matched ? `Setting: ${match.matched}` : match.detail;
+      button.append(label, detail);
+      settingsWidgetResults.append(button);
+    });
+  }
+  settingsWidgetResults.hidden = false;
+  settingsWidgetFilter.setAttribute("aria-expanded", "true");
+  setSettingsFindActive(0);
+}
+
+/* Opening a widget from the finder always lands on its own dropdown, even when
+   the match was one setting row inside it. */
+function openWidgetDropdown(item) {
+  const dropdown = item.querySelector("[data-widget-dropdown]");
+  if (!dropdown) return;
+  dropdown.hidden = false;
+  item.classList.add("is-open");
+  const triangle = item.querySelector("[data-widget-triangle]");
+  if (triangle) triangle.setAttribute("aria-expanded", "true");
+}
+
+function openWidgetSettingItem(id) {
+  const item = settingsWidgetItemFor(id);
+  const dropdown = item ? item.querySelector("[data-widget-dropdown]") : null;
+  if (!item || !dropdown) return;
+  /* A photo or video widget lives inside the "Add …" item's dropdown, so that
+     one has to be open before its own row can be seen. */
+  const parentItem = item.parentElement && item.parentElement.closest("[data-widget-item]");
+  if (parentItem && parentItem !== item) openWidgetDropdown(parentItem);
+  openWidgetDropdown(item);
+  /* Scroll the settings panel, not the dialog: scrollIntoView would also drag
+     the sidebar and the finder box out of view. */
+  const content = item.closest(".settings-content");
+  const dialog = item.closest(".wallpaper-dialog");
+  if (content) {
+    const contentRect = content.getBoundingClientRect();
+    const itemRect = item.getBoundingClientRect();
+    const fullyVisible = itemRect.top >= contentRect.top && itemRect.bottom <= contentRect.bottom;
+    if (!fullyVisible) {
+      /* Centre it when it fits; a card with a long dropdown is taller than the
+         panel, so that one is pinned just under the top edge instead. */
+      const offset = itemRect.height < content.clientHeight
+        ? Math.max(0, (content.clientHeight - itemRect.height) / 2)
+        : 12;
+      content.scrollTop = Math.max(0, content.scrollTop + (itemRect.top - contentRect.top) - offset);
+    }
+  } else {
+    item.scrollIntoView({ block: "center" });
+  }
+  if (dialog) dialog.scrollTop = 0;
+  item.classList.add("is-found");
+  setTimeout(() => item.classList.remove("is-found"), 1800);
+}
+
+function jumpToWidgetSetting(id) {
+  const item = id ? settingsWidgetItemFor(id) : null;
+  if (!item) return;
+  if (settingsWidgetFilter) settingsWidgetFilter.value = "";
+  if (settingsWidgetClear) settingsWidgetClear.hidden = true;
+  hideSettingsFindResults();
+  if (item.closest("#widgets-library")) showWidgetsLibrary();
+  else showTimeWeatherLibrary();
+  openWidgetSettingItem(id);
+}
+
+function wireSettingsWidgetFinder() {
+  if (!settingsWidgetFilter) return;
+  settingsWidgetFilter.addEventListener("input", renderSettingsFindResults);
+  settingsWidgetFilter.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!settingsFindMatches.length) return;
+      event.preventDefault();
+      setSettingsFindActive(settingsFindActive + (event.key === "ArrowDown" ? 1 : -1));
+      [...settingsWidgetResults.querySelectorAll("[data-widget-find]")].forEach((button, index) => {
+        button.setAttribute("aria-selected", index === settingsFindActive ? "true" : "false");
+      });
+      return;
+    }
+    if (event.key === "Enter") {
+      if (!settingsFindMatches.length) return;
+      event.preventDefault();
+      const match = settingsFindMatches[settingsFindActive >= 0 ? settingsFindActive : 0];
+      if (match) jumpToWidgetSetting(match.id);
+      return;
+    }
+    if (event.key === "Escape" && !settingsWidgetResults.hidden) {
+      event.preventDefault();
+      event.stopPropagation();
+      hideSettingsFindResults();
+    }
+  });
+  if (settingsWidgetClear) {
+    settingsWidgetClear.addEventListener("click", () => {
+      settingsWidgetFilter.value = "";
+      settingsWidgetFilter.focus();
+      renderSettingsFindResults();
+    });
+  }
+  if (settingsWidgetResults) {
+    settingsWidgetResults.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-widget-find]");
+      if (button) jumpToWidgetSetting(button.dataset.widgetFind);
+    });
+  }
+  document.addEventListener("pointerdown", (event) => {
+    if (settingsWidgetResults && !settingsWidgetResults.hidden && !event.target.closest(".settings-widget-find")) {
+      hideSettingsFindResults();
+    }
+  });
+  if (typeof wallpaperDialog !== "undefined" && wallpaperDialog) {
+    wallpaperDialog.addEventListener("close", () => {
+      settingsWidgetFilter.value = "";
+      if (settingsWidgetClear) settingsWidgetClear.hidden = true;
+      hideSettingsFindResults();
+    });
+  }
+}
+
 // --- every widget dropdown ends with its own reset symbol ---
 
 function injectWidgetResetButtons() {
@@ -9680,6 +13453,52 @@ function injectWidgetResetButtons() {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg>
       </button>`;
     dropdown.appendChild(row);
+  });
+  injectWidgetStackButtons();
+  injectWidgetLockRows();
+}
+
+/* Stacking is the one action the right-click menu offers that a user with the
+   menu switched off cannot reach, so every widget's dropdown carries the same
+   two buttons, just above its reset symbol. */
+function injectWidgetStackButtons() {
+  document.querySelectorAll(".widget-setting-dropdown").forEach((dropdown) => {
+    if (dropdown.querySelector("[data-widget-stack-front]")) return;
+    const id = dropdown.dataset.widgetDropdown;
+    if (!id || id.startsWith("add-")) return; // "Add photo/video widget" rows stack nothing yet
+    const row = document.createElement("div");
+    row.className = "widget-option-row";
+    row.innerHTML = `
+      <span>Stacking</span>
+      <span class="widget-segmented" role="group" aria-label="Stacking for this widget">
+        <button type="button" class="option-setting-button" data-widget-stack-front="${id}">Bring to front</button>
+        <button type="button" class="option-setting-button" data-widget-stack-back="${id}">Send to back</button>
+      </span>`;
+    const resetRow = dropdown.querySelector(".widget-reset-row");
+    if (resetRow) resetRow.before(row);
+    else dropdown.appendChild(row);
+  });
+}
+
+/* A per-widget lock sits above the stacking buttons: placing a widget just
+   right and then freezing it is the common case, and the row is the way to
+   freeze one card without locking the whole layer. */
+function injectWidgetLockRows() {
+  document.querySelectorAll(".widget-setting-dropdown").forEach((dropdown) => {
+    if (dropdown.querySelector("[data-widget-lock]")) return;
+    const id = dropdown.dataset.widgetDropdown;
+    if (!id || id.startsWith("add-")) return; // Nothing placed yet to lock
+    const row = document.createElement("div");
+    row.className = "widget-option-row";
+    row.innerHTML = `
+      <span>Lock this widget</span>
+      <label class="toggle-switch">
+        <input type="checkbox" role="switch" data-widget-lock="${id}" aria-label="Lock this widget in place">
+      </label>`;
+    const stackRow = dropdown.querySelector("[data-widget-stack-front]");
+    const anchor = stackRow ? stackRow.closest(".widget-option-row") : dropdown.querySelector(".widget-reset-row");
+    if (anchor) anchor.before(row);
+    else dropdown.appendChild(row);
   });
 }
 
@@ -9816,6 +13635,13 @@ function wireWidgetSettingsControls() {
       resetSingleWidget(id);
     }
   });
+  wireAll("[data-widget-stack-front]", (button) => setWidgetStacking(button.dataset.widgetStackFront, "front"));
+  wireAll("[data-widget-stack-back]", (button) => setWidgetStacking(button.dataset.widgetStackBack, "back"));
+  document.querySelectorAll("[data-widget-lock]").forEach((toggle) => {
+    if (toggle.dataset.wired) return;
+    toggle.dataset.wired = "1";
+    toggle.addEventListener("change", () => setWidgetLocked(toggle.dataset.widgetLock, toggle.checked));
+  });
   wireAll("[data-media-orientation]", (button) => setMediaOrientation(button.dataset.mediaOrientation, button.dataset.orientation));
   wireAll("[data-media-upload]", (button) => openMediaPicker(button.dataset.mediaUpload));
   wireAll("[data-media-clear]", (button) => clearMediaSource(button.dataset.mediaClear));
@@ -9843,6 +13669,10 @@ function wireWidgetChrome(id) {
   const element = widgetElements[id];
   if (!element || element.dataset.chromeWired) return;
   element.dataset.chromeWired = "1";
+  /* Every widget is a stop in the tab order, so its keys can move it without
+     a mouse: Alt+arrows move, Alt+Shift+arrows resize, Alt+PageUp/PageDown
+     stack. Inner controls keep their own tab stops. */
+  element.tabIndex = 0;
 
   element.addEventListener("contextmenu", (event) => openWidgetContextMenu(event, id));
 
@@ -9855,6 +13685,84 @@ function wireWidgetChrome(id) {
 }
 
 for (const id of WIDGET_IDS) wireWidgetChrome(id);
+
+/* ---------- keyboard reach for the widget layer ---------- */
+
+let widgetKeyboardHintShown = false;
+const widgetKeyboardStep = 10;
+
+/* The fixed widgets are promoted in place, so they carry `is-widget` rather
+   than `data-widget`; the registry is the reliable way back to an id. */
+function widgetElementFromNode(node) {
+  let current = node;
+  while (current && current !== document.body) {
+    const id = WIDGET_IDS.find((entry) => widgetElements[entry] === current);
+    if (id) return { element: current, id };
+    current = current.parentElement;
+  }
+  return null;
+}
+
+function keyboardWidgetTarget() {
+  const active = document.activeElement;
+  if (!active) return null;
+  const found = widgetElementFromNode(active);
+  if (!found) return null;
+  /* Only the widget itself or its drag hand: typing inside the notes pad or a
+     to-do field must never move the box. */
+  if (active !== found.element && !active.closest("[data-drag-handle]")) return null;
+  return widgetState && widgetState[found.id] ? found : null;
+}
+
+document.addEventListener("keydown", (event) => {
+  if (!event.altKey || event.ctrlKey || event.metaKey) return;
+  const target = keyboardWidgetTarget();
+  if (!target) return;
+  const dialog = document.querySelector("#wallpaper-dialog");
+  if (dialog && dialog.open) return;
+  const { id } = target;
+
+  if (event.key === "PageUp" || event.key === "PageDown") {
+    event.preventDefault();
+    if (widgetIsLocked(id)) {
+      showToast("This widget is locked — unlock it in Settings → Widgets");
+      return;
+    }
+    setWidgetStacking(id, event.key === "PageUp" ? "front" : "back");
+    return;
+  }
+
+  const deltas = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const delta = deltas[event.key];
+  if (!delta) return;
+  event.preventDefault();
+  if (widgetIsLocked(id)) {
+    showToast("This widget is locked — unlock it in Settings → Widgets");
+    return;
+  }
+  rebaseLayoutRefToViewport();
+  const state = widgetState[id];
+  if (event.shiftKey) {
+    state.w += delta[0] * widgetKeyboardStep;
+    state.h += delta[1] * widgetKeyboardStep;
+  } else {
+    state.x += delta[0] * widgetKeyboardStep;
+    state.y += delta[1] * widgetKeyboardStep;
+  }
+  clampWidgetRect(id);
+  saveWidgetState();
+  applyWidgetPositions();
+});
+
+/* The keys are invisible otherwise; say them once, the first time a widget
+   takes keyboard focus. */
+document.addEventListener("focusin", (event) => {
+  if (widgetKeyboardHintShown) return;
+  const found = widgetElementFromNode(event.target);
+  if (!found || event.target !== found.element || !found.element.matches(":focus-visible")) return;
+  widgetKeyboardHintShown = true;
+  showToast("Keyboard: Alt+arrows move · Alt+Shift+arrows resize · Alt+PageUp/PageDown stack");
+});
 
 document.querySelectorAll("#widget-context-menu [data-widget-action]").forEach((button) => {
   button.addEventListener("click", () => handleWidgetContextAction(button.dataset.widgetAction));
@@ -9899,12 +13807,19 @@ const bindClick = (selector, handler) => {
 
 injectWidgetResetButtons();
 wireWidgetSettingsControls();
+wireWidgetPresets();
+wireSettingsWidgetFinder();
 wireQuickLinksControls();
 
 // --- Widgets section switches: right-click menu + settings card appearance ---
 const widgetRightclickToggle = document.querySelector("#widget-rightclick-toggle");
 if (widgetRightclickToggle) {
   widgetRightclickToggle.addEventListener("change", () => setWidgetRightclickEnabled(widgetRightclickToggle.checked));
+}
+
+const widgetLockToggle = document.querySelector("#widget-lock-toggle");
+if (widgetLockToggle) {
+  widgetLockToggle.addEventListener("change", () => setWidgetLayoutLocked(widgetLockToggle.checked));
 }
 
 const settingsCardTransparencyRange = document.querySelector("#settings-card-transparency");
@@ -9927,6 +13842,11 @@ if (forecastTomorrowToggle) {
 const forecastAfterToggle = document.querySelector("#forecast-after-toggle");
 if (forecastAfterToggle) {
   forecastAfterToggle.addEventListener("change", () => setForecastDays(forecastDays.tomorrow, forecastAfterToggle.checked));
+}
+const hourlyWeatherToggle = document.querySelector("#hourly-weather-toggle");
+if (hourlyWeatherToggle) {
+  hourlyWeatherToggle.checked = hourlyWeatherEnabled;
+  hourlyWeatherToggle.addEventListener("change", () => setHourlyWeather(hourlyWeatherToggle.checked));
 }
 
 // --- Greeting dropdown: custom text (empty = automatic by time of day) ---
@@ -10022,6 +13942,12 @@ if (photoFileInput) {
     const file = photoFileInput.files && photoFileInput.files[0];
     photoFileInput.value = "";
     if (!file || !pendingPhotoPickerId) return;
+    // A GIF is kept as the file it is: re-encoding it as a JPEG would freeze
+    // the animation, and both widget kinds can hold one.
+    if (isGifFile(file)) {
+      useMediaSource(file);
+      return;
+    }
     if (isVideoWidgetId(pendingPhotoPickerId)) {
       // Videos can't be re-encoded in the page; keep the file as it is (it
       // is stored as a Blob in IndexedDB), with a sane size ceiling.
@@ -10065,8 +13991,11 @@ function syncFocusMinutesUI() {
 function setFocusMinutes(minutes) {
   const duration = clampVal(Math.round(Number(minutes) || 0), 1, 999) * 60;
   stopTimer();
+  setFocusDone(false);
   configuredTimerDuration = duration;
   remainingSeconds = duration;
+  timerEndsAt = 0;
+  saveTimerState();
   try {
     localStorage.setItem(timerStorageKey, String(duration));
   } catch (error) {
@@ -10080,6 +14009,20 @@ function setFocusMinutes(minutes) {
 
 document.querySelectorAll("[data-focus-minutes]").forEach((button) => {
   button.addEventListener("click", () => setFocusMinutes(button.dataset.focusMinutes));
+});
+
+const focusAlertToggle = document.querySelector("#focus-alert-toggle");
+if (focusAlertToggle) {
+  focusAlertToggle.addEventListener("change", () => setFocusAlertEnabled(focusAlertToggle.checked));
+}
+
+/* A background tab's timer may only be checked a few times a minute; waking up
+   when the tab is shown again means the DONE state and the alert land the
+   moment the user looks, not on the next throttled tick. */
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (timerInterval === null) return;
+  tickTimer();
 });
 
 // --- "Edit widgets" in settings: close the dialog, then edit on the page ---
@@ -10139,6 +14082,7 @@ applyTheme();
 syncThemeChoices();
 applyThemeCustomization();
 applySettingsCardAppearance();
+applyPerformanceProfile();
 renderWeatherBar();
 
 /* Zen view initialises last: its rows are read from the widget registry, which
@@ -10243,6 +14187,7 @@ function showBackupLibrary() {
   backupSettingsTab.setAttribute("aria-current", "page");
   wallpaperDialog.style.display = "grid";
   syncBackupLastLine();
+  syncBackupMediaCost();
   folderSyncLabel();
   syncUndoUI();
   animateSettingsPanel(backupLibrary);
@@ -10259,6 +14204,11 @@ if (settingsNav) {
       tab.classList.remove("is-active");
       tab.removeAttribute("aria-current");
     });
+    // The performance panel owns its own view; every other section clears it
+    // here instead of each show* function having to know about it.
+    if (performanceLibrary && !event.target.closest("#performance-settings-tab")) {
+      performanceLibrary.hidden = true;
+    }
   }, true);
 }
 
@@ -10291,6 +14241,557 @@ if (shortcutsSettingsTab) {
   shortcutsSettingsTab.addEventListener("click", () => showShortcutsLibrary());
 }
 
+/* ---------- Performance panel ---------- */
+
+function showPerformanceLibrary() {
+  clearWallpaperNotice();
+  wallpaperEditor.hidden = true;
+  wallpaperLibrary.hidden = true;
+  musicLibrary.hidden = true;
+  quotesLibrary.hidden = true;
+  timeWeatherLibrary.hidden = true;
+  widgetsLibrary.hidden = true;
+  themesLibrary.hidden = true;
+  zenLibrary.hidden = true;
+  shortcutsLibrary.hidden = true;
+  backupLibrary.hidden = true;
+  performanceLibrary.hidden = false;
+  performanceSettingsTab.classList.add("is-active");
+  performanceSettingsTab.setAttribute("aria-current", "page");
+  wallpaperDialog.style.display = "grid";
+  renderPerformancePanel();
+  /* Sample after the panel's entrance animation settles, so the measurement
+     is the page's steady state rather than the arrival frame drop. */
+  setTimeout(samplePerformanceFrameRate, 700);
+  animateSettingsPanel(performanceLibrary);
+}
+
+if (performanceSettingsTab) {
+  performanceSettingsTab.addEventListener("click", () => showPerformanceLibrary());
+}
+
+function showAboutLibrary() {
+  clearWallpaperNotice();
+  wallpaperEditor.hidden = true;
+  aboutLibrary.hidden = false;
+  aboutSettingsTab.classList.add("is-active");
+  aboutSettingsTab.setAttribute("aria-current", "page");
+  wallpaperDialog.style.display = "grid";
+  animateSettingsPanel(aboutLibrary);
+}
+
+if (aboutSettingsTab) {
+  aboutSettingsTab.addEventListener("click", () => showAboutLibrary());
+}
+
+/* One address for the site, so moving it is a single edit. The printed line
+   drops the scheme and the trailing slash; the link keeps them. */
+if (aboutSiteLink && aboutSiteUrl) {
+  aboutSiteLink.href = SITE_URL;
+  aboutSiteUrl.textContent = SITE_URL.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
+/* Read the version from the manifest this copy was loaded from, so the panel
+   never claims a release it is not. */
+if (aboutVersion) {
+  const installedVersion = typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.getManifest
+    ? chrome.runtime.getManifest().version
+    : "";
+  aboutVersion.textContent = installedVersion ? `Version ${installedVersion}` : "";
+}
+
+/* A cheap read of what the machine says about itself. Cores and memory are the
+   only dependable signals a new tab gets; the OS motion preference and data
+   saver are honoured because both ask for less movement and less decoding. */
+/* Cores and memory are a guess; a short frame count is a measurement. It only
+   runs while the Performance panel is open and is reused for 20 seconds. */
+let performanceFrameRate = 0;
+let performanceFrameSampleAt = 0;
+let performanceFrameSampling = false;
+
+function samplePerformanceFrameRate(duration = 1200) {
+  if (performanceFrameSampling || document.hidden) return;
+  if (typeof requestAnimationFrame !== "function") return;
+  if (performanceFrameRate && Date.now() - performanceFrameSampleAt < 20000) return;
+  performanceFrameSampling = true;
+  const start = performance.now();
+  let frames = 0;
+  const tick = (now) => {
+    frames += 1;
+    if (now - start < duration) {
+      requestAnimationFrame(tick);
+      return;
+    }
+    performanceFrameSampling = false;
+    if (!performanceLibrary || performanceLibrary.hidden) return; // panel closed mid-sample
+    performanceFrameRate = Math.round((frames * 1000) / Math.max(1, now - start));
+    performanceFrameSampleAt = Date.now();
+    syncPerformanceSuggestion();
+  };
+  requestAnimationFrame(tick);
+}
+
+/* On battery and not charging, one level down is the honest suggestion. */
+let batterySnapshot = null;
+
+function watchBatteryLevel() {
+  if (typeof navigator.getBattery !== "function") return;
+  navigator.getBattery().then((battery) => {
+    const update = () => {
+      batterySnapshot = { level: battery.level, charging: battery.charging };
+      syncPerformanceSuggestion();
+    };
+    update();
+    battery.addEventListener("levelchange", update);
+    battery.addEventListener("chargingchange", update);
+  }).catch(() => { /* a desktop without a battery has nothing to watch */ });
+}
+
+function analyzePerformanceDevice() {
+  const cores = Math.max(1, Number(navigator.hardwareConcurrency) || 2);
+  const memory = Number(navigator.deviceMemory) || 0;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const saveData = Boolean(navigator.connection && navigator.connection.saveData);
+  const lowBattery = Boolean(batterySnapshot && !batterySnapshot.charging && batterySnapshot.level <= 0.2);
+  const reasons = [];
+  let tier = "high";
+  if (saveData || reducedMotion || cores <= 4 || (memory && memory <= 4)) {
+    tier = "low";
+    if (cores <= 4) reasons.push(`${cores} logical cores`);
+    if (memory && memory <= 4) reasons.push(`${memory} GB memory`);
+    if (reducedMotion) reasons.push("reduce motion is on in the OS");
+    if (saveData) reasons.push("data saver is on");
+  } else if (lowBattery) {
+    tier = "balanced";
+    reasons.push(`${Math.round(batterySnapshot.level * 100)}% battery, not charging`);
+  } else if (cores >= 12 && memory >= 8) {
+    tier = "very-high";
+    reasons.push(`${cores} logical cores`);
+    reasons.push(`${memory} GB memory`);
+  } else if (cores < 8 || (memory && memory < 8)) {
+    /* Mid-range: one decode at a time is fine, several at once is not. */
+    tier = "balanced";
+    reasons.push(`${cores} logical cores`);
+    if (memory) reasons.push(`${memory} GB memory`);
+  } else {
+    reasons.push(`${cores} logical cores`);
+    if (memory) reasons.push(`${memory} GB memory`);
+  }
+  return { tier, cores, memory, reasons };
+}
+
+/* Mark the level the device analysis points at, and keep it marked as the
+   profile changes. */
+function markSuggestedTier(tier) {
+  if (!performanceLibrary) return;
+  performanceLibrary.querySelectorAll("[data-perf-tier]").forEach((button) => {
+    button.classList.toggle("is-suggested", button.dataset.perfTier === tier);
+  });
+}
+
+function syncPerformanceSuggestion() {
+  if (!performanceSuggestion) return;
+  const info = analyzePerformanceDevice();
+  let target = info.tier;
+  let reason = info.reasons.join(" · ");
+  /* A measured frame rate outweighs the core count — it is the page itself
+     talking. It only ever pulls the advice towards Balanced, never towards a
+     heavier level, and never overrides a Low recommendation. */
+  const balancedRank = PERFORMANCE_TIERS.indexOf("balanced");
+  const slow = performanceFrameRate > 0 && performanceFrameRate < 45;
+  if (slow
+    && PERFORMANCE_TIERS.indexOf(perfSettings.tier) > balancedRank
+    && PERFORMANCE_TIERS.indexOf(target) > balancedRank) {
+    target = "balanced";
+    reason = `${performanceFrameRate} fps is under 45${reason ? ` · ${reason}` : ""}`;
+  }
+  markSuggestedTier(target);
+  performanceSuggestion.dataset.suggestedTier = target;
+  const suggested = PERFORMANCE_TIER_NAMES[target];
+  const details = reason ? ` (${reason})` : "";
+  const frameLine = performanceFrameRate > 0
+    ? ` This tab drew ${performanceFrameRate} fps with Settings open.`
+    : "";
+  if (target === perfSettings.tier) {
+    performanceSuggestion.innerHTML = `<span>Suggested for this device: <strong>${suggested}</strong>${details}. You are already on it.${frameLine}</span>`;
+    return;
+  }
+  /* Spell out the trade before it is made: "switching turns off video widgets
+     and editor previews" beats "try another level". */
+  const change = describeTierChange(perfSettings.tier, target);
+  performanceSuggestion.innerHTML = `<span>Suggested for this device: <strong>${suggested}</strong>${details}. You are on <strong>${PERFORMANCE_TIER_NAMES[perfSettings.tier]}</strong>${change ? `; switching ${change}` : ""}.${frameLine}</span>`
+    + ` <button class="option-setting-button" id="performance-use-suggested" type="button">Use ${suggested}</button>`;
+}
+
+const PERFORMANCE_TIER_NOTES = {
+  low: "At Low every heavy feature is switched off and pinned: live video holds a still frame, blur, animation and glow stop, and those toggles stay pale. Pick Balanced or High to switch them yourself.",
+  balanced: "At Balanced the wallpaper is the one clip that plays: video widgets and the editor preview hold their first frame, and Ultra effects, extra animations, live stored-wallpaper cards and the live day/night blend stay off — a night image still swaps in whole after sunset. Blur, animation and glow are still yours to switch.",
+  high: "At High every feature is yours to switch. The heavy ones start on, so the page looks as it always has; Extra animations is the one that starts off and is there when you want it.",
+  "very-high": "At Very high everything is pinned on: Ultra effects, extra animations and stored-wallpaper cards that play their videos and GIFs. Live wallpaper previews are the one extra switch you can turn off. Glass is 30% deeper, previews sharpen, cards lift further, panels pop in and photo wallpapers drift slowly. Pick it only when the machine never drops frames."
+};
+
+function syncPerformanceFootnote() {
+  if (!performanceFootnote) return;
+  const running = PERFORMANCE_FEATURES.filter((feature) => performanceFeature(feature.id)).length;
+  performanceFootnote.textContent = `${running} of ${PERFORMANCE_FEATURES.length} features are running. ${PERFORMANCE_TIER_NOTES[perfSettings.tier]} Changes apply straight away and are saved on this device. Widget blur sliders are untouched — this level only decides whether the blur pass runs.`;
+}
+
+function renderPerformancePanel() {
+  if (!performanceLibrary || performanceLibrary.hidden) return;
+  const tier = perfSettings.tier;
+  const locks = PERFORMANCE_LOCKS[tier] || {};
+  const changes = countTierChanges(tier);
+  syncPauseMediaUI();
+  performanceLibrary.querySelectorAll("[data-perf-tier]").forEach((button) => {
+    const active = button.dataset.perfTier === tier;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-checked", String(active));
+    /* Roving tab stop: Tab reaches the level you are on and the arrow keys
+       walk the rest, the way a real radio group behaves. */
+    button.tabIndex = active ? 0 : -1;
+    /* A level with hand edits is no longer its stock self, so its card says
+       how far it has drifted and the panel offers the way back. */
+    let note = button.querySelector(".performance-tier-change");
+    if (active && changes) {
+      if (!note) {
+        note = document.createElement("span");
+        note.className = "performance-tier-change";
+        button.append(note);
+      }
+      note.textContent = `${changes} change${changes === 1 ? "" : "s"} from defaults`;
+    } else if (note) {
+      note.remove();
+    }
+  });
+  if (performanceFeatureList) {
+    performanceFeatureList.innerHTML = PERFORMANCE_FEATURE_GROUPS.map((group) => {
+      const rows = PERFORMANCE_FEATURES.filter((feature) => feature.group === group.id).map((feature) => {
+        const locked = Object.prototype.hasOwnProperty.call(locks, feature.id);
+        const onlyHere = feature.only && feature.only !== tier;
+        const lockLabel = onlyHere
+          ? `${PERFORMANCE_TIER_NAMES[feature.only]} only`
+          : locked
+            ? (locks[feature.id] === "on" ? "Included" : "Pinned off")
+            : "";
+        const on = performanceFeature(feature.id);
+        return `<div class="performance-feature${locked ? " is-locked" : ""}" data-perf-feature="${feature.id}">
+          <div class="performance-feature-copy">
+            <strong>${feature.label}</strong>
+            <p>${feature.desc}</p>
+          </div>
+          <span class="performance-cost">${feature.cost}</span>
+          ${locked ? `<span class="performance-lock-note">${lockLabel}</span>` : ""}
+          <label class="toggle-switch"${locked ? ` title="${lockLabel} at ${PERFORMANCE_TIER_NAMES[tier]} — pick another level to change it"` : ""}>
+            <input type="checkbox" role="switch" data-perf-toggle="${feature.id}" aria-label="${feature.label}"${on ? " checked" : ""}${locked ? " disabled" : ""}>
+          </label>
+        </div>`;
+      }).join("");
+      return `<div class="performance-feature-group"><h4>${group.label}</h4>${rows}</div>`;
+    }).join("");
+  }
+  syncPerformanceSuggestion();
+  syncPerformanceFootnote();
+  syncPerformanceAdjustment();
+}
+
+/* The way back from hand edits without leaving the level. */
+function syncPerformanceAdjustment() {
+  if (!performanceAdjustment) return;
+  const changes = countTierChanges();
+  if (!changes) {
+    performanceAdjustment.hidden = true;
+    performanceAdjustment.replaceChildren();
+    return;
+  }
+  performanceAdjustment.hidden = false;
+  const name = PERFORMANCE_TIER_NAMES[perfSettings.tier];
+  performanceAdjustment.innerHTML = `<span>${name} has ${changes} change${changes === 1 ? "" : "s"} you made by hand.</span>`
+    + ` <button class="option-setting-button" id="performance-restore-level" type="button">Restore ${name} defaults</button>`;
+}
+
+function savePerformanceSettings() {
+  try {
+    localStorage.setItem(performanceStorageKey, JSON.stringify(perfSettings));
+  } catch (error) {
+    console.error("Couldn't save the performance profile:", error);
+    showToast("Couldn't save the performance level");
+  }
+}
+
+/* Turn the profile into what the page paints. Blur and the card's own scrim go
+   through their normal setters, so the sliders keep their saved values and
+   only the painted result changes. */
+function applyPerformanceProfile() {
+  syncPerformanceRootClasses();
+  applySettingsCardAppearance();
+  if (widgetState) applyWidgetBackgrounds();
+  syncUltraWallpaperMotion();
+  syncNightWallpaper();
+  refreshWallpaperPlayback();
+  refreshMediaVideoPlayback();
+  refreshWallpaperPreviewVideo();
+  syncPauseMediaUI();
+  syncPausedMediaPlayback();
+  renderPerformancePanel();
+}
+
+/* Stop a clip but leave its last frame on screen. A paused video decodes
+   nothing, so the picture stays without any ongoing work. */
+function pauseVideoOnFrame(video) {
+  if (!video) return;
+  video.pause();
+  const seek = () => {
+    if (video.currentTime >= 0.05) return;
+    try { video.currentTime = Math.min(0.2, (video.duration || 0) / 2 || 0.2); } catch (error) { /* not ready */ }
+  };
+  if (video.readyState >= 1) seek();
+  else video.addEventListener("loadedmetadata", seek, { once: true });
+}
+
+/* Ultra's ambient drift belongs to still wallpapers only: a video already
+   moves on its own, and a GIF is frozen by the panel rules.
+
+   While the settings panel is up the drift is *paused*, not detached. Removing
+   the class dropped the scene back to scale 1 and re-adding it restarted the
+   cycle at its smallest zoom — so opening and closing Settings each snapped the
+   wallpaper a little. A paused animation holds the exact frame it was on and
+   picks it up again from there. */
+function syncUltraWallpaperMotion() {
+  const still = Boolean(appliedWallpaper && appliedWallpaper.type !== "video");
+  const drifting = Boolean(performanceFeature("ultra") && still);
+  document.documentElement.classList.toggle("perf-ultra-drift", drifting);
+  document.documentElement.classList.toggle("perf-ultra-drift-paused", drifting && wallpaperMotionPaused);
+}
+
+function refreshWallpaperPlayback() {
+  const video = document.querySelector("#wallpaper-video");
+  const surface = document.querySelector("#wallpaper-surface");
+  if (!video || !surface || !appliedWallpaper || appliedWallpaper.type !== "video") return;
+  if (!performanceFeature("videoWallpaper")) {
+    video.hidden = false;
+    pauseVideoOnFrame(video);
+    return;
+  }
+  surface.style.backgroundImage = "none";
+  video.hidden = false;
+  if (document.visibilityState !== "hidden" || !pauseMediaEnabled()) video.play().catch(() => {});
+  fitWallpaperSurface(video, document.querySelector(".scene"), appliedWallpaper);
+}
+
+function refreshMediaVideoPlayback() {
+  for (const video of document.querySelectorAll(".media-widget-video")) {
+    if (!video.getAttribute("src")) continue;
+    settleMediaVideoPlayback(video);
+  }
+}
+
+function refreshWallpaperPreviewVideo() {
+  const previewVideo = document.querySelector("#wallpaper-preview-video");
+  const previewInner = document.querySelector("#wallpaper-preview-inner");
+  if (!previewVideo || !previewInner || !editingWallpaper || editingWallpaper.type !== "video") return;
+  if (performanceFeature("videoPreviews")) {
+    previewInner.style.backgroundImage = "none";
+    previewVideo.hidden = false;
+    previewVideo.autoplay = true;
+    if (document.visibilityState !== "hidden" || !pauseMediaEnabled()) previewVideo.play().catch(() => {});
+    return;
+  }
+  previewVideo.autoplay = false;
+  previewVideo.hidden = false;
+  pauseVideoOnFrame(previewVideo);
+}
+
+/* ---------- Pausing heavy media when it isn't needed ----------
+
+   Two cheap checks decide whether a clip is worth decoding: is the tab in
+   front, and is the widget the topmost one at its own centre? A video widget
+   that something else covers costs the same as one nobody is looking at. */
+
+function widgetVideoShouldHold(video) {
+  if (!pauseMediaEnabled()) return false;
+  if (document.visibilityState === "hidden") return true;
+  const element = video.closest(".app-widget, .is-widget");
+  if (!element) return false;
+  const found = widgetElementFromNode(element);
+  return found ? videoWidgetCovered(found.id) : false;
+}
+
+/* Paint order is the browser's own answer to "what is on top here", so a
+   hit test beats comparing z-index numbers by hand. Sample the middle and four
+   inner corners; the widget is covered only when every one of them finds a
+   different widget first. */
+function videoWidgetCovered(id) {
+  const element = widgetElements[id];
+  if (!element || element.hidden || !element.isConnected) return false;
+  const rect = element.getBoundingClientRect();
+  if (rect.width < 24 || rect.height < 24) return false;
+  if (rect.right <= 0 || rect.bottom <= 0 || rect.left >= window.innerWidth || rect.top >= window.innerHeight) return true;
+  const points = [[0.5, 0.5], [0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]];
+  let sampled = 0;
+  for (const [fx, fy] of points) {
+    const x = rect.left + rect.width * fx;
+    const y = rect.top + rect.height * fy;
+    let top = null;
+    for (const node of document.elementsFromPoint(x, y)) {
+      const info = widgetElementFromNode(node);
+      if (info) {
+        top = info.id;
+        break;
+      }
+    }
+    if (!top) continue;
+    sampled += 1;
+    if (top === id) return false;
+  }
+  return sampled > 0;
+}
+
+function syncPausedMediaPlayback() {
+  const pause = pauseMediaEnabled();
+  for (const id of WIDGET_IDS) {
+    if (!isVideoWidgetId(id)) continue;
+    const element = widgetElements[id];
+    if (!element) continue;
+    const video = element.querySelector(".media-widget-video");
+    if (!video || !video.getAttribute("src") || element.hidden) continue;
+    /* A level that holds video widgets on a still frame already decodes
+       nothing; playing one back here would undo that. */
+    if (!performanceFeature("videoWidgets")) continue;
+    const hold = pause && (document.visibilityState === "hidden" || videoWidgetCovered(id));
+    if (hold) {
+      if (!video.paused) video.pause();
+    } else if (video.paused) {
+      video.play().catch(() => {});
+    }
+  }
+  syncWallpaperVideoPlayback();
+  /* Live stored-wallpaper cards are the other place several clips can run at
+     once; the tab being in the background is enough reason to stop them. */
+  syncWallpaperLibraryPreviews();
+  syncGifWallpaperForHiddenTab();
+}
+
+function scheduleMediaPauseSync() {
+  if (mediaPauseFrame !== null) return;
+  mediaPauseFrame = requestAnimationFrame(() => {
+    mediaPauseFrame = null;
+    syncPausedMediaPlayback();
+  });
+}
+
+function syncPauseMediaUI() {
+  if (!performancePauseToggle) return;
+  performancePauseToggle.checked = pauseMediaEnabled();
+  performancePauseToggle.dataset.tierDefault = defaultPauseMediaForTier(perfSettings.tier) ? "on" : "off";
+}
+
+function setPauseMediaEnabled(enabled) {
+  try {
+    localStorage.setItem(pauseMediaStorageKey, enabled ? "on" : "off");
+  } catch (error) {
+    console.error("Couldn't save the media pause setting:", error);
+    showToast("Couldn't save the media pause setting");
+    syncPauseMediaUI();
+    return;
+  }
+  syncPauseMediaUI();
+  syncPausedMediaPlayback();
+  showToast(enabled
+    ? "Heavy media pauses when the tab is hidden or a widget is covered"
+    : "Heavy media keeps playing when the tab is hidden or a widget is covered");
+}
+
+/* Hiding the tab needs an answer now, not on the next frame: a background rAF
+   may be throttled to a crawl. Coming back is the one that can wait a frame. */
+document.addEventListener("visibilitychange", () => {
+  if (pauseMediaEnabled()) syncPausedMediaPlayback();
+});
+window.addEventListener("focus", () => {
+  if (pauseMediaEnabled()) scheduleMediaPauseSync();
+});
+
+if (performancePauseToggle) {
+  performancePauseToggle.addEventListener("change", () => setPauseMediaEnabled(performancePauseToggle.checked));
+}
+
+/* Each stored-wallpaper card decides at build time whether its clip plays live
+   (that is the `libraryVideo` switch), and building one re-captures every
+   poster frame. So the grid is only worth rebuilding when the level changes or
+   when that one switch flips; a blur, motion or clock toggle leaves it alone,
+   and no change rebuilds it twice. */
+function setPerformanceTier(tier, options = {}) {
+  if (!PERFORMANCE_TIERS.includes(tier)) return;
+  const tierChanged = perfSettings.tier !== tier;
+  const livePreviewsBefore = performanceFeature("libraryVideo");
+  perfSettings.tier = tier;
+  if (options.resetFeatures) perfSettings.features = { ...DEFAULT_PERFORMANCE_FEATURES };
+  savePerformanceSettings();
+  applyPerformanceProfile();
+  /* A level can pin live previews on or off by itself, so compare the result
+     rather than assuming the switch moved. */
+  if (tierChanged || performanceFeature("libraryVideo") !== livePreviewsBefore) renderWallpaperGrid();
+}
+
+function setPerformanceFeature(id, value) {
+  const locks = PERFORMANCE_LOCKS[perfSettings.tier] || {};
+  if (Object.prototype.hasOwnProperty.call(locks, id)) return; // pinned by the level
+  const livePreviewsBefore = performanceFeature("libraryVideo");
+  perfSettings.features[id] = Boolean(value);
+  savePerformanceSettings();
+  applyPerformanceProfile();
+  if (id === "libraryVideo" && performanceFeature("libraryVideo") !== livePreviewsBefore) renderWallpaperGrid();
+}
+
+if (performanceLibrary) {
+  performanceLibrary.addEventListener("click", (event) => {
+    const tierButton = event.target.closest("[data-perf-tier]");
+    if (tierButton) {
+      setPerformanceTier(tierButton.dataset.perfTier);
+      return;
+    }
+    if (event.target.closest("#performance-reset")) {
+      // A full reset also puts the media pause back on the level's default.
+      try { localStorage.removeItem(pauseMediaStorageKey); } catch (error) { /* nothing to clear */ }
+      setPerformanceTier("high", { resetFeatures: true });
+      return;
+    }
+    if (event.target.closest("#performance-restore-level")) {
+      setPerformanceTier(perfSettings.tier, { resetFeatures: true });
+      return;
+    }
+    if (event.target.closest("#performance-use-suggested")) {
+      /* The button applies the level that produced it, which is not always
+         the core-count verdict — a measured frame rate can point at Balanced. */
+      const target = performanceSuggestion ? performanceSuggestion.dataset.suggestedTier : "";
+      setPerformanceTier(target || analyzePerformanceDevice().tier);
+    }
+  });
+  performanceLibrary.addEventListener("change", (event) => {
+    const input = event.target.closest("[data-perf-toggle]");
+    if (input) setPerformanceFeature(input.dataset.perfToggle, input.checked);
+  });
+  watchBatteryLevel();
+  /* Arrow keys move through the levels and pick as they go, so the group is
+     keyboard-operable instead of four separate tab stops. */
+  const tierGroup = performanceLibrary.querySelector(".performance-tiers");
+  if (tierGroup) {
+    tierGroup.addEventListener("keydown", (event) => {
+      const buttons = [...tierGroup.querySelectorAll("[data-perf-tier]")];
+      const current = buttons.indexOf(document.activeElement);
+      if (current === -1) return;
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      let next = null;
+      if (step) next = (current + step + buttons.length) % buttons.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = buttons.length - 1;
+      if (next === null) return;
+      event.preventDefault();
+      buttons[next].focus();
+      setPerformanceTier(buttons[next].dataset.perfTier);
+    });
+  }
+}
+
 /* ---------------------------------------------------------------------------
    Sync bookkeeping
 
@@ -10310,7 +14811,14 @@ const folderSyncLocalKeys = new Set([
   folderSyncSeenKey,
   syncStampsKey,
   "stillroom-backup-nudge",
-  "stillroom-last-backup"
+  "stillroom-last-backup",
+  /* When a weekly day last took over describes this tab, not the setup someone
+     chose, so it never travels in a backup or the sync file. */
+  WEEKDAY_APPLIED_KEY,
+  "stillroom-theme-weekday-applied",
+  /* The day the to-do list last unticked itself is this profile's clock, not
+     a setting someone chose. */
+  "stillroom-todo-reset-day"
 ]);
 
 /* ---------------------------------------------------------------------------
@@ -10510,6 +15018,13 @@ async function backupDatabaseExists(name) {
    the preferences store, which are always included. */
 const backupMediaStores = new Set(["wallpapers", "music-tracks", "photo-images"]);
 
+/* A picture inside a photo or video widget is part of the widget, not library
+   media: without it the card comes back empty, which reads as lost data. These
+   stores therefore always travel, even in a settings-only backup; the media
+   option only sheds the wallpaper and music libraries, which are the stores
+   that actually get large. */
+const backupWidgetMediaStores = new Set(["photo-images"]);
+
 /* Without the media, an imported preferences record would still point at a
    wallpaper or track that is not in the file, so those pointers fall back to
    the bundled wallpaper and the bundled music. */
@@ -10535,7 +15050,7 @@ async function readBackupDatabase(name, includeMedia) {
     const dump = {};
     for (const store of Object.keys(config.stores)) {
       if (!database.objectStoreNames.contains(store)) continue;
-      if (!includeMedia && backupMediaStores.has(store)) continue;
+      if (!includeMedia && backupMediaStores.has(store) && !backupWidgetMediaStores.has(store)) continue;
       const records = await new Promise((resolve, reject) => {
         const transaction = database.transaction(store, "readonly");
         const request = transaction.objectStore(store).getAll();
@@ -10601,16 +15116,136 @@ async function buildBackupPayload(includeMedia) {
   return payload;
 }
 
+/* Widget pictures are what makes a backup large even when it is meant to be
+   small: they travel with the widget, so a 200 MB video lands in every export.
+   Measuring them first lets the panel show the cost and ask before writing a
+   file of that size. */
+const backupWidgetMediaWarnBytes = 25 * 1024 * 1024;
+let backupWidgetMediaConfirmed = false;
+let backupWidgetMediaMeasurement = null;
+
+function formatBackupBytes(bytes) {
+  return bytes >= 1024 * 1024
+    ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/* Only the photo-images store holds widget media, and each record keeps its
+   picture as a data URL string, so the string length is what the backup adds. */
+async function measureBackupWidgetMedia(force = false) {
+  if (backupWidgetMediaMeasurement && !force) return backupWidgetMediaMeasurement;
+  const empty = { count: 0, bytes: 0, largest: 0 };
+  if (!(await backupDatabaseExists("stillroom-wallpapers"))) {
+    backupWidgetMediaMeasurement = empty;
+    return empty;
+  }
+  const database = await openBackupDatabase("stillroom-wallpapers");
+  try {
+    if (!database.objectStoreNames.contains("photo-images")) {
+      backupWidgetMediaMeasurement = empty;
+      return empty;
+    }
+    const records = await new Promise((resolve, reject) => {
+      const transaction = database.transaction("photo-images", "readonly");
+      const request = transaction.objectStore("photo-images").getAll();
+      transaction.oncomplete = () => resolve(request.result || []);
+      transaction.onerror = () => reject(transaction.error || new Error("Could not read photo storage."));
+    });
+    let bytes = 0;
+    let largest = 0;
+    for (const record of records) {
+      const size = record && typeof record.data === "string" ? record.data.length : 0;
+      bytes += size;
+      if (size > largest) largest = size;
+    }
+    backupWidgetMediaMeasurement = { count: records.length, bytes, largest };
+    return backupWidgetMediaMeasurement;
+  } finally {
+    database.close();
+  }
+}
+
+function backupWidgetMediaSentence(info) {
+  const pictures = info.count === 1
+    ? "1 photo or video widget picture"
+    : `${info.count} photo and video widget pictures`;
+  const verb = info.count === 1 ? "adds" : "add";
+  return `${pictures} ${verb} ≈${formatBackupBytes(info.bytes)} to every backup, because a widget without its picture comes back empty`;
+}
+
+/* The panel line and the export gate both read this, so they cannot disagree. */
+async function syncBackupMediaCost() {
+  if (!backupMediaCost) return;
+  let info = { count: 0, bytes: 0, largest: 0 };
+  try {
+    info = await measureBackupWidgetMedia();
+  } catch (error) {
+    console.error("Couldn't measure widget media for the backup:", error);
+    return;
+  }
+  if (!info.count || !info.bytes) {
+    backupMediaCost.hidden = true;
+    backupMediaCost.textContent = "";
+    backupMediaCost.classList.remove("is-warning");
+    return;
+  }
+  const large = info.bytes >= backupWidgetMediaWarnBytes;
+  const largest = info.largest >= 1024 * 1024
+    ? ` The largest alone is ${formatBackupBytes(info.largest)}.`
+    : "";
+  backupMediaCost.hidden = false;
+  backupMediaCost.classList.toggle("is-warning", large);
+  const remains = info.count === 1
+    ? " It stays in a settings-only export too, so that file will not be small while it is here."
+    : " They stay in a settings-only export too, so it will not be small while they are here.";
+  backupMediaCost.textContent = `${backupWidgetMediaSentence(info)}.${largest}${large ? remains : ""}`;
+}
+
+function hideBackupMediaConfirm() {
+  if (!backupMediaConfirm) return;
+  backupMediaConfirm.hidden = true;
+}
+
+function showBackupMediaConfirm(info, includeMedia) {
+  if (!backupMediaConfirm || !backupMediaConfirmCopy) return;
+  const size = formatBackupBytes(info.bytes);
+  const pictures = info.count === 1
+    ? "Your photo or video widget picture"
+    : `Your ${info.count} photo and video widget pictures`;
+  const verb = info.count === 1 ? "adds" : "add";
+  const kept = info.count === 1 ? "it is kept" : "they are kept";
+  backupMediaConfirmCopy.textContent = includeMedia
+    ? `${pictures} ${verb} ≈${size} to this file and come along in every backup. Export it now?`
+    : `${pictures} ${verb} ≈${size}, and ${kept} even without wallpapers and music — so this settings-only file will be about that size. Export it anyway?`;
+  backupMediaConfirm.hidden = false;
+  setBackupStatus(null);
+  if (typeof backupMediaConfirm.scrollIntoView === "function") {
+    backupMediaConfirm.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
 async function exportBackup() {
   if (!backupExportButton) return;
   const label = backupExportButton.textContent;
   const includeMedia = !backupIncludeMedia || backupIncludeMedia.checked;
+  let widgetMedia = { count: 0, bytes: 0, largest: 0 };
+  try {
+    widgetMedia = await measureBackupWidgetMedia(true);
+  } catch (error) {
+    console.error("Couldn't measure widget media for the backup:", error);
+  }
+  if (!backupWidgetMediaConfirmed && widgetMedia.bytes >= backupWidgetMediaWarnBytes) {
+    showBackupMediaConfirm(widgetMedia, includeMedia);
+    return;
+  }
+  backupWidgetMediaConfirmed = false;
+  hideBackupMediaConfirm();
   backupExportButton.disabled = true;
   backupExportButton.textContent = "Preparing…";
   setBackupSummary(null);
   setBackupStatus(includeMedia
     ? "Collecting your settings, wallpapers, photos and music…"
-    : "Collecting your settings — uploaded media is left out…");
+    : "Collecting your settings and widget pictures — wallpapers and music are left out…");
   try {
     const payload = await buildBackupPayload(includeMedia);
 
@@ -10628,9 +15263,12 @@ async function exportBackup() {
     const size = blob.size >= 1024 * 1024
       ? `${(blob.size / (1024 * 1024)).toFixed(1)} MB`
       : `${Math.max(1, Math.round(blob.size / 1024))} KB`;
+    const widgetShare = widgetMedia.bytes
+      ? ` ≈${formatBackupBytes(widgetMedia.bytes)} of it is photo and video widget pictures.`
+      : "";
     setBackupStatus(includeMedia
-      ? `Saved ${fileName} (${size}). Import it on the other profile to get everything back.`
-      : `Saved ${fileName} (${size}) without your media. Import it to restore every setting; wallpapers, photos and music you added stay behind.`);
+      ? `Saved ${fileName} (${size}).${widgetShare} Import it on the other profile to get everything back.`
+      : `Saved ${fileName} (${size}) without your wallpapers and music.${widgetShare} Photo and video widgets are in it, so they come back whole; the wallpaper and music libraries you added stay behind.`);
     localStorage.setItem(lastBackupStorageKey, String(Date.now()));
     syncBackupLastLine();
   } catch (error) {
@@ -10659,6 +15297,16 @@ async function applyBackupPayload(payload) {
     if (typeof value === "string") localStorage.setItem(key, value);
   }
   for (const [key, value] of Object.entries(kept)) localStorage.setItem(key, value);
+
+  /* Show what was imported in an open panel instead of leaving the old value. */
+  syncNightWallpaperToggle();
+  syncNightWallpaper();
+  /* The days in the file (or the tombstone that clears them) take effect here
+     before the reload, and today's wallpaper can apply straight away. */
+  weekdayAssignments = readWeekdayAssignments();
+  weekdayAppliedStamp = readWeekdayAppliedStamp();
+  if (wallpaperDialog && wallpaperDialog.open) renderWallpaperGrid();
+  if (editingWallpaper) syncWallpaperWeekdayControl();
 
   /* An import is a change this profile made, so every key it writes is stamped
      and every key it drops leaves a tombstone: the folder picks up the import
@@ -10935,9 +15583,9 @@ async function importBackup(file) {
     `Import "${file.name}"?\n\n` +
     `This replaces everything on this new tab: ${pluralCount(settingCount, "setting")}` +
     (hasMedia
-      ? " plus the wallpapers, photos and music in the file.\n\n"
-      : ".\n\nThis backup was made without uploaded media — your wallpapers, photos and music are not in it, " +
-        "and anything already stored here is left as it is.\n\n") +
+      ? " plus the wallpapers, music and widget pictures in the file.\n\n"
+      : ".\n\nThis backup leaves out wallpapers and music. Photo and video widgets are in it, " +
+        "and anything stored here for wallpapers and music is left as it is.\n\n") +
     "The page reloads when it finishes."
   );
   if (!confirmed) {
@@ -10949,12 +15597,27 @@ async function importBackup(file) {
   const applied = await applyBackupPayload(payload);
   setBackupStatus(applied.hasMedia
     ? `Imported ${applied.settingCount} settings and ${applied.stored} stored items. Reloading…`
-    : `Imported ${applied.settingCount} settings. This backup had no uploaded media, so your wallpapers, photos and music were left alone. Reloading…`);
+    : `Imported ${applied.settingCount} settings and the widget pictures. Wallpapers and music were left alone. Reloading…`);
   setTimeout(() => location.reload(), 700);
 }
 
 if (backupExportButton) {
   backupExportButton.addEventListener("click", () => exportBackup());
+}
+
+if (backupMediaContinue) {
+  backupMediaContinue.addEventListener("click", () => {
+    backupWidgetMediaConfirmed = true;
+    hideBackupMediaConfirm();
+    exportBackup();
+  });
+}
+
+if (backupMediaCancel) {
+  backupMediaCancel.addEventListener("click", () => {
+    hideBackupMediaConfirm();
+    setBackupStatus("Export cancelled — nothing was written.");
+  });
 }
 
 if (backupImportButton && backupFileInput) {
@@ -11034,10 +15697,205 @@ if (notesInput) {
 }
 
 /* ---------------------------------------------------------------------------
+   Command palette (Ctrl/Cmd+K)
+
+   One search box over everything the page can jump to: the settings panels,
+   the stored wallpapers, the themes and the quick links. It is a <dialog> on
+   purpose — the settings window is one too, and a plain overlay would sit
+   behind it in the top layer.
+--------------------------------------------------------------------------- */
+
+const commandPalette = document.querySelector("#command-palette");
+const commandPaletteInput = document.querySelector("#command-palette-input");
+const commandPaletteResults = document.querySelector("#command-palette-results");
+let paletteEntries = [];
+let paletteMatches = [];
+let paletteIndex = 0;
+
+const PALETTE_PANELS = [
+  ["Wallpaper", showWallpaperLibrary],
+  ["Themes", showThemesLibrary],
+  ["Music", showMusicLibrary],
+  ["Quotes", showQuotesLibrary],
+  ["Time & Weather", showTimeWeatherLibrary],
+  ["Widgets", showWidgetsLibrary],
+  ["Performance", showPerformanceLibrary],
+  ["Zen view", showZenLibrary],
+  ["Shortcuts", showShortcutsLibrary],
+  ["Backup", showBackupLibrary]
+];
+
+function openSettingsFromPalette(showPanel) {
+  showPanel();
+  if (!wallpaperDialog) return;
+  if (!wallpaperDialog.open) {
+    wallpaperDialog.style.display = "grid";
+    wallpaperDialog.showModal();
+    setWallpaperMotionPaused(true);
+  }
+}
+
+function buildPaletteEntries() {
+  const entries = [];
+  for (const [label, showPanel] of PALETTE_PANELS) {
+    entries.push({ kind: "Setting", label, run: () => openSettingsFromPalette(showPanel) });
+  }
+  for (const themeId of Object.keys(themePresets)) {
+    const preset = themePresets[themeId];
+    const label = (preset && preset.label) || themeId;
+    entries.push({ kind: "Theme", label, run: () => setTheme(themeId) });
+  }
+  for (const wallpaper of getAllWallpapers()) {
+    entries.push({
+      kind: "Wallpaper",
+      label: wallpaper.name || "Wallpaper",
+      run: () => {
+        openSettingsFromPalette(showWallpaperLibrary);
+        renderWallpaperGrid();
+        openWallpaperEditor(getWallpaperById(wallpaper.id));
+      }
+    });
+  }
+  for (const link of quickLinks) {
+    const url = quickLinkUrl(link.url);
+    if (!url) continue;
+    entries.push({
+      kind: "Link",
+      label: (link.label || "").trim() || quickLinkHostLabel(url),
+      run: () => { window.location.href = url; }
+    });
+  }
+  entries.push({ kind: "Action", label: zenActive ? "Leave Zen view" : "Enter Zen view", run: () => setZenActive(!zenActive) });
+  return entries;
+}
+
+/* Substring hits rank above scattered-letter hits, so typing "them" puts the
+   Themes panel first instead of every label that happens to contain t, h, e, m. */
+function paletteScore(text, query) {
+  const haystack = text.toLowerCase();
+  const needle = query.toLowerCase();
+  const direct = haystack.indexOf(needle);
+  if (direct !== -1) return 1000 - direct;
+  let index = 0;
+  for (const character of needle) {
+    index = haystack.indexOf(character, index);
+    if (index === -1) return -1;
+    index += 1;
+  }
+  return 1;
+}
+
+function setPaletteActive(index) {
+  const items = [...commandPaletteResults.querySelectorAll(".command-palette-item")];
+  if (!items.length) return;
+  paletteIndex = (index + items.length) % items.length;
+  items.forEach((item, itemIndex) => {
+    const active = itemIndex === paletteIndex;
+    item.classList.toggle("is-active", active);
+    item.setAttribute("aria-selected", String(active));
+    if (active) item.scrollIntoView({ block: "nearest" });
+  });
+}
+
+function renderCommandPalette(query = "") {
+  if (!commandPaletteResults) return;
+  const trimmed = query.trim();
+  paletteMatches = trimmed
+    ? paletteEntries
+      .map((entry) => ({ entry, score: paletteScore(`${entry.label} ${entry.kind}`, trimmed) }))
+      .filter((item) => item.score >= 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 40)
+      .map((item) => item.entry)
+    : paletteEntries.slice(0, 40);
+  paletteIndex = 0;
+  commandPaletteResults.replaceChildren();
+  if (!paletteMatches.length) {
+    const empty = document.createElement("p");
+    empty.className = "command-palette-empty";
+    empty.textContent = `Nothing matches “${trimmed}”.`;
+    commandPaletteResults.append(empty);
+    return;
+  }
+  paletteMatches.forEach((entry, index) => {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.className = `command-palette-item${index === 0 ? " is-active" : ""}`;
+    item.dataset.paletteIndex = String(index);
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", String(index === 0));
+    const kind = document.createElement("span");
+    kind.className = "command-palette-kind";
+    kind.textContent = entry.kind;
+    const label = document.createElement("span");
+    label.className = "command-palette-label";
+    label.textContent = entry.label;
+    item.append(kind, label);
+    commandPaletteResults.append(item);
+  });
+}
+
+function openCommandPalette() {
+  if (!commandPalette) return;
+  paletteEntries = buildPaletteEntries();
+  if (commandPaletteInput) commandPaletteInput.value = "";
+  renderCommandPalette("");
+  if (!commandPalette.open && typeof commandPalette.showModal === "function") commandPalette.showModal();
+  else commandPalette.hidden = false;
+  if (commandPaletteInput) commandPaletteInput.focus();
+}
+
+function closeCommandPalette() {
+  if (!commandPalette) return;
+  if (commandPalette.open) commandPalette.close();
+  else commandPalette.hidden = true;
+}
+
+function runPaletteEntry(entry) {
+  if (!entry) return;
+  closeCommandPalette();
+  entry.run();
+}
+
+if (commandPalette) {
+  commandPalette.addEventListener("click", (event) => {
+    if (event.target === commandPalette) {
+      closeCommandPalette();
+      return;
+    }
+    const item = event.target.closest("[data-palette-index]");
+    if (item) runPaletteEntry(paletteMatches[Number(item.dataset.paletteIndex)]);
+  });
+  commandPalette.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    closeCommandPalette();
+  });
+  if (commandPaletteInput) {
+    commandPaletteInput.addEventListener("input", () => renderCommandPalette(commandPaletteInput.value));
+    commandPaletteInput.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setPaletteActive(paletteIndex + 1);
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setPaletteActive(paletteIndex - 1);
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        runPaletteEntry(paletteMatches[paletteIndex]);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        closeCommandPalette();
+      }
+    });
+  }
+}
+
+/* ---------------------------------------------------------------------------
    Keyboard shortcuts
-   Ctrl/Cmd+K or / focuses search, Alt+Z toggles Zen view, and the arrow keys
-   step between quick links once one of them has focus. Anything typed into a
-   field is left alone, and the settings dialog keeps its own key handling.
+   Ctrl/Cmd+K opens the command palette and / focuses search, Alt+Z toggles Zen
+   view, and the arrow keys step between quick links once one of them has
+   focus. Anything typed into a field is left alone, and the settings dialog
+   keeps its own key handling.
 --------------------------------------------------------------------------- */
 
 function isTypingTarget(target) {
@@ -11053,7 +15911,20 @@ function focusSearchBox() {
 }
 
 document.addEventListener("keydown", (event) => {
-  if (wallpaperDialog && wallpaperDialog.open) return;
+  if (wallpaperDialog && wallpaperDialog.open) {
+    /* The binding that opens Settings closes it again. Panel shortcuts are
+       left alone here, and a shortcut being recorded is never intercepted. */
+    if (customShortcutListening) return;
+    const combo = shortcutComboFromEvent(event);
+    if (!combo) return;
+    const modifiers = combo.split("+").slice(0, -1);
+    if (!modifiers.some((part) => part === "ctrl" || part === "alt")) return;
+    const closeShortcut = readCustomShortcuts().find((entry) => entry.combo === combo && entry.action === "settings");
+    if (!closeShortcut) return;
+    event.preventDefault();
+    runCustomShortcut(closeShortcut);
+    return;
+  }
   const customShortcut = matchCustomShortcut(event);
   if (customShortcut) {
     event.preventDefault();
@@ -11073,7 +15944,8 @@ document.addEventListener("keydown", (event) => {
   }
   if ((event.metaKey || event.ctrlKey) && !event.altKey && key === "k") {
     event.preventDefault();
-    focusSearchBox();
+    if (commandPalette && commandPalette.open) closeCommandPalette();
+    else openCommandPalette();
     return;
   }
   if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -11358,7 +16230,7 @@ async function mergeFolderDatabases(remote, context, includeMedia) {
       if (!keyPath) continue;
       /* Media left out of this profile's folder copy cannot be compared, and a
          pull must not delete wallpapers just because the file has none. */
-      if (!includeMedia && backupMediaStores.has(store)) continue;
+      if (!includeMedia && backupMediaStores.has(store) && !backupWidgetMediaStores.has(store)) continue;
       const localRecords = (localDump && localDump[store]) || [];
       const remoteRecords = remoteDump && Array.isArray(remoteDump[store]) ? remoteDump[store] : null;
       const localMap = new Map(localRecords.map((record) => [String(record[keyPath]), record]));
@@ -11508,6 +16380,9 @@ async function applyMergedFolderState(plan) {
     if (folderSyncLocalKeys.has(key)) continue;
     if (!(key in (plan.storage || {}))) localStorage.removeItem(key);
   }
+  /* A sync can land while the wallpaper panel is open in this tab. */
+  syncNightWallpaperToggle();
+  syncNightWallpaper();
   for (const [name, stores] of Object.entries(plan.writes || {})) {
     if (!backupDatabaseConfig[name]) continue;
     await applyDatabaseWrites(name, stores);
@@ -12058,6 +16933,8 @@ async function openShortcutSettingsPanel(open) {
     renderWallpaperGrid();
     wallpaperDialog.style.display = "grid";
     wallpaperDialog.showModal();
+    setWallpaperMotionPaused(true);
+    syncWallpaperLibraryPreviews();
   }
   open();
 }
