@@ -637,6 +637,10 @@
                       <input id="weather-bar-widget-color" type="color" value="#ffffff" data-widget-color="weather-bar" aria-label="Weather card colour">
                       <button class="option-setting-button" type="button" data-widget-color-reset="weather-bar">Reset</button>
                     </div>
+                  <label class="widget-text-row" for="weather-bar-font-select">
+                    <span>Font style</span>
+                    <select id="weather-bar-font-select" data-widget-font="weather-bar"></select>
+                  </label>
                   <div class="widget-option-row">
                     <span>Temperature unit</span>
                     <button type="button" class="option-setting-button" id="temperature-unit-widget-toggle">°C</button>
@@ -703,6 +707,10 @@
                     <output id="clock-text-halo-value" for="clock-text-halo">100%</output>
                     <button class="option-setting-button" type="button" data-widget-text-halo-reset="clock">Reset</button>
                   </div>
+                  <label class="widget-text-row" for="clock-font-select">
+                    <span>Font style</span>
+                    <select id="clock-font-select" data-widget-font="clock"></select>
+                  </label>
                   <div class="widget-option-row">
                     <span>Toggle time format</span>
                     <button type="button" class="option-setting-button" id="time-format-widget-toggle">24h</button>
@@ -751,6 +759,10 @@
                     <output id="date-text-halo-value" for="date-text-halo">100%</output>
                     <button class="option-setting-button" type="button" data-widget-text-halo-reset="date">Reset</button>
                   </div>
+                  <label class="widget-text-row" for="date-font-select">
+                    <span>Font style</span>
+                    <select id="date-font-select" data-widget-font="date"></select>
+                  </label>
                   <div class="widget-option-row">
                     <span>Show weekday</span>
                     <button type="button" class="option-setting-button" id="date-weekday-toggle">On</button>
@@ -799,6 +811,10 @@
                     <output id="weather-note-text-halo-value" for="weather-note-text-halo">100%</output>
                     <button class="option-setting-button" type="button" data-widget-text-halo-reset="weather-note">Reset</button>
                   </div>
+                  <label class="widget-text-row" for="weather-note-font-select">
+                    <span>Font style</span>
+                    <select id="weather-note-font-select" data-widget-font="weather-note"></select>
+                  </label>
                   <p class="widget-dropdown-note">Position, size and background reset to default with the symbol below.</p>
                 </div>
               </div>
@@ -1020,6 +1036,10 @@
                     <output id="focus-timer-text-halo-value" for="focus-timer-text-halo">100%</output>
                     <button class="option-setting-button" type="button" data-widget-text-halo-reset="focus-timer">Reset</button>
                   </div>
+                  <label class="widget-text-row" for="focus-timer-font-select">
+                    <span>Font style</span>
+                    <select id="focus-timer-font-select" data-widget-font="focus-timer"></select>
+                  </label>
                   <div class="widget-option-row">
                     <span>Focus length</span>
                     <span class="widget-segmented" role="group" aria-label="Focus length in minutes">
@@ -1159,6 +1179,10 @@
                     <input id="notes-widget-color" type="color" value="#ffffff" data-widget-color="notes" aria-label="Notes colour">
                     <button class="option-setting-button" type="button" data-widget-color-reset="notes">Reset</button>
                   </div>
+                  <label class="widget-text-row" for="notes-font-select">
+                    <span>Font style</span>
+                    <select id="notes-font-select" data-widget-font="notes"></select>
+                  </label>
               </div>
             </div>
 
@@ -1184,6 +1208,10 @@
                   <span>Date</span>
                   <input type="date" id="countdown-date">
                 </label>
+                <label class="widget-text-row" for="countdown-font-select">
+                  <span>Font style</span>
+                  <select id="countdown-font-select" data-widget-font="countdown"></select>
+                </label>
                 <p class="widget-dropdown-note">The card counts the days to that date, then keeps counting them once it has passed.</p>
               </div>
             </div>
@@ -1208,6 +1236,10 @@
                     <input type="checkbox" role="switch" id="todo-reset-toggle" aria-label="Untick every task at the start of each day">
                   </label>
                 </div>
+                <label class="widget-text-row" for="todo-font-select">
+                  <span>Font style</span>
+                  <select id="todo-font-select" data-widget-font="todo"></select>
+                </label>
                 <button class="option-setting-button" id="todo-clear-done" type="button">Clear done tasks</button>
                 <p class="widget-dropdown-note">Add a task in the card itself. With the daily reset on, every tick is cleared at the start of a new day, so the same list is ready again.</p>
               </div>
@@ -1229,6 +1261,10 @@
               <div class="widget-setting-dropdown" data-widget-dropdown="world-clock" hidden>
                 <div class="world-clock-editor" id="world-clock-cities"></div>
                 <button class="option-setting-button" id="world-clock-add" type="button">Add a city</button>
+                <label class="widget-text-row" for="world-clock-font-select">
+                  <span>Font style</span>
+                  <select id="world-clock-font-select" data-widget-font="world-clock"></select>
+                </label>
                 <p class="widget-dropdown-note">The card keeps at least two cities and shows up to four. Each one follows its own time zone, and the times use the same 12h or 24h choice as the main clock.</p>
               </div>
             </div>

@@ -1567,7 +1567,7 @@ button { color: inherit; }
 .world-clock-editor:empty { display: none; }
 .world-clock-editor-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
 .world-clock-editor-row select { min-width: 0; padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 9px; background: rgba(255, 255, 255, .07); color: #fff; font: inherit; font-size: 12.5px; }
-.world-clock-editor-row select option { color: #101820; }
+.world-clock-editor-row select option { background: #10161c; color: #fff; }
 .world-clock-editor-row .option-setting-button { padding: 7px 12px; }
 .option-setting-button:disabled { opacity: .45; cursor: default; }
 
@@ -1584,9 +1584,14 @@ button { color: inherit; }
 
 /* A select inside a settings row follows the text inputs beside it. */
 .widget-text-row select { padding: 8px 10px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 9px; background: rgba(255, 255, 255, .07); color: #fff; font: inherit; font-size: 13px; }
-.widget-text-row select option { color: #101820; }
+/* The option list is painted by the browser over the control's own background,
+   so it needs a solid fill of its own; without one the dark text above sat on
+   the dark popup and every choice disappeared. */
+.widget-text-row select option { background: #10161c; color: #fff; }
 [data-theme="ios"] .widget-text-row select,
 [data-theme="ios"] .world-clock-editor-row select { border-color: rgba(16, 42, 50, .16); background: rgba(255, 255, 255, .9); color: #0b1c22; }
+[data-theme="ios"] .widget-text-row select option,
+[data-theme="ios"] .world-clock-editor-row select option { background: #ffffff; color: #0b1c22; }
 [data-theme="contrast"] .widget-text-row select,
 [data-theme="contrast"] .world-clock-editor-row select { border-color: rgba(255, 255, 255, .5); background: rgba(0, 0, 0, .55); color: #fff; }
 

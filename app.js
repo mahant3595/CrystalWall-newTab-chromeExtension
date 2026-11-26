@@ -9772,7 +9772,9 @@ function widgetDefaults() {
       textBlur: 0,
       textColor: "",
       textOutline: null,
-      textHalo: null
+      textHalo: null,
+      // Empty follows the theme's typeface; anything else is a textFontChoices value.
+      font: ""
     };
 
     /* A default that sits below its floor is grown before first paint.
@@ -9841,6 +9843,7 @@ function loadWidgetState() {
       textColor: saved && typeof saved.textColor === "string" && /^#[0-9a-f]{6}$/i.test(saved.textColor) ? saved.textColor.toLowerCase() : "",
       textOutline: saved && Number.isFinite(saved.textOutline) ? saved.textOutline : null,
       textHalo: saved && Number.isFinite(saved.textHalo) ? saved.textHalo : null,
+      font: saved && isTextFontChoice(saved.font) ? saved.font : "",
       z: saved && Number.isFinite(saved.z) ? saved.z : 0,
       locked: Boolean(saved && saved.locked === true)
     };
@@ -10233,6 +10236,12 @@ function applyWidgetBackgrounds() {
     // Text widgets keep their own look at any theme transparency.
     element.classList.toggle("is-clear", factor <= 0.02 && !TEXT_WIDGET_IDS.includes(id));
 
+    /* A widget's own font choice sits on the card, so every line inside it
+       inherits the pick; the empty default drops the override and the theme's
+       typeface comes back untouched. */
+    if (state.font) element.style.fontFamily = state.font;
+    else element.style.removeProperty("font-family");
+
     /* The widget's own colour wins over the theme's widget colour, which in
        turn wins over the palette's own tint for that surface. */
     const widgetRgb = hexToRgb(state.color);
@@ -10395,6 +10404,18 @@ function setWidgetTextHalo(id, value) {
   if (!widgetSliderPreview) syncWidgetsSettingsUI();
 }
 
+/* One typeface per widget, picked from the same list the quotes and greeting
+   use. It rides on the card's own font-family rather than a custom property,
+   so text that already inherits follows it without a rule per widget. */
+function setWidgetFont(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.font = isTextFontChoice(value) ? value : "";
+  saveWidgetState();
+  applyWidgetPositions();
+  syncWidgetsSettingsUI();
+}
+
 /* The colour picker needs a hex value even when the widget follows the theme. */
 function cssColorToHex(color) {
   const match = /rgba?\(([^)]+)\)/.exec(color || "");
@@ -10535,6 +10556,12 @@ function syncWidgetsSettingsUI() {
     range.value = String(value);
     const output = document.querySelector(`#${range.id}-value`);
     if (output) output.textContent = `${value}%`;
+  });
+  document.querySelectorAll("[data-widget-font]").forEach((select) => {
+    const id = select.dataset.widgetFont;
+    const state = widgetState[id];
+    if (!state || document.activeElement === select) return;
+    select.value = state.font || "";
   });
   document.querySelectorAll("[data-widget-text-color]").forEach((input) => {
     const id = input.dataset.widgetTextColor;
@@ -13551,6 +13578,21 @@ function wireWidgetSettingsControls() {
     if (range.dataset.wired) return;
     range.dataset.wired = "1";
     range.addEventListener("input", () => setWidgetBlur(range.dataset.widgetBlur, range.value));
+  });
+  /* The font dropdowns share the quote list, so a pick never needs a network
+     request and reads the same in every widget. */
+  document.querySelectorAll("[data-widget-font]").forEach((select) => {
+    if (select.dataset.wired) return;
+    select.dataset.wired = "1";
+    select.replaceChildren(...textFontChoices.map((choice) => {
+      const option = document.createElement("option");
+      option.value = choice.value;
+      option.textContent = choice.label;
+      return option;
+    }));
+    const current = widgetState && widgetState[select.dataset.widgetFont];
+    select.value = (current && current.font) || "";
+    select.addEventListener("change", () => setWidgetFont(select.dataset.widgetFont, select.value));
   });
   document.querySelectorAll("[data-widget-text-transparency]").forEach((range) => {
     if (range.dataset.wired) return;
