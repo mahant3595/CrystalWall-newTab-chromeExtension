@@ -302,6 +302,30 @@ const themePresets = {
     search: [255, 255, 255], searchAlpha: 0.2,
     shortcut: [255, 255, 255], shortcutAlpha: 0.15,
     dialog: [24, 27, 33], dialogAlpha: 0.58, glass: true
+  },
+  /* Ink on paper: the wallpaper goes monochrome behind screentone dots, and
+     every surface is a white panel with an ink border and an offset shadow. */
+  manga: {
+    label: "Manga",
+    light: true,
+    fontColor: "#111111",
+    widget: [255, 255, 255], widgetAlpha: 0.96,
+    mediaAlpha: 0.9,
+    search: [255, 255, 255], searchAlpha: 0.98,
+    shortcut: [255, 255, 255], shortcutAlpha: 0.96,
+    dialog: [251, 250, 247], dialogAlpha: 1
+  },
+  /* Neon cel shading: a deep indigo page, dark panes with a pink-to-cyan
+     gradient rim, and Sakuga VFX for the motion (assets/sakuga/). */
+  anime: {
+    label: "Anime",
+    light: false,
+    fontColor: "#eaf2ff",
+    widget: [13, 18, 44], widgetAlpha: 0.82,
+    mediaAlpha: 0.72,
+    search: [13, 18, 44], searchAlpha: 0.88,
+    shortcut: [16, 22, 50], shortcutAlpha: 0.82,
+    dialog: [11, 15, 38], dialogAlpha: 1
   }
 };
 
@@ -735,7 +759,19 @@ const textFontChoices = [
   { value: "Georgia, 'Times New Roman', serif", label: "Elegant serif" },
   { value: "'Comic Sans MS', 'Segoe Print', cursive", label: "Playful" },
   { value: "'Cascadia Mono', Consolas, monospace", label: "Monospace" },
-  { value: "Impact, 'Arial Black', sans-serif", label: "Bold display" }
+  { value: "Impact, 'Arial Black', sans-serif", label: "Bold display" },
+  { value: "'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif", label: "Modern sans" },
+  { value: "'Century Gothic', 'Futura', 'Avenir Next', 'Trebuchet MS', sans-serif", label: "Geometric sans" },
+  { value: "'Bahnschrift', 'Arial Narrow', 'Segoe UI', sans-serif", label: "Condensed sans" },
+  { value: "'Corbel', 'Calibri', 'Gill Sans', sans-serif", label: "Humanist sans" },
+  { value: "'Franklin Gothic Medium', 'Helvetica Neue', 'Segoe UI', sans-serif", label: "Grotesque" },
+  { value: "'Cambria', 'Constantia', Georgia, serif", label: "Book serif" },
+  { value: "'Palatino Linotype', 'Book Antiqua', Palatino, serif", label: "Classic serif" },
+  { value: "Garamond, 'EB Garamond', 'Apple Garamond', serif", label: "Garamond" },
+  { value: "'Rockwell', 'Bookman Old Style', 'Roboto Slab', serif", label: "Slab serif" },
+  { value: "Didot, 'Bodoni MT', 'Playfair Display', serif", label: "Fashion serif" },
+  { value: "'Courier New', Courier, monospace", label: "Typewriter" },
+  { value: "'Lucida Console', 'Andale Mono', 'Cascadia Mono', monospace", label: "Console" }
 ];
 
 function isTextFontChoice(value) {
@@ -832,8 +868,9 @@ const PERFORMANCE_FEATURES = [
   { id: "motion", group: "effects", label: "Animations", short: "animation", cost: "CPU", desc: "Entrance, hover and panel transitions." },
   { id: "glow", group: "effects", label: "Glow and shadows", short: "glow", cost: "CPU", desc: "Text halos, outlines and drop shadows." },
   { id: "ultra", group: "effects", label: "Ultra effects", short: "Ultra effects", cost: "GPU", only: "very-high", desc: "Deeper glass, sharper live theme previews, richer hover lift and a slow ambient drift on photo wallpapers." },
-  { id: "libraryVideo", group: "video", label: "Live wallpaper previews", short: "live library clips", cost: "GPU", only: "very-high", desc: "Play videos and animate GIFs inside the stored-wallpaper cards. Turn off to keep those cards as still frames." },
+  { id: "libraryVideo", group: "video", label: "Live wallpaper previews", short: "live library clips", cost: "GPU", desc: "Play videos and animate GIFs inside the stored-wallpaper cards. Turn off to keep those cards as still frames." },
   { id: "animations", group: "effects", label: "Extra animations", short: "extra animations", cost: "CPU", desc: "Cards and panels pop in, quick links spring further, and values like the clock swap with a short slide instead of appearing at once." },
+  { id: "ambient", group: "effects", label: "Ambient effects", short: "ambient effects", cost: "CPU", desc: "Idle sparkles drifting off the clock on the Anime theme. Off keeps the theme still between your own actions, and the effects pause whenever the tab is in the background." },
   { id: "blendWallpaper", group: "effects", label: "Day & night blend", short: "day/night blend", cost: "GPU", desc: "Shares the screen between a wallpaper's day and night images — still, GIF or video day sides — moving the split edge from evening to night and sweeping it back in the morning on your own clock. The hours are editable in the wallpaper editor beside the blend switch." }
 ];
 const DEFAULT_PERFORMANCE_FEATURES = {
@@ -846,6 +883,7 @@ const DEFAULT_PERFORMANCE_FEATURES = {
   ultra: true,
   libraryVideo: true,
   animations: false,
+  ambient: false,
   blendWallpaper: true
 };
 /* A lock is the value the level pins a feature to; an absent lock leaves it to
@@ -874,7 +912,9 @@ const PERFORMANCE_LOCKS = {
     animations: "off",
     blendWallpaper: "off"
   },
-  high: { ultra: "off", libraryVideo: "off" },
+  /* High allows the one clip a card actually shows: a stored card only decodes
+     while the wallpaper panel is open and the card is on screen. */
+  high: { ultra: "off" },
   "very-high": {
     videoWallpaper: "on",
     videoWidgets: "on",
@@ -2206,6 +2246,8 @@ function clearTimerState() {
 
 function notifyFocusComplete() {
   setFocusDone(true);
+  /* One beat for the finished session; the Anime theme listens for it. */
+  document.dispatchEvent(new CustomEvent("focuscomplete"));
   showToast("Focus session complete. Nice work!");
   playFocusChime();
   if (!focusAlertEnabled) return;
@@ -3743,9 +3785,16 @@ function nightBlendMinutes(now = Date.now()) {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }
 
-function nightBlendProgress(now = Date.now()) {
+/* The night window belongs to the wallpaper, not the page: a record saved
+   before this existed (or one that never had its hours edited) falls back to
+   the hours stored globally, which is also where it starts from. */
+function wallpaperBlendHours(wallpaper) {
+  return normalizeNightBlendHours(wallpaper && wallpaper.nightBlendHours) || nightBlendHours;
+}
+
+function nightBlendProgress(now = Date.now(), wallpaper = appliedWallpaper) {
   const minutes = nightBlendMinutes(now);
-  const { morningStart, morningEnd, eveningStart, eveningEnd } = nightBlendHours;
+  const { morningStart, morningEnd, eveningStart, eveningEnd } = wallpaperBlendHours(wallpaper);
   if (minutes < morningStart) return 1;
   if (minutes < morningEnd) return 1 - (minutes - morningStart) / (morningEnd - morningStart);
   if (minutes < eveningStart) return 0;
@@ -3758,9 +3807,10 @@ function nightBlendProgress(now = Date.now()) {
    top) edge, and the morning phase keeps it anchored to the far edge so the
    day comes back from the same side the night arrived — the edge also sweeps
    the other way on screen. */
-function nightBlendMirrored(now = Date.now()) {
+function nightBlendMirrored(now = Date.now(), wallpaper = appliedWallpaper) {
+  const hours = wallpaperBlendHours(wallpaper);
   const minutes = nightBlendMinutes(now);
-  return minutes >= nightBlendHours.morningStart && minutes < nightBlendHours.morningEnd;
+  return minutes >= hours.morningStart && minutes < hours.morningEnd;
 }
 
 /* The night layer's clip: `p` is the share of the screen the night image takes.
@@ -3798,6 +3848,20 @@ function nightBlendActive(wallpaper = appliedWallpaper) {
 }
 
 let nightSurfaceKey = "";
+/* Whether the last sync was blending, so leaving (or entering) the blend can
+   fade instead of snapping a half-covered layer to the whole screen. */
+let nightBlendShown = false;
+
+/* The night layer turns transparently off and back on over the day image, so
+   a change of state reads as the two pictures crossfading. */
+function crossfadeNightLayer(layer) {
+  if (!layer) return;
+  layer.style.transition = "none";
+  layer.style.opacity = "0";
+  void layer.offsetWidth;
+  layer.style.transition = "";
+  layer.style.opacity = "";
+}
 
 function resetNightLayer(layer) {
   if (!layer) return;
@@ -3816,6 +3880,7 @@ function syncNightWallpaper() {
     resetNightLayer(video);
     if (video) { video.pause(); video.hidden = true; }
     nightSurfaceKey = "";
+    nightBlendShown = false;
     return;
   }
   const isVideoNight = night.type === "video";
@@ -3842,15 +3907,25 @@ function syncNightWallpaper() {
     nightSurfaceKey = key;
   }
   if (!isVideoNight) resetNightLayer(video);
-  if (nightBlendActive(wallpaper)) {
-    const progress = nightBlendProgress();
-    layer.style.clipPath = nightSplitClip(progress, wallpaper.nightSplit || "vertical", nightBlendMirrored());
+  const blendNow = nightBlendActive(wallpaper);
+  if (blendNow) {
+    const progress = nightBlendProgress(Date.now(), wallpaper);
+    layer.style.clipPath = nightSplitClip(progress, wallpaper.nightSplit || "vertical", nightBlendMirrored(Date.now(), wallpaper));
     layer.classList.add("is-blended");
     layer.classList.toggle("is-night", progress > 0.0005);
   } else {
+    /* Without the blend there is no edge at all: the night image covers the
+       screen whole and the two pictures crossfade through opacity. */
     layer.classList.remove("is-blended");
     layer.style.clipPath = "";
     layer.classList.toggle("is-night", isNightAtTheMoment());
+  }
+  /* A half-covered layer becoming a whole screen (or the other way round) is a
+     different picture on the very same frame, so it fades back in from the day
+     image instead of cutting. */
+  if (blendNow !== nightBlendShown) {
+    nightBlendShown = blendNow;
+    crossfadeNightLayer(layer);
   }
   /* The clip only runs while its share is on screen. */
   if (isVideoNight) {
@@ -3873,7 +3948,7 @@ window.setInterval(() => {
 /* The editor's split follows the same clock while the editor is open. */
 window.setInterval(() => {
   if (!editingWallpaper || !editingWallpaper.nightBlend || !editingWallpaper.nightDataUrl) return;
-  const clip = nightSplitClip(nightBlendProgress(), editingWallpaper.nightSplit || "vertical", nightBlendMirrored());
+  const clip = nightSplitClip(nightBlendProgress(Date.now(), editingWallpaper), editingWallpaper.nightSplit || "vertical", nightBlendMirrored(Date.now(), editingWallpaper));
   for (const selector of ["#wallpaper-preview-night", "#wallpaper-preview-night-video"]) {
     const layer = document.querySelector(selector);
     if (!layer || layer.hidden) continue;
@@ -3889,6 +3964,46 @@ window.setInterval(() => {
   syncLibraryNightSplits();
 }, 1000);
 
+/* The editor's night copy fades in and out like the page's does, so flipping
+   Day & night together shows the same crossfade the new tab will run. */
+let previewNightFadeToken = 0;
+
+function showPreviewNightLayer(element) {
+  if (!element) return;
+  delete element.dataset.fadingOut;
+  if (!element.hidden) {
+    element.style.opacity = "";
+    return;
+  }
+  element.hidden = false;
+  element.style.transition = "none";
+  element.style.opacity = "0";
+  void element.offsetWidth;
+  element.style.transition = "";
+  element.style.opacity = "";
+}
+
+function hidePreviewNightLayer(element, onHidden) {
+  if (!element || element.hidden) {
+    if (onHidden) onHidden();
+    return;
+  }
+  const token = String(++previewNightFadeToken);
+  element.dataset.fadingOut = token;
+  element.style.transition = "opacity .5s ease";
+  element.style.opacity = "0";
+  window.setTimeout(() => {
+    if (element.dataset.fadingOut !== token) return;
+    element.hidden = true;
+    element.style.transition = "";
+    element.style.opacity = "";
+    element.style.clipPath = "";
+    element.style.backgroundImage = "";
+    delete element.dataset.fadingOut;
+    if (onHidden) onHidden();
+  }, 520);
+}
+
 /* The night copy inside the editor's preview frame: the same split the new tab
    will show, so the cut can be judged before applying. */
 function updateWallpaperPreviewNight() {
@@ -3899,29 +4014,32 @@ function updateWallpaperPreviewNight() {
     && editingWallpaper.nightDataUrl
     && editingWallpaper.nightBlend
     && !wallpaperNightPreview);
-  layer.hidden = true;
-  layer.style.clipPath = "";
-  layer.style.backgroundImage = "";
-  if (video) {
-    video.hidden = true;
-    video.pause();
-    resetNightLayer(video);
+  if (!blending) {
+    hidePreviewNightLayer(layer);
+    if (video) {
+      hidePreviewNightLayer(video, () => {
+        video.pause();
+        resetNightLayer(video);
+      });
+    }
+    return;
   }
-  if (!blending) return;
   const nightVariant = wallpaperNightVariant(editingWallpaper);
-  const clip = nightSplitClip(nightBlendProgress(), editingWallpaper.nightSplit || "vertical", nightBlendMirrored());
+  const clip = nightSplitClip(nightBlendProgress(Date.now(), editingWallpaper), editingWallpaper.nightSplit || "vertical", nightBlendMirrored(Date.now(), editingWallpaper));
   if (nightVariant.type === "video") {
     if (!video) return;
-    video.hidden = false;
+    hidePreviewNightLayer(layer);
     video.classList.add("is-night");
     if (video.getAttribute("src") !== nightVariant.dataUrl) video.src = nightVariant.dataUrl;
+    showPreviewNightLayer(video);
     video.style.clipPath = clip;
     video.play().catch(() => {});
     return;
   }
-  layer.hidden = false;
+  hidePreviewNightLayer(video);
   layer.style.backgroundImage = wallpaperImageUrl(nightVariant);
   layer.style.clipPath = clip;
+  showPreviewNightLayer(layer);
   syncPreviewNightPan(layer, nightVariant);
 }
 
@@ -4532,18 +4650,20 @@ function createWallpaperCard(wallpaper, group) {
     dayBadge.textContent = WEEKDAY_NAMES[assignedDay];
     badges.append(dayBadge);
   }
-  if (badges.childElementCount) previewButton.append(badges);
-
-  /* A moon where a wallpaper carries a night half, so a pair can be spotted
-     from the library without opening every card. */
+  /* A pair gets its own tag next to the weekday one: the badges share one
+     wrapping row, so a card carrying both shows both and neither covers the
+     other. */
   if (wallpaper.nightDataUrl) {
     const nightBadge = document.createElement("span");
-    nightBadge.className = "wallpaper-card-night";
-    nightBadge.title = `${wallpaper.name} has a night version`;
-    nightBadge.setAttribute("aria-label", "Has a night version");
-    nightBadge.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.6A8.6 8.6 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1Z"/></svg>';
-    previewButton.append(nightBadge);
+    nightBadge.className = "wallpaper-card-badge is-night";
+    nightBadge.textContent = wallpaper.nightBlend ? "Day & night" : "Night";
+    nightBadge.title = wallpaper.nightBlend
+      ? `${wallpaper.name} blends its day and night images`
+      : `${wallpaper.name} has a night version`;
+    badges.append(nightBadge);
   }
+  if (badges.childElementCount) previewButton.append(badges);
+
   card.append(previewButton);
 
   const reorderButton = document.createElement("button");
@@ -4597,14 +4717,15 @@ window.addEventListener("pointermove", (event) => {
   const drag = draggedWallpaper;
   if (!drag || drag.pointerId !== event.pointerId) return;
   if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
-
-  const dialogBounds = drag.dialog.getBoundingClientRect();
-  const dragOriginX = dialogBounds.left + drag.dialog.clientLeft;
-  const dragOriginY = dialogBounds.top + drag.dialog.clientTop;
+  drag.pointerX = event.clientX;
+  drag.pointerY = event.clientY;
 
   if (!drag.moved) {
     drag.moved = true;
     suppressReorderClick = true;
+    const dialogBounds = drag.dialog.getBoundingClientRect();
+    drag.originX = dialogBounds.left + drag.dialog.clientLeft;
+    drag.originY = dialogBounds.top + drag.dialog.clientTop;
     drag.placeholder = document.createElement("div");
     drag.placeholder.className = "wallpaper-card-placeholder";
     drag.card.replaceWith(drag.placeholder);
@@ -4614,7 +4735,7 @@ window.addEventListener("pointermove", (event) => {
       position: "fixed",
       left: "0",
       top: "0",
-      transform: `translate3d(${drag.bounds.left - dragOriginX}px, ${drag.bounds.top - dragOriginY}px, 0)`,
+      transform: `translate3d(${drag.bounds.left - drag.originX}px, ${drag.bounds.top - drag.originY}px, 0)`,
       width: `${drag.bounds.width}px`,
       height: `${drag.bounds.height}px`,
       margin: "0",
@@ -4622,16 +4743,27 @@ window.addEventListener("pointermove", (event) => {
       pointerEvents: "none"
     });
     drag.dialog.append(drag.card);
+    measureReorderGrid(drag);
   }
 
-  drag.card.style.transform = `translate3d(${event.clientX - drag.offsetX - dragOriginX}px, ${event.clientY - drag.offsetY - dragOriginY}px, 0)`;
-  repositionWallpaperPlaceholder(drag, event);
+  scheduleReorderDragFrame(drag);
 });
 
 window.addEventListener("pointerup", async (event) => {
   const drag = draggedWallpaper;
   if (!drag || drag.pointerId !== event.pointerId) return;
   draggedWallpaper = null;
+  if (drag.frame) {
+    window.cancelAnimationFrame(drag.frame);
+    drag.frame = 0;
+  }
+  /* Land the final pointer sample before the drag classes come off: a frame
+     may still be waiting, and the drop must match where the pointer let go. */
+  if (drag.moved) {
+    drag.pointerX = event.clientX;
+    drag.pointerY = event.clientY;
+    paintReorderDrag(drag);
+  }
   drag.card.classList.remove("is-dragging");
   drag.grid.classList.remove("is-reordering");
   if (!drag.moved) return;
@@ -4673,6 +4805,10 @@ window.addEventListener("pointercancel", (event) => {
   if (!draggedWallpaper || draggedWallpaper.pointerId !== event.pointerId) return;
   const drag = draggedWallpaper;
   draggedWallpaper = null;
+  if (drag.frame) {
+    window.cancelAnimationFrame(drag.frame);
+    drag.frame = 0;
+  }
   drag.grid.classList.remove("is-reordering");
   suppressReorderClick = false;
   if (drag.moved) {
@@ -4685,53 +4821,111 @@ window.addEventListener("pointercancel", (event) => {
 
 
 
-function repositionWallpaperPlaceholder(drag, event) {
-  const children = [...drag.grid.children];
+/* ---------- shared hold-and-drag reorder helpers --------------------------
+   Wallpapers and themes both reorder with a hold-and-drag hand. Pointer moves
+   can arrive several times per frame, so a move only stores the point and
+   asks for one animation frame. That frame moves the floating card and swaps
+   the placeholder from measurements cached when the drag began, so nothing
+   makes the browser lay out the page again on every pointer sample. */
+
+function measureReorderGrid(drag) {
+  const grid = drag.grid;
+  const style = window.getComputedStyle(grid);
+  const bounds = grid.getBoundingClientRect();
+  const columns = Math.max(1, style.gridTemplateColumns.split(" ").filter(Boolean).length);
+  const columnGap = Number.parseFloat(style.columnGap) || 0;
+  const rowGap = Number.parseFloat(style.rowGap) || 0;
+  const paddingLeft = Number.parseFloat(style.paddingLeft) || 0;
+  const paddingTop = Number.parseFloat(style.paddingTop) || 0;
+  const cellWidth = drag.bounds.width || 1;
+  const cellHeight = drag.bounds.height || 1;
+  const children = [...grid.children];
+  const rowCount = Math.max(1, Math.ceil(children.length / columns));
+  const rowHeights = new Array(rowCount).fill(0);
+  children.forEach((item, index) => {
+    const row = Math.floor(index / columns);
+    const height = item === drag.placeholder ? cellHeight : item.getBoundingClientRect().height;
+    if (height > rowHeights[row]) rowHeights[row] = height;
+  });
+  const rowTops = [];
+  let top = 0;
+  for (let row = 0; row < rowCount; row += 1) {
+    rowTops.push(top);
+    const height = rowHeights[row] || cellHeight;
+    rowHeights[row] = height;
+    top += height + rowGap;
+  }
+  drag.metrics = {
+    columns,
+    columnGap,
+    rowGap,
+    cellWidth,
+    rowTops,
+    rowHeights,
+    contentLeft: bounds.left + grid.clientLeft + paddingLeft,
+    contentTop: bounds.top + grid.clientTop + paddingTop
+  };
+  drag.metricsDirty = false;
+}
+
+function reorderSlotOffset(metrics, index) {
+  const row = Math.floor(index / metrics.columns);
+  return {
+    x: (index % metrics.columns) * (metrics.cellWidth + metrics.columnGap),
+    y: metrics.rowTops[row] || 0
+  };
+}
+
+/* Slide the cards a swap displaced from their old slot to their new one.
+   Every cell starts out the same size, so the offset comes from the cached
+   slot positions instead of reading each card's box after the DOM change. */
+function repositionReorderPlaceholder(drag) {
+  const grid = drag.grid;
+  const metrics = drag.metrics;
+  if (!metrics) return;
+  const children = [...grid.children];
   const placeholderIndex = children.indexOf(drag.placeholder);
   if (placeholderIndex === -1 || children.length < 2) return;
 
-  const gridBounds = drag.grid.getBoundingClientRect();
-  const gridStyle = window.getComputedStyle(drag.grid);
-  const columnCount = Number.parseInt(gridStyle.gridTemplateColumns.split(" ").length, 10);
-  const columnGap = Number.parseFloat(gridStyle.columnGap) || 0;
-  const rowGap = Number.parseFloat(gridStyle.rowGap) || 0;
-  const paddingLeft = Number.parseFloat(gridStyle.paddingLeft) || 0;
-  const paddingRight = Number.parseFloat(gridStyle.paddingRight) || 0;
-  const paddingTop = Number.parseFloat(gridStyle.paddingTop) || 0;
-  const firstCard = children.find((item) => item !== drag.placeholder);
-  if (!firstCard) return;
-  const cellWidth = firstCard.offsetWidth;
-  const cellHeight = firstCard.offsetHeight;
-  const contentLeft = gridBounds.left + drag.grid.clientLeft + paddingLeft;
-  const contentTop = gridBounds.top + drag.grid.clientTop + paddingTop - drag.grid.scrollTop;
-  const localX = event.clientX - contentLeft;
-  const localY = event.clientY - contentTop;
-  const column = Math.max(0, Math.min(columnCount - 1, Math.floor(localX / (cellWidth + columnGap))));
-  const row = Math.max(0, Math.floor(localY / (cellHeight + rowGap)));
-  const targetIndex = Math.min(children.length - 1, row * columnCount + column);
+  /* The grid's own scroll offset is the one live measurement left: the
+     browser already knows it without laying anything out. */
+  const contentTop = metrics.contentTop - grid.scrollTop;
+  const localX = drag.pointerX - metrics.contentLeft;
+  const localY = drag.pointerY - contentTop;
+  const column = Math.max(0, Math.min(metrics.columns - 1, Math.floor(localX / (metrics.cellWidth + metrics.columnGap))));
+  let row = 0;
+  while (row < metrics.rowTops.length - 1 && localY > metrics.rowTops[row] + metrics.rowHeights[row] + metrics.rowGap / 2) {
+    row += 1;
+  }
+  const targetIndex = Math.min(children.length - 1, row * metrics.columns + column);
   if (placeholderIndex === targetIndex) return;
 
-  const movingCards = children.filter((item) => item !== drag.placeholder);
-  const originalPositions = new Map(movingCards.map((item) => [item, item.getBoundingClientRect()]));
-  movingCards.forEach((item) => {
-    item.getAnimations().forEach((animation) => animation.cancel());
+  const previousIndexes = new Map();
+  children.forEach((item, index) => {
+    if (item !== drag.placeholder) previousIndexes.set(item, index);
   });
 
   if (targetIndex < placeholderIndex) {
-    drag.grid.insertBefore(drag.placeholder, children[targetIndex]);
+    grid.insertBefore(drag.placeholder, children[targetIndex]);
   } else {
     const targetCard = children[targetIndex];
     const targetNextCard = targetCard.nextElementSibling;
-    drag.grid.insertBefore(targetCard, drag.placeholder);
-    drag.grid.insertBefore(drag.placeholder, targetNextCard);
+    grid.insertBefore(targetCard, drag.placeholder);
+    grid.insertBefore(drag.placeholder, targetNextCard);
   }
 
-  movingCards.forEach((item) => {
-    const original = originalPositions.get(item);
-    const current = item.getBoundingClientRect();
-    const offsetX = original.left - current.left;
-    const offsetY = original.top - current.top;
-    if (!offsetX && !offsetY) return;
+  const nextChildren = [...grid.children];
+  for (let index = 0; index < nextChildren.length; index += 1) {
+    const item = nextChildren[index];
+    if (item === drag.placeholder) continue;
+    const before = previousIndexes.get(item);
+    if (before === undefined || before === index) continue;
+    const from = reorderSlotOffset(metrics, before);
+    const to = reorderSlotOffset(metrics, index);
+    const offsetX = from.x - to.x;
+    const offsetY = from.y - to.y;
+    if (!offsetX && !offsetY) continue;
+    item.getAnimations().forEach((animation) => animation.cancel());
     item.animate(
       [
         { transform: `translate3d(${offsetX}px, ${offsetY}px, 0)` },
@@ -4739,6 +4933,23 @@ function repositionWallpaperPlaceholder(drag, event) {
       ],
       { duration: wallpaperReorderAnimationDuration, easing: "cubic-bezier(.2,.75,.25,1)" }
     );
+  }
+}
+
+/* One paint per frame: reposition the placeholder first (it is the only DOM
+   write that can reflow), then move the floating card by transform. */
+function paintReorderDrag(drag) {
+  if (drag.metricsDirty || !drag.metrics) measureReorderGrid(drag);
+  repositionReorderPlaceholder(drag);
+  drag.card.style.transform = `translate3d(${drag.pointerX - drag.offsetX - drag.originX}px, ${drag.pointerY - drag.offsetY - drag.originY}px, 0)`;
+}
+
+function scheduleReorderDragFrame(drag) {
+  if (drag.frame) return;
+  drag.frame = window.requestAnimationFrame(() => {
+    drag.frame = 0;
+    if (!drag.moved) return;
+    paintReorderDrag(drag);
   });
 }
 
@@ -4919,6 +5130,9 @@ function updateWallpaperPreview() {
   wallpaperRotationValue.value = `${editingWallpaper.rotation}°`;
   wallpaperRotationChoice.textContent = `${editingWallpaper.rotation}°`;
   wallpaperBrightnessValue.value = `${editingWallpaper.brightness}%`;
+
+  /* On the levels that keep up, the page behind takes the edit right now. */
+  commitLiveWallpaperEdit();
 }
 
 /* Every wallpaper can carry a night half — the shipped presets as well as the
@@ -5191,8 +5405,11 @@ function timeInputToMinutes(value) {
 }
 
 function syncNightBlendHourInputs() {
+  /* The rows show the hours of the wallpaper in the editor, not the last
+     wallpaper that had its hours changed. */
+  const hours = wallpaperBlendHours(editingWallpaper);
   for (const [key, input] of Object.entries(nightBlendHourInputs)) {
-    if (input) input.value = minutesToTimeInput(nightBlendHours[key]);
+    if (input) input.value = minutesToTimeInput(hours[key]);
   }
 }
 
@@ -5217,11 +5434,20 @@ function applyNightBlendHourInputs() {
     syncNightBlendHourInputs();
     return;
   }
-  nightBlendHours = next;
-  try {
-    localStorage.setItem(nightBlendHoursStorageKey, JSON.stringify(nightBlendHours));
-  } catch (error) {
-    console.error("Couldn't save the blend hours:", error);
+  /* The window is saved on the wallpaper being edited, so no other wallpaper's
+     day and night move with it. */
+  if (editingWallpaper) {
+    editingWallpaper.nightBlendHours = { ...next };
+    if (appliedWallpaper && appliedWallpaper.id === editingWallpaper.id) {
+      appliedWallpaper.nightBlendHours = { ...next };
+    }
+  } else {
+    nightBlendHours = { ...next };
+    try {
+      localStorage.setItem(nightBlendHoursStorageKey, JSON.stringify(nightBlendHours));
+    } catch (error) {
+      console.error("Couldn't save the blend hours:", error);
+    }
   }
   syncNightWallpaper();
   if (editingWallpaper) updateWallpaperPreviewNight();
@@ -5232,6 +5458,110 @@ for (const input of Object.values(nightBlendHourInputs)) {
   if (input) input.addEventListener("change", applyNightBlendHourInputs);
 }
 syncNightBlendHourInputs();
+
+/* ---- Live apply and the Apply button ------------------------------------
+   High and Very high are the levels that promise an instant page, so a
+   wallpaper edit lands as it is made and the editor only needs Done. The Apply
+   button can be turned back on for anyone who prefers to stage changes; below
+   High it is always there, because that is where the repaint is spared. */
+const applyButtonStorageKey = "stillroom-apply-button";
+const liveApplyTiers = ["high", "very-high"];
+const liveWallpaperFields = [
+  "name", "zoom", "rotation", "brightness", "panX", "panY",
+  "nightDataUrl", "nightType", "nightBlend", "nightSplit", "nightBlendHours"
+];
+let liveWallpaperSaveTimer = 0;
+let liveWallpaperPaintQueued = false;
+
+function applyButtonEnabled() {
+  try {
+    return localStorage.getItem(applyButtonStorageKey) === "on";
+  } catch (error) {
+    return false;
+  }
+}
+
+function settingsLiveApply() {
+  return liveApplyTiers.includes(perfSettings.tier) && !applyButtonEnabled();
+}
+
+/* One switch, offered in three places — the wallpaper editor, the theme editor
+   and the Performance panel — so it is never a mystery why Apply vanished.
+   Every copy reads and writes the same key. */
+function syncApplyButtonControls() {
+  /* Spelled out rather than read from liveApplyTiers: this runs from the
+     performance panel too, which can be reached before that list exists. */
+  const offered = perfSettings.tier === "high" || perfSettings.tier === "very-high";
+  const staged = applyButtonEnabled();
+  document.querySelectorAll("[data-apply-button-row]").forEach((row) => {
+    row.hidden = !offered;
+  });
+  document.querySelectorAll("[data-apply-button]").forEach((toggle) => {
+    toggle.checked = staged;
+  });
+  document.querySelectorAll("[data-apply-button-status]").forEach((status) => {
+    status.textContent = staged ? "On" : "Off";
+  });
+  /* With live apply on there is nothing left for the button to do. */
+  const apply = document.querySelector("#wallpaper-apply");
+  if (apply) apply.hidden = offered && !staged;
+  for (const selector of ["#theme-editor-apply", "#theme-editor-apply-top"]) {
+    const button = document.querySelector(selector);
+    if (button) button.hidden = offered && !staged;
+  }
+}
+
+document.querySelectorAll("[data-apply-button]").forEach((toggle) => {
+  toggle.addEventListener("change", () => {
+    try {
+      localStorage.setItem(applyButtonStorageKey, toggle.checked ? "on" : "off");
+    } catch (error) {
+      console.error("Couldn't save the Apply button choice:", error);
+    }
+    syncApplyButtonControls();
+    syncThemeEditor({ previews: false });
+    showToast(settingsLiveApply() ? "Changes apply as you make them" : "Changes wait for Apply");
+  });
+});
+
+/* The Performance row is only for the two tiers that offer the choice, so it
+   has to be settled on load rather than on the first tier change. */
+syncApplyButtonControls();
+
+/* In live mode the wallpaper on the page is the one being edited, so each edit
+   is handed to it at once and written back to its own record. */
+function commitLiveWallpaperEdit() {
+  if (!editingWallpaper || !settingsLiveApply()) return;
+  const target = appliedWallpaper && appliedWallpaper.id === editingWallpaper.id ? appliedWallpaper : null;
+  if (!target) return;
+  const changed = liveWallpaperFields.some((key) => target[key] !== editingWallpaper[key]
+    && !(target[key] === undefined && editingWallpaper[key] === undefined));
+  if (!changed) return;
+  for (const key of liveWallpaperFields) {
+    if (editingWallpaper[key] === undefined) delete target[key];
+    else target[key] = editingWallpaper[key];
+  }
+  /* A drag can repaint many times in a frame; the page takes one per frame. */
+  if (!liveWallpaperPaintQueued) {
+    liveWallpaperPaintQueued = true;
+    window.requestAnimationFrame(() => {
+      liveWallpaperPaintQueued = false;
+      if (!appliedWallpaper) return;
+      applyWallpaperToPage(appliedWallpaper);
+      syncNightWallpaper();
+    });
+  }
+  window.clearTimeout(liveWallpaperSaveTimer);
+  liveWallpaperSaveTimer = window.setTimeout(() => {
+    const wallpaper = appliedWallpaper;
+    if (!wallpaper || wallpaper.id !== target.id) return;
+    saveWallpaper({ ...wallpaper }, { activeId: activeWallpaperId, defaultId: defaultWallpaperId })
+      .then(() => {
+        savedWallpapers = [...savedWallpapers.filter((item) => item.id !== wallpaper.id), { ...wallpaper }];
+      })
+      .catch((error) => console.error("Couldn't save the live wallpaper change:", error));
+  }, 600);
+}
 
 
 const wallpaperNightClear = document.querySelector("#wallpaper-night-clear");
@@ -5281,6 +5611,13 @@ function openWallpaperEditor(wallpaper) {
   updateWallpaperPreview();
   syncWallpaperNightControl();
   syncWallpaperWeekdayControl();
+  /* A record saved before each wallpaper kept its own night window starts from
+     the defaults, never from whatever the last edited wallpaper used. */
+  if (!normalizeNightBlendHours(editingWallpaper.nightBlendHours)) {
+    editingWallpaper.nightBlendHours = { ...nightBlendHours };
+  }
+  syncNightBlendHourInputs();
+  syncApplyButtonControls();
 }
 
 function showWallpaperLibrary() {
@@ -5689,7 +6026,17 @@ function updateThemeMockContent() {
   setText(".mini-date", text("#date-text"));
   setText(".mini-greeting", text("#greeting"));
   setText(".mock-timer-time", text("#timer-display"));
-  const shortcuts = Array.from(document.querySelectorAll(".shortcut")).slice(0, 4);
+  const shortcuts = Array.from(document.querySelectorAll(".shortcuts .shortcut"));
+  /* The bar holds however many links the user keeps, so the mock does too: a
+     preview with four tiles for a page with six is a lie about what will show. */
+  const tilesHost = mock.querySelector(".mini-tiles");
+  if (tilesHost) {
+    const desired = Math.min(shortcuts.length, 8);
+    while (tilesHost.children.length > desired) tilesHost.lastElementChild.remove();
+    while (tilesHost.children.length < desired) {
+      tilesHost.insertAdjacentHTML("beforeend", '<i><span class="mock-tile-icon"></span><span class="mock-tile-label"></span></i>');
+    }
+  }
   const tiles = Array.from(mock.querySelectorAll(".mini-tiles i"));
   tiles.forEach((tile, index) => {
     const source = shortcuts[index];
@@ -5737,6 +6084,7 @@ function applyThemePreviewStyle(preview, theme, imageUrl) {
      overrides and all. Other cards wear their own preset. */
   if (preview.id === "theme-editor-preview" && theme === themeId) delete preview.dataset.theme;
   else preview.dataset.theme = theme;
+  preview.classList.toggle("anime-day", theme === "anime" && document.documentElement.classList.contains("anime-day"));
   if (theme === "neon") applyNeonPalette(preview.style, override.neonColor);
   preview.style.setProperty("--mini-wallpaper", `url("${imageUrl}")`);
     preview.style.setProperty("--mini-text", override.fontColor || preset.fontColor);
@@ -5863,10 +6211,9 @@ function nightPreviewState(wallpaper, progress, mirrored) {
 /* Theme cards, the customise mock and the wallpaper library all show the same
    night layer the page is showing, moved by the same clock. */
 function syncLibraryNightSplits() {
-  const progress = nightBlendProgress();
-  const mirrored = nightBlendMirrored();
+  const now = Date.now();
   const applied = appliedWallpaper || getWallpaperById(activeWallpaperId);
-  const appliedState = nightPreviewState(applied, progress, mirrored);
+  const appliedState = nightPreviewState(applied, nightBlendProgress(now, applied), nightBlendMirrored(now, applied));
   const appliedUrl = appliedState ? nightPreviewImageUrl(applied) : "";
   for (const preview of document.querySelectorAll(".theme-preview")) {
     const night = preview.querySelector(".mini-night");
@@ -5890,7 +6237,7 @@ function syncLibraryNightSplits() {
   for (const overlay of document.querySelectorAll(".wallpaper-card-night-split")) {
     const card = overlay.closest(".wallpaper-card");
     const wallpaper = card ? getWallpaperById(card.dataset.wallpaperId) : null;
-    const state = nightPreviewState(wallpaper, progress, mirrored);
+    const state = nightPreviewState(wallpaper, nightBlendProgress(now, wallpaper), nightBlendMirrored(now, wallpaper));
     const url = state ? nightPreviewImageUrl(wallpaper) : "";
     if (!state || !url) {
       overlay.style.display = "none";
@@ -6066,6 +6413,15 @@ function startThemeVideoPreviews() {
   if (!themePreviewVideoSource()) return;
   scheduleThemeVideoPreviews();
 }
+
+/* The panel is built before the dialog opens — showThemesLibrary() runs, then
+   showModal() — so the sync that hands the cards their canvases saw a shut
+   dialog and left the loop unstarted. The cards then sat on their first frame
+   until something else happened to sync them again. Opening the dialog is what
+   makes the previews visible, so it is also where the loop starts. */
+wallpaperDialog.addEventListener("toggle", () => {
+  if (wallpaperDialog.open) startThemeVideoPreviews();
+});
 
 const wallpaperVideoForPreviews = document.querySelector("#wallpaper-video");
 if (wallpaperVideoForPreviews) {
@@ -6398,6 +6754,148 @@ const themeEditorNeonSwatchesRow = document.querySelector("#theme-editor-neon-sw
 const themeEditorNeonSwatchesValue = document.querySelector("#theme-editor-neon-swatches-value");
 const neonSwatchList = document.querySelector("#neon-swatch-list");
 const neonSwatchAdd = document.querySelector("#neon-swatch-add");
+const themeEditorMangaMonoRow = document.querySelector("#theme-editor-manga-mono-row");
+const themeEditorMangaMono = document.querySelector("#theme-editor-manga-mono");
+const themeEditorMangaMonoValue = document.querySelector("#theme-editor-manga-mono-value");
+const themeEditorMangaDotsRow = document.querySelector("#theme-editor-manga-dots-row");
+const themeEditorMangaDots = document.querySelector("#theme-editor-manga-dots");
+const themeEditorMangaDotsValue = document.querySelector("#theme-editor-manga-dots-value");
+const themeEditorMangaWashRow = document.querySelector("#theme-editor-manga-wash-row");
+const themeEditorMangaWash = document.querySelector("#theme-editor-manga-wash");
+const themeEditorMangaWashValue = document.querySelector("#theme-editor-manga-wash-value");
+const themeEditorAnimeDayRow = document.querySelector("#theme-editor-anime-day-row");
+const themeEditorAnimeDay = document.querySelector("#theme-editor-anime-day");
+const themeEditorAnimeDayValue = document.querySelector("#theme-editor-anime-day-value");
+
+/* Manga is drawn three ways: the wallpaper pushed to black and white, a
+   screentone dot pattern over it, and a pale paper wash behind the content.
+   All three are switches rather than fixed rules, because not every wallpaper
+   reads well as ink. They sit outside the theme overrides: they change how the
+   page is drawn, not a colour value. */
+const mangaLookStorageKey = "stillroom-manga-look";
+const mangaLook = { mono: true, dots: true, wash: true };
+try {
+  const storedLook = JSON.parse(localStorage.getItem(mangaLookStorageKey) || "{}");
+  if (storedLook && typeof storedLook === "object") {
+    if (storedLook.mono === false) mangaLook.mono = false;
+    if (storedLook.dots === false) mangaLook.dots = false;
+    if (storedLook.wash === false) mangaLook.wash = false;
+  }
+} catch (error) {
+  console.error("Couldn't read the Manga switches:", error);
+}
+
+function saveMangaLook() {
+  try {
+    localStorage.setItem(mangaLookStorageKey, JSON.stringify(mangaLook));
+  } catch (error) {
+    console.error("Couldn't save the Manga switches:", error);
+  }
+}
+
+/* The stylesheet reads these two classes, so the page, the editor mock and
+   every Manga theme card follow the switches immediately. */
+function applyMangaLook() {
+  const root = document.documentElement;
+  root.classList.toggle("manga-mono-off", !mangaLook.mono);
+  root.classList.toggle("manga-dots-off", !mangaLook.dots);
+  root.classList.toggle("manga-wash-off", !mangaLook.wash);
+}
+
+applyMangaLook();
+
+function syncMangaLookControls() {
+  if (themeEditorMangaMono) themeEditorMangaMono.checked = mangaLook.mono;
+  if (themeEditorMangaDots) themeEditorMangaDots.checked = mangaLook.dots;
+  if (themeEditorMangaWash) themeEditorMangaWash.checked = mangaLook.wash;
+  if (themeEditorMangaMonoValue) themeEditorMangaMonoValue.textContent = mangaLook.mono ? "On" : "Off";
+  if (themeEditorMangaDotsValue) themeEditorMangaDotsValue.textContent = mangaLook.dots ? "On" : "Off";
+  if (themeEditorMangaWashValue) themeEditorMangaWashValue.textContent = mangaLook.wash ? "On" : "Off";
+}
+
+syncMangaLookControls();
+
+if (themeEditorMangaMono) {
+  themeEditorMangaMono.addEventListener("change", () => {
+    mangaLook.mono = themeEditorMangaMono.checked;
+    saveMangaLook();
+    applyMangaLook();
+    syncMangaLookControls();
+  });
+}
+
+if (themeEditorMangaDots) {
+  themeEditorMangaDots.addEventListener("change", () => {
+    mangaLook.dots = themeEditorMangaDots.checked;
+    saveMangaLook();
+    applyMangaLook();
+    syncMangaLookControls();
+  });
+}
+
+if (themeEditorMangaWash) {
+  themeEditorMangaWash.addEventListener("change", () => {
+    mangaLook.wash = themeEditorMangaWash.checked;
+    saveMangaLook();
+    applyMangaLook();
+    syncMangaLookControls();
+  });
+}
+
+/* The Anime theme is painted two ways: the night palette it ships with, and a
+   bright daylight palette with ink outlines. It is a switch rather than a
+   second theme, because the layout, the type and the Sakuga motion stay the
+   same; only the paint changes. Like the Manga switches it lives outside the
+   theme overrides and reaches the page through a root class. */
+const animeDayStorageKey = "stillroom-anime-day";
+let animeDay = false;
+try {
+  animeDay = localStorage.getItem(animeDayStorageKey) === "1";
+} catch (error) {
+  console.error("Couldn't read the Anime palette:", error);
+}
+
+function saveAnimeDay() {
+  try {
+    localStorage.setItem(animeDayStorageKey, animeDay ? "1" : "0");
+  } catch (error) {
+    console.error("Couldn't save the Anime palette:", error);
+  }
+}
+
+/* The stylesheet reads this class, so the page, the editor mock and every
+   Anime theme card follow the switch immediately. The effects palette listens
+   for the event, so its dust turns to ink on the light page too. */
+function applyAnimeDay() {
+  document.documentElement.classList.toggle("anime-day", animeDay);
+  document.dispatchEvent(new CustomEvent("anime-look-change"));
+}
+
+applyAnimeDay();
+
+function syncAnimeDayControls() {
+  if (themeEditorAnimeDay) themeEditorAnimeDay.checked = animeDay;
+  if (themeEditorAnimeDayValue) themeEditorAnimeDayValue.textContent = animeDay ? "On" : "Off";
+}
+
+syncAnimeDayControls();
+
+if (themeEditorAnimeDay) {
+  themeEditorAnimeDay.addEventListener("change", () => {
+    animeDay = themeEditorAnimeDay.checked;
+    saveAnimeDay();
+    applyAnimeDay();
+    syncAnimeDayControls();
+    /* The clock, date and quote are painted text: their fill and halo are
+       written from the colour they had at the last paint, so they have to be
+       repainted for the new palette or the old white glow stays on a white
+       page. */
+    applyWidgetBackgrounds();
+    applySettingsCardAppearance();
+    syncThemePreviews();
+    syncThemeMock();
+  });
+}
 
 /* Favourite neon colours, kept outside the theme overrides because they are
    a palette to pick from rather than part of the current theme. */
@@ -6473,7 +6971,9 @@ function syncThemeEditor(options = {}) {
   const preset = themePresets[themeEditorTheme];
   const override = themeOverride(themeEditorTheme);
   themeEditorTitle.textContent = `Customize ${preset.label}`;
-  themeEditorSubtitle.textContent = "Drag to preview it here, then Apply to new tab.";
+  themeEditorSubtitle.textContent = settingsLiveApply()
+    ? "Each change reaches your new tab as you make it."
+    : "Drag to preview it here, then Apply to new tab.";
   syncThemeMock({ content: options.light !== true });
   if (options.previews !== false) syncThemePreviews();
   // Only Dark neon has a neon colour to choose; the row hides for the rest.
@@ -6481,6 +6981,12 @@ function syncThemeEditor(options = {}) {
   themeEditorNeon.value = override.neonColor || neonDefaultColour;
   themeEditorNeonValue.textContent = (override.neonColor || neonDefaultColour).toUpperCase();
   themeEditorNeonSwatchesRow.hidden = themeEditorTheme !== "neon";
+  themeEditorMangaMonoRow.hidden = themeEditorTheme !== "manga";
+  themeEditorMangaDotsRow.hidden = themeEditorTheme !== "manga";
+  themeEditorMangaWashRow.hidden = themeEditorTheme !== "manga";
+  themeEditorAnimeDayRow.hidden = themeEditorTheme !== "anime";
+  syncMangaLookControls();
+  syncAnimeDayControls();
   themeEditorNeonSwatchesValue.textContent = neonSwatches.length ? `${neonSwatches.length} saved` : "None yet";
   if (themeEditorTheme === "neon") renderNeonSwatches(themeEditorNeon.value);
   themeEditorFont.value = override.fontColor || preset.fontColor;
@@ -6539,6 +7045,12 @@ function refreshThemeCustomization(theme) {
   }
   saveThemeOverrides();
   if (theme === themeId) applyThemeCustomization();
+  /* Live apply: the theme being edited reaches the new tab as it is changed,
+     instead of waiting for Apply. Held back on a match with the tier rule so
+     the staged levels keep their button as the only way in. */
+  else if (settingsLiveApply() && themeEditorTheme === theme && themeEditor && !themeEditor.hidden) {
+    applyEditedTheme(theme);
+  }
   syncThemeChoices();
   syncThemePreviews();
   if (themeEditorTheme === theme) syncThemeEditor();
@@ -6564,6 +7076,7 @@ function openThemeEditor(theme) {
   themeEditor.hidden = false;
   animateSettingsPanel(themeEditor);
   themeWeekdayDraft = themeWeekdayOf(theme);
+  syncApplyButtonControls();
   syncThemeEditor();
   syncThemeWeekdayControl();
   // Keep the mock's clock and greeting honest while the window is open.
@@ -7014,6 +7527,13 @@ for (const selector of ["#theme-editor-apply", "#theme-editor-apply-top"]) {
   document.querySelector(selector)?.addEventListener("click", applyThemeEditor);
 }
 
+document.querySelector("#theme-editor-done")?.addEventListener("click", () => {
+  /* Done keeps what the editor shows: live, it is already on the page; staged,
+     it commits exactly the way Apply does and then closes. */
+  if (!settingsLiveApply()) applyThemeEditor();
+  closeThemeEditor();
+});
+
 document.querySelector("#theme-editor-defaults").addEventListener("click", () => {
   if (!themeEditorTheme) return;
   delete themeOverrides[themeEditorTheme];
@@ -7241,14 +7761,15 @@ window.addEventListener("pointermove", (event) => {
   const drag = draggedTheme;
   if (!drag || drag.pointerId !== event.pointerId) return;
   if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 5) return;
-
-  const dialogBounds = drag.dialog.getBoundingClientRect();
-  const originX = dialogBounds.left + drag.dialog.clientLeft;
-  const originY = dialogBounds.top + drag.dialog.clientTop;
+  drag.pointerX = event.clientX;
+  drag.pointerY = event.clientY;
 
   if (!drag.moved) {
     drag.moved = true;
     suppressThemeClick = true;
+    const dialogBounds = drag.dialog.getBoundingClientRect();
+    drag.originX = dialogBounds.left + drag.dialog.clientLeft;
+    drag.originY = dialogBounds.top + drag.dialog.clientTop;
     drag.placeholder = document.createElement("div");
     drag.placeholder.className = "theme-choice-placeholder";
     drag.placeholder.style.height = `${drag.bounds.height}px`;
@@ -7259,7 +7780,7 @@ window.addEventListener("pointermove", (event) => {
       position: "fixed",
       left: "0",
       top: "0",
-      transform: `translate3d(${drag.bounds.left - originX}px, ${drag.bounds.top - originY}px, 0)`,
+      transform: `translate3d(${drag.bounds.left - drag.originX}px, ${drag.bounds.top - drag.originY}px, 0)`,
       width: `${drag.bounds.width}px`,
       height: `${drag.bounds.height}px`,
       margin: "0",
@@ -7267,16 +7788,25 @@ window.addEventListener("pointermove", (event) => {
       pointerEvents: "none"
     });
     drag.dialog.append(drag.card);
+    measureReorderGrid(drag);
   }
 
-  drag.card.style.transform = `translate3d(${event.clientX - drag.offsetX - originX}px, ${event.clientY - drag.offsetY - originY}px, 0)`;
-  repositionWallpaperPlaceholder(drag, event);
+  scheduleReorderDragFrame(drag);
 });
 
 window.addEventListener("pointerup", (event) => {
   const drag = draggedTheme;
   if (!drag || drag.pointerId !== event.pointerId) return;
   draggedTheme = null;
+  if (drag.frame) {
+    window.cancelAnimationFrame(drag.frame);
+    drag.frame = 0;
+  }
+  if (drag.moved) {
+    drag.pointerX = event.clientX;
+    drag.pointerY = event.clientY;
+    paintReorderDrag(drag);
+  }
   drag.card.classList.remove("is-dragging");
   drag.grid.classList.remove("is-reordering");
   if (!drag.moved) return;
@@ -7301,6 +7831,10 @@ window.addEventListener("pointercancel", (event) => {
   const drag = draggedTheme;
   if (!drag || drag.pointerId !== event.pointerId) return;
   draggedTheme = null;
+  if (drag.frame) {
+    window.cancelAnimationFrame(drag.frame);
+    drag.frame = 0;
+  }
   drag.grid.classList.remove("is-reordering");
   suppressThemeClick = false;
   if (!drag.moved) return;
@@ -7309,6 +7843,16 @@ window.addEventListener("pointercancel", (event) => {
   drag.card.style.cssText = "";
   applyThemeOrder();
 });
+
+/* A scroll or resize during a drag moves the grid under the pointer, so the
+   cached measurements are taken again on the next frame. */
+function markReorderMetricsDirty() {
+  for (const drag of [draggedWallpaper, draggedTheme]) {
+    if (drag && drag.moved) drag.metricsDirty = true;
+  }
+}
+window.addEventListener("scroll", markReorderMetricsDirty, true);
+window.addEventListener("resize", markReorderMetricsDirty);
 
 
 /* ---------- Your themes: cards, import and delete ---------- */
@@ -9134,6 +9678,9 @@ function renderQuickLinks() {
     .slice(0, quickLinkCount())
     .map(quickLinkAnchor);
   nav.replaceChildren(...ready);
+  /* The customise window mirrors this bar, so a changed link shows there at
+     once instead of on the mock's next periodic refresh. */
+  updateThemeMockContent();
 }
 
 /* Count and size drive the tile geometry, so the widget box is refitted to the
@@ -9774,7 +10321,9 @@ function widgetDefaults() {
       textOutline: null,
       textHalo: null,
       // Empty follows the theme's typeface; anything else is a textFontChoices value.
-      font: ""
+      font: "",
+      // 100 keeps the design's own type scale; 60-180 matches the greeting slider.
+      textSize: 100
     };
 
     /* A default that sits below its floor is grown before first paint.
@@ -9844,6 +10393,7 @@ function loadWidgetState() {
       textOutline: saved && Number.isFinite(saved.textOutline) ? saved.textOutline : null,
       textHalo: saved && Number.isFinite(saved.textHalo) ? saved.textHalo : null,
       font: saved && isTextFontChoice(saved.font) ? saved.font : "",
+      textSize: saved && Number.isFinite(saved.textSize) ? Math.round(clampVal(saved.textSize, 60, 180)) : 100,
       z: saved && Number.isFinite(saved.z) ? saved.z : 0,
       locked: Boolean(saved && saved.locked === true)
     };
@@ -9979,6 +10529,9 @@ function widgetRgba(rgb, alpha) {
 /* The widgets that are text rather than glass: fading or blurring them is a
    separate control from the glass widgets' transparency and blur. */
 const TEXT_WIDGET_IDS = ["clock", "date", "weather-note", "focus-timer", "greeting"];
+/* Glass cards carry text of their own, so they get the font colour, outline and
+   halo controls too, painted through their --w-text / --w-muted variables. */
+const CARD_TEXT_WIDGET_IDS = ["weather-bar", "notes", "countdown", "todo", "world-clock"];
 
 /* Glass widgets and text/time widgets share these two curves, so the same
    slider value means the same amount of fade and blur on either kind. */
@@ -10203,6 +10756,48 @@ function applyTextWidgetEffect(element, fade, softening, outlineStrength, textCo
   }
 }
 
+/* Glass cards paint every line from --w-text / --w-muted, so a chosen font
+   colour is published as those two variables instead of being written onto
+   each node. Outline and halo are inherited text properties, which keeps them
+   on the lettering and off the card's glass. A null outline or halo means the
+   plain card look, so unlike the text widgets these start switched off. */
+function applyCardTextEffect(element, textColor, outlineStrength, haloStrength) {
+  const chosen = typeof textColor === "string" && /^#[0-9a-f]{6}$/i.test(textColor) ? textColor : "";
+  if (chosen) {
+    element.style.setProperty("--w-text", chosen);
+    // Muted lines keep their softer tone, mixed from the same pick.
+    element.style.setProperty("--w-muted", `color-mix(in srgb, ${chosen} 72%, transparent)`);
+    // Placeholders inside the card mix from the theme's text colour.
+    element.style.setProperty("--theme-font-color", chosen);
+  } else {
+    element.style.removeProperty("--w-text");
+    element.style.removeProperty("--w-muted");
+    element.style.removeProperty("--theme-font-color");
+  }
+  const outline = clampVal(Number.isFinite(outlineStrength) ? outlineStrength : 0, 0, 100);
+  const halo = clampVal(Number.isFinite(haloStrength) ? haloStrength : 0, 0, 100);
+  if (outline > 0) {
+    // currentColor lets every line of the card thicken in its own colour.
+    element.style.setProperty("-webkit-text-stroke", `${Number((0.35 + (outline / 100) * 1.15).toFixed(2))}px currentColor`);
+  } else {
+    element.style.removeProperty("-webkit-text-stroke");
+  }
+  if (halo > 0) {
+    // The glow takes the tone opposite the wallpaper behind the card, the same
+    // rule the text widgets use, so it lifts the lettering on any background.
+    const rect = element.getBoundingClientRect();
+    const background = sampleWallpaperColor(
+      (rect.left + rect.width / 2) / Math.max(1, window.innerWidth),
+      (rect.top + rect.height / 2) / Math.max(1, window.innerHeight)
+    );
+    const tone = background && relativeLuminance(background) > 0.55 ? "0, 0, 0" : "255, 255, 255";
+    const alpha = Number((0.28 * (halo / 100)).toFixed(3));
+    element.style.setProperty("text-shadow", `0 0 ${Number((2 + halo / 20).toFixed(1))}px rgba(${tone}, ${alpha})`);
+  } else {
+    element.style.removeProperty("text-shadow");
+  }
+}
+
 function applyWidgetBackgrounds() {
   if (!widgetState) return;
   const theme = themePreset();
@@ -10241,6 +10836,19 @@ function applyWidgetBackgrounds() {
        typeface comes back untouched. */
     if (state.font) element.style.fontFamily = state.font;
     else element.style.removeProperty("font-family");
+
+    /* The text size slider rides on --w-text-scale so it composes with the
+       width-driven --widget-scale instead of replacing it. The date and the
+       AM/PM marker size themselves from --time-sub-size, and themes multiply
+       that value, so it is scaled here on the widget where every rule inside
+       sees the override. */
+    const textSize = clampVal(Number.isFinite(state.textSize) ? state.textSize : 100, 60, 180);
+    element.style.setProperty("--w-text-scale", String(textSize / 100));
+    if ((id === "clock" || id === "date") && textSize !== 100) {
+      element.style.setProperty("--time-sub-size", `calc(var(--time-sub-base) * ${textSize / 100})`);
+    } else {
+      element.style.removeProperty("--time-sub-size");
+    }
 
     /* The widget's own colour wins over the theme's widget colour, which in
        turn wins over the palette's own tint for that surface. */
@@ -10302,6 +10910,13 @@ function applyWidgetBackgrounds() {
     element.style.removeProperty("opacity");
     element.style.removeProperty("filter");
   }
+
+  for (const id of CARD_TEXT_WIDGET_IDS) {
+    const element = widgetElements[id];
+    const state = widgetState[id];
+    if (!element || !state) continue;
+    applyCardTextEffect(element, state.textColor, state.textOutline, state.textHalo);
+  }
 }
 
 /* Widget sliders (transparency, blur and the text options) behave like the
@@ -10316,6 +10931,7 @@ const widgetSliderSelector = [
   "[data-widget-text-blur]",
   "[data-widget-text-outline]",
   "[data-widget-text-halo]",
+  "[data-widget-text-size]",
   "[data-popup-appearance]"
 ].join(",");
 
@@ -10399,6 +11015,16 @@ function setWidgetTextHalo(id, value) {
   const state = widgetState && widgetState[id];
   if (!state) return;
   state.textHalo = Math.round(clampVal(Number(value) || 0, 0, 100));
+  if (!widgetSliderPreview) saveWidgetState();
+  applyWidgetPositions();
+  if (!widgetSliderPreview) syncWidgetsSettingsUI();
+}
+
+/* The greeting's text size slider, for widgets: 100 is the design's own size. */
+function setWidgetTextSize(id, value) {
+  const state = widgetState && widgetState[id];
+  if (!state) return;
+  state.textSize = Math.round(clampVal(Number(value) || 100, 60, 180));
   if (!widgetSliderPreview) saveWidgetState();
   applyWidgetPositions();
   if (!widgetSliderPreview) syncWidgetsSettingsUI();
@@ -10544,7 +11170,9 @@ function syncWidgetsSettingsUI() {
   document.querySelectorAll("[data-widget-text-outline]").forEach((range) => {
     const id = range.dataset.widgetTextOutline;
     const state = widgetState[id];
-    const value = Math.round(state && Number.isFinite(state.textOutline) ? state.textOutline : themeOutline);
+    // Cards default to no outline; the text widgets follow the theme's.
+    const fallback = CARD_TEXT_WIDGET_IDS.includes(id) ? 0 : themeOutline;
+    const value = Math.round(state && Number.isFinite(state.textOutline) ? state.textOutline : fallback);
     range.value = String(value);
     const output = document.querySelector(`#${range.id}-value`);
     if (output) output.textContent = `${value}%`;
@@ -10552,7 +11180,16 @@ function syncWidgetsSettingsUI() {
   document.querySelectorAll("[data-widget-text-halo]").forEach((range) => {
     const id = range.dataset.widgetTextHalo;
     const state = widgetState[id];
-    const value = Math.round(state && Number.isFinite(state.textHalo) ? state.textHalo : themeHalo);
+    const fallback = CARD_TEXT_WIDGET_IDS.includes(id) ? 0 : themeHalo;
+    const value = Math.round(state && Number.isFinite(state.textHalo) ? state.textHalo : fallback);
+    range.value = String(value);
+    const output = document.querySelector(`#${range.id}-value`);
+    if (output) output.textContent = `${value}%`;
+  });
+  document.querySelectorAll("[data-widget-text-size]").forEach((range) => {
+    const id = range.dataset.widgetTextSize;
+    const state = widgetState[id];
+    const value = Math.round(state && Number.isFinite(state.textSize) ? state.textSize : 100);
     range.value = String(value);
     const output = document.querySelector(`#${range.id}-value`);
     if (output) output.textContent = `${value}%`;
@@ -11525,7 +12162,15 @@ function applySettingsCardAppearance() {
   const blur = clampVal(Number(settingsCardAppearance.blur) || 0, 0, 100);
   const fade = 1 - transparency / 100;
   const theme = themePreset();
-  const solid = widgetRgba(theme.dialog, theme.dialogAlpha * fade);
+  /* The card's fill is written here rather than in the stylesheet, so the
+     daylight Anime palette has to reach it too or the window stays night-blue
+     over a light page. */
+  const daySheet = document.documentElement.classList.contains("anime-day")
+    && document.documentElement.dataset.theme === "anime";
+  const solid = widgetRgba(
+    daySheet ? [247, 251, 255] : theme.dialog,
+    (daySheet ? Math.max(theme.dialogAlpha, 0.94) : theme.dialogAlpha) * fade
+  );
   /* Glass themes keep a milky sheen on the card even at full transparency, so
      the panel still reads as glass instead of a hole in the wallpaper. */
   const background = theme.glass
@@ -13647,6 +14292,11 @@ function wireWidgetSettingsControls() {
     range.dataset.wired = "1";
     range.addEventListener("input", () => setWidgetTextHalo(range.dataset.widgetTextHalo, range.value));
   });
+  document.querySelectorAll("[data-widget-text-size]").forEach((range) => {
+    if (range.dataset.wired) return;
+    range.dataset.wired = "1";
+    range.addEventListener("input", () => setWidgetTextSize(range.dataset.widgetTextSize, range.value));
+  });
   document.querySelectorAll("[data-widget-text-halo-reset]").forEach((button) => {
     if (button.dataset.wired) return;
     button.dataset.wired = "1";
@@ -14575,6 +15225,9 @@ function applyPerformanceProfile() {
   syncPauseMediaUI();
   syncPausedMediaPlayback();
   renderPerformancePanel();
+  /* Not every switch paints through a root class: the Anime theme's idle
+     motion listens for this rather than being wired into each call above. */
+  document.dispatchEvent(new CustomEvent("performancechange"));
 }
 
 /* Stop a clip but leave its last frame on screen. A paused video decodes
@@ -14769,6 +15422,9 @@ function setPerformanceTier(tier, options = {}) {
   if (options.resetFeatures) perfSettings.features = { ...DEFAULT_PERFORMANCE_FEATURES };
   savePerformanceSettings();
   applyPerformanceProfile();
+  /* The Apply button switch belongs to High and Very high only, so the level
+     decides whether its rows show at all. */
+  syncApplyButtonControls();
   /* A level can pin live previews on or off by itself, so compare the result
      rather than assuming the switch moved. */
   if (tierChanged || performanceFeature("libraryVideo") !== livePreviewsBefore) renderWallpaperGrid();
@@ -17258,3 +17914,382 @@ document.addEventListener("click", (event) => {
 });
 
 buildCustomShortcutMenu();
+
+/* --- Manga ink frames -----------------------------------------------------
+   The reference's panels are drawn by hand, so their edges are sketched too
+   rather than declared in CSS. Rough.js (assets/rough.js, MIT) draws each
+   frame into an SVG laid over the panel's own border: every slab, tile and
+   ring gets a wobbly, double-struck ink rule, and the red sweeps and brush
+   arcs are sketched here as well. The CSS box keeps its size, paper and hard
+   offset shadow but paints no visible border. Repaints run on a theme change,
+   a resize and once the brush fonts have loaded; every seed is fixed, so a
+   repaint never reshuffles the strokes. */
+const mangaInkSpecs = [
+  { selector: "#clock-text", pad: 7, stroke: 6, seed: 101, inner: true, hatch: 2 },
+  { selector: ".date", pad: 3, stroke: 3.6, seed: 202, sweep: true, inner: true, hatch: 2 },
+  { selector: ".welcome h1", pad: 3, stroke: 3.6, seed: 303, sweep: true, inner: true, hatch: 2 },
+  { selector: ".weather-copy", pad: 2, stroke: 2.8, seed: 404, inner: true },
+  { selector: ".search", pad: 2, stroke: 4, seed: 505, inner: true, hatch: 2 },
+  { selector: ".shortcut", pad: 2, stroke: 3.4, seed: 606, inner: true, hatch: 1 },
+  { selector: ".glass-icon", pad: 2, stroke: 2.6, seed: 707 },
+  { selector: ".app-widget", pad: 3, stroke: 3.2, seed: 808, inner: true, hatch: 2 },
+  { selector: ".timer-ring", pad: 4, stroke: 3.4, seed: 909, ring: true, arcs: true },
+  { selector: ".timer-button, .reset-button, .timer-edit-button", pad: 2, stroke: 2.2, seed: 1111, ring: true, slim: true }
+];
+
+function mangaSeededRandom(seed) {
+  let value = seed % 4294967296;
+  return () => {
+    value = (value * 1664525 + 1013904223) % 4294967296;
+    return value / 4294967296;
+  };
+}
+
+/* Clipped, nudged corners make each slab feel cut and inked rather than like a
+   rectangle with a shaky rule. */
+function mangaPanelPoints(width, height, pad, random) {
+  const nudge = (value) => value + (random() - 0.5) * 4;
+  const left = pad + 2;
+  const top = pad + 2;
+  const right = width - pad - 2;
+  const bottom = height - pad - 2;
+  const cut = Math.min(12, Math.max(4, Math.min(width, height) * 0.12));
+  return [
+    [nudge(left + cut), nudge(top)],
+    [nudge(right - cut * 0.65), nudge(top)],
+    [nudge(right), nudge(top + cut)],
+    [nudge(right), nudge(bottom - cut * 0.7)],
+    [nudge(right - cut), nudge(bottom)],
+    [nudge(left + cut * 0.65), nudge(bottom)],
+    [nudge(left), nudge(bottom - cut)],
+    [nudge(left), nudge(top + cut * 0.7)]
+  ];
+}
+
+function drawMangaInk(el, spec, index) {
+  /* A resize or font load can land after the theme has been switched away;
+     the sketched frames belong to Manga only. */
+  if (document.documentElement.getAttribute("data-theme") !== "manga") {
+    if (el.__mangaInkSvg) el.__mangaInkSvg.remove();
+    return;
+  }
+  const pad = spec.pad;
+  const width = el.offsetWidth + pad * 2;
+  const height = el.offsetHeight + pad * 2;
+  if (!width || !height || typeof rough === "undefined") return;
+  let svg = el.__mangaInkSvg;
+  if (!svg || !svg.isConnected) {
+    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "manga-ink");
+    svg.setAttribute("aria-hidden", "true");
+    el.appendChild(svg);
+    el.__mangaInkSvg = svg;
+  }
+  svg.setAttribute("width", width);
+  svg.setAttribute("height", height);
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.style.left = `${-pad}px`;
+  svg.style.top = `${-pad}px`;
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const rc = rough.svg(svg);
+  const seed = spec.seed + index * 71;
+  const random = mangaSeededRandom(seed);
+  const ink = { stroke: "#111", strokeWidth: spec.stroke, roughness: 1.3, bowing: 1.2, fill: "none" };
+  if (spec.ring) {
+    svg.appendChild(rc.ellipse(width / 2, height / 2, width - pad * 2 - 3, height - pad * 2 - 3, { ...ink, roughness: spec.slim ? 0.9 : 1.15, bowing: spec.slim ? 0.7 : 1.2, seed }));
+    if (!spec.slim) {
+      svg.appendChild(rc.ellipse(width / 2, height / 2, width - pad * 2 - 16, height - pad * 2 - 16, { ...ink, strokeWidth: 1.4, roughness: 1.1, seed: seed + 5 }));
+    }
+  } else {
+    svg.appendChild(rc.polygon(mangaPanelPoints(width, height, pad, random), { ...ink, seed }));
+    if (spec.inner) {
+      svg.appendChild(rc.polygon(mangaPanelPoints(width - 12, height - 12, pad + 6, random), { ...ink, strokeWidth: 1.6, roughness: 1.8, seed: seed + 3 }));
+    }
+    if (spec.hatch) {
+      const hatchInk = { stroke: "#111", strokeWidth: 1.2, roughness: 1.5, bowing: 0.6 };
+      for (let i = 0; i < spec.hatch; i += 1) {
+        const offset = pad + 8 + i * 5;
+        svg.appendChild(rc.line(width - offset, pad + 6, width - offset - 10, pad + 15, { ...hatchInk, seed: seed + 31 + i }));
+        svg.appendChild(rc.line(pad + 6, height - offset, pad + 15, height - offset - 10, { ...hatchInk, seed: seed + 41 + i }));
+      }
+    }
+  }
+  if (spec.sweep) {
+    const y = height - pad - 9;
+    svg.appendChild(rc.line(pad + width * 0.13, y, pad + width * 0.66, y - 1.5, { stroke: "#c41f27", strokeWidth: 5, roughness: 2.2, bowing: 1.6, seed: seed + 11 }));
+  }
+  if (spec.arcs) {
+    /* Two brush arcs on the ring: one over the top left shoulder, one under
+       the bottom right, drawn as explicit SVG arcs so the angles stay exact. */
+    const radius = (width - pad * 2) / 2 - 9;
+    const arcPath = (from, to) => {
+      const point = (deg) => [
+        width / 2 + Math.cos((deg * Math.PI) / 180) * radius,
+        height / 2 + Math.sin((deg * Math.PI) / 180) * radius
+      ];
+      const [x1, y1] = point(from);
+      const [x2, y2] = point(to);
+      return `M ${x1} ${y1} A ${radius} ${radius} 0 0 1 ${x2} ${y2}`;
+    };
+    const arcInk = { stroke: "#c41f27", strokeWidth: 5, roughness: 2, bowing: 1.4, seed: seed + 21 };
+    svg.appendChild(rc.path(arcPath(128, 184), arcInk));
+    svg.appendChild(rc.path(arcPath(308, 364), { ...arcInk, seed: seed + 27 }));
+  }
+}
+
+const mangaInkObserver = new ResizeObserver((entries) => {
+  for (const entry of entries) {
+    const el = entry.target;
+    if (el.__mangaInkSpec) drawMangaInk(el, el.__mangaInkSpec, el.__mangaInkIndex || 0);
+  }
+});
+
+function paintMangaInk() {
+  const active = document.documentElement.getAttribute("data-theme") === "manga";
+  if (!active || typeof rough === "undefined") {
+    document.querySelectorAll(".manga-ink").forEach((svg) => svg.remove());
+    return;
+  }
+  for (const spec of mangaInkSpecs) {
+    document.querySelectorAll(spec.selector).forEach((el, index) => {
+      el.__mangaInkSpec = spec;
+      el.__mangaInkIndex = index;
+      if (getComputedStyle(el).position === "static") el.classList.add("manga-ink-host");
+      drawMangaInk(el, spec, index);
+      mangaInkObserver.observe(el);
+    });
+  }
+}
+
+let mangaInkPending = 0;
+function queueMangaInkPaint() {
+  if (mangaInkPending) cancelAnimationFrame(mangaInkPending);
+  mangaInkPending = requestAnimationFrame(() => {
+    mangaInkPending = 0;
+    paintMangaInk();
+  });
+}
+
+new MutationObserver(queueMangaInkPaint).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+window.addEventListener("resize", queueMangaInkPaint);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(queueMangaInkPaint);
+queueMangaInkPaint();
+/* --- Anime impacts (Sakuga VFX) ------------------------------------------
+   The Anime theme's motion is Sakuga VFX (assets/sakuga/, MIT): its
+   <sakuga-input> is the search field on this theme, so every key kicks up
+   dust and shards; its <sakuga-button> sets the focus timer with a squash and
+   a burst; and the effects layer throws bursts, speed lines, ticks and glints
+   around the page's own controls. Only the Anime theme runs any of it, and
+   the library stops drawing by itself when reduced motion is asked for. */
+(() => {
+  const fx = window.SakugaFX;
+  if (!fx) return;
+
+  /* The effects follow the theme's paint: white dust and dark lettering on the
+     night page, ink dust and white lettering on the daylight one. */
+  const effectPalettes = {
+    night: { fill: "#ffffff", shade: "#ffc2dd", line: "#eaf2ff", accent: "#ff3d8b", ink: "#0b0f26", sfx: ["#0b0f26", "#ffffff"] },
+    day: { fill: "#101a33", shade: "#ffd0e2", line: "#101a33", accent: "#ff2f7d", ink: "#ffffff", sfx: ["#101a33", "#ffffff"] }
+  };
+  const syncEffectPalette = () => {
+    const day = document.documentElement.classList.contains("anime-day");
+    Object.assign(fx.P, day ? effectPalettes.day : effectPalettes.night);
+  };
+  syncEffectPalette();
+  document.addEventListener("anime-look-change", syncEffectPalette);
+
+  const animeThemeOn = () => document.documentElement.getAttribute("data-theme") === "anime";
+  const centre = (element) => {
+    const box = element.getBoundingClientRect();
+    return [box.left + box.width / 2, box.top + box.height / 2];
+  };
+
+  /* --- the search field is the library's own input ---------------------- */
+  const nativeSearch = document.querySelector("#search-input");
+  const searchForm = document.querySelector("#search-form");
+  const sakugaSearch = document.querySelector(".sakuga-search");
+
+  if (nativeSearch && searchForm && sakugaSearch) {
+    /* The page keeps its own field as the value of record: suggestions,
+       history and the submit handler all read it. The Sakuga field mirrors
+       into it, and anything written back (a suggested query) mirrors out. */
+    const toNative = () => {
+      if (nativeSearch.value === sakugaSearch.value) return;
+      nativeSearch.value = sakugaSearch.value;
+      nativeSearch.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const toSakuga = () => {
+      if (sakugaSearch.value !== nativeSearch.value) sakugaSearch.value = nativeSearch.value;
+    };
+
+    sakugaSearch.addEventListener("input", toNative);
+
+    sakugaSearch.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        searchForm.requestSubmit();
+        return;
+      }
+      /* Arrow keys walk the suggestion list through the page's own handler. */
+      nativeSearch.dispatchEvent(new KeyboardEvent("keydown", {
+        key: event.key,
+        bubbles: true,
+        cancelable: true
+      }));
+    });
+
+    nativeSearch.addEventListener("focus", () => {
+      if (animeThemeOn()) sakugaSearch.focus();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (event.target.closest("#search-suggestions .suggestion-item")) {
+        requestAnimationFrame(toSakuga);
+      }
+    });
+
+    /* On this theme the visible field is the Sakuga one, so the page's own
+       input leaves the tab order and the accessibility tree: otherwise a
+       keyboard or screen-reader user meets two search fields. It stays the
+       value of record, and other themes get it back untouched. */
+    const nativeA11y = {
+      tabindex: nativeSearch.getAttribute("tabindex"),
+      hidden: nativeSearch.getAttribute("aria-hidden")
+    };
+    const syncSearchA11y = () => {
+      const attributes = [
+        ["tabindex", nativeA11y.tabindex],
+        ["aria-hidden", nativeA11y.hidden]
+      ];
+      if (animeThemeOn()) {
+        nativeSearch.setAttribute("tabindex", "-1");
+        nativeSearch.setAttribute("aria-hidden", "true");
+        return;
+      }
+      for (const [name, value] of attributes) {
+        if (value === null) nativeSearch.removeAttribute(name);
+        else nativeSearch.setAttribute(name, value);
+      }
+    };
+
+    new MutationObserver(() => {
+      toSakuga();
+      syncSearchA11y();
+    }).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"]
+    });
+    toSakuga();
+    syncSearchA11y();
+  }
+
+  /* A search lands like an impact frame: burst, speed lines, ドン!. */
+  if (searchForm) {
+    searchForm.addEventListener("submit", () => {
+      if (!animeThemeOn()) return;
+      const [x, y] = centre(searchForm);
+      fx.burst(x, y, { r: 62, spikes: 15 });
+      fx.lines(x, y, { n: 6, dir: -Math.PI / 2, len: 70, spread: 34, life: 0.34 });
+      fx.sfx("don", x, y - 8, { size: 88, rot: -0.12 });
+    });
+  }
+
+  /* The timer and the corner controls each get one beat. */
+  document.addEventListener("click", (event) => {
+    if (!animeThemeOn()) return;
+    const timer = event.target.closest("#timer-toggle, #timer-reset, #timer-edit");
+    if (timer) {
+      const [x, y] = centre(timer);
+      fx.ticks(x, y, { n: 4, r: 20, len: 12, dir: -1.1 });
+      fx.ring(x, y, { rx: 30, ry: 30, w: 3.5, life: 0.4 });
+      return;
+    }
+    const icon = event.target.closest(".glass-icon");
+    if (icon) {
+      const [x, y] = centre(icon);
+      fx.ticks(x, y, { n: 3, r: 16, len: 10, dir: -0.9 });
+    }
+  });
+
+  /* A finished focus session gets one beat: a burst at the ring plus a pulse
+     around it, while the page's own DONE styling carries the rest. A tab
+     coming back to a session that ended while it was away stays quiet, and
+     reduced motion is left to the library. */
+  document.addEventListener("focuscomplete", () => {
+    if (!animeThemeOn() || document.hidden || fx.calm) return;
+    const ring = document.querySelector(".timer-ring");
+    if (!ring) return;
+    const box = ring.getBoundingClientRect();
+    const [x, y] = centre(ring);
+    const radius = box.width / 2;
+    fx.burst(x, y, { r: radius + 16, spikes: 16 });
+    fx.ring(x, y, { rx: radius + 6, ry: radius + 6, w: 4, life: 0.55 });
+    fx.ring(x, y, { rx: radius * 0.7, ry: radius * 0.7, w: 2.5, life: 0.4 });
+  });
+
+  /* A quick link leaves the page before a click effect could show, so its
+     puff fires on the press. */
+  document.addEventListener("pointerdown", (event) => {
+    if (!animeThemeOn()) return;
+    const shortcut = event.target.closest(".shortcut");
+    if (!shortcut) return;
+    const [x, y] = centre(shortcut);
+    fx.puff(x, y + 10, { n: 5, size: 9, vy: -26, life: 0.6, spread: 0.9 });
+    fx.kira(x + 26, y - 20, { r: 8 });
+  });
+
+  /* Glints drift off the clock while the theme is on. */
+  let glints = 0;
+  const stopGlints = () => {
+    if (glints) clearInterval(glints);
+    glints = 0;
+  };
+  const startGlints = () => {
+    stopGlints();
+    if (!animeThemeOn() || fx.calm || document.hidden || !performanceFeature("ambient")) return;
+    glints = setInterval(() => {
+      if (!animeThemeOn()) return;
+      const clock = document.querySelector("#clock");
+      if (!clock) return;
+      const box = clock.getBoundingClientRect();
+      fx.kira(
+        box.left + box.width * (0.18 + Math.random() * 0.64),
+        box.top + 8 + Math.random() * 18,
+        { r: 6 + Math.random() * 6, life: 0.9 }
+      );
+    }, 2400);
+  };
+
+  /* A background tab runs none of this: the sparkles stop, and the library's
+     clock is paused so coming back does not replay the frames it missed. */
+  const syncTabVisibility = () => {
+    fx.paused = document.hidden;
+    if (document.hidden) stopGlints();
+    else startGlints();
+  };
+  document.addEventListener("visibilitychange", syncTabVisibility);
+  document.addEventListener("performancechange", startGlints);
+  syncTabVisibility();
+
+  /* Arriving on the theme is the one big hit: the burst lands on the clock,
+     the lettering sits above its top-right corner so the time stays clear. */
+  new MutationObserver(() => {
+    if (!animeThemeOn()) {
+      stopGlints();
+      return;
+    }
+    const clock = document.querySelector("#clock");
+    if (clock) {
+      const box = clock.getBoundingClientRect();
+      fx.burst(box.left + box.width / 2, box.top + box.height / 2, { r: 90, spikes: 17 });
+      fx.sfx(
+        "don",
+        Math.min(innerWidth - 90, box.right - 55),
+        Math.max(78, box.top - 46),
+        { size: 96, rot: -0.14 }
+      );
+    }
+    startGlints();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  startGlints();
+})();

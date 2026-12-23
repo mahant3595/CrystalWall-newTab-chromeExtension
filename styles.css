@@ -20,7 +20,8 @@
   /* One size drives the date and the AM/PM marker so they always match.
      Defined on :root because the widget system relocates those elements
      into .widget-layer, outside .center-panel. */
-  --time-sub-size: clamp(24px, 3.2vw, 42px);
+  --time-sub-base: clamp(24px, 3.2vw, 42px);
+  --time-sub-size: var(--time-sub-base);
 }
 
 * { box-sizing: border-box; }
@@ -128,6 +129,8 @@ button { color: inherit; }
 
 .glass-icon:hover { background: rgba(255, 255, 255, .2); transform: translateY(-2px); }
 .glass-icon svg { width: 21px; height: 21px; fill: currentColor; }
+.sound-toggle svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-toggle svg circle { fill: currentColor; }
 .sound-toggle { left: 30px; font-size: 23px; }
 .sound-off { display: none; opacity: .65; }
 .sound-toggle[aria-pressed="true"] .sound-on { display: none; }
@@ -150,7 +153,7 @@ button { color: inherit; }
 }
 
 .clock {
-  font-size: calc(clamp(92px, 11.4vw, 164px) * var(--widget-scale, 1));
+  font-size: calc(clamp(92px, 11.4vw, 164px) * var(--widget-scale, 1) * var(--w-text-scale, 1));
   font-weight: 400;
   letter-spacing: -.075em;
   line-height: .98;
@@ -209,8 +212,8 @@ button { color: inherit; }
 /* --quote-font / --quote-scale come from the Quotes settings; when unset the
    var() resolves to "unset", which for these inherited properties reproduces
    the stock inheritance exactly. */
-.weather-copy strong { font-size: calc(20px * var(--quote-scale, 1)); font-weight: 700; font-family: var(--quote-font); }
-.weather-copy span { color: var(--theme-font-color, rgba(255, 255, 255, .82)); opacity: .82; font-size: calc(16px * var(--quote-scale, 1)); font-family: var(--quote-font); }
+.weather-copy strong { font-size: calc(20px * var(--quote-scale, 1) * var(--w-text-scale, 1)); font-weight: 700; font-family: var(--quote-font); }
+.weather-copy span { color: var(--theme-font-color, rgba(255, 255, 255, .82)); opacity: .82; font-size: calc(16px * var(--quote-scale, 1) * var(--w-text-scale, 1)); font-family: var(--quote-font); }
 
 .search-wrapper {
   position: relative;
@@ -392,7 +395,7 @@ button { color: inherit; }
   animation: new-tab-fade-up .7s .2s cubic-bezier(.2,.75,.25,1) both;
 }
 
-.timer-ring { position: relative; width: 142px; height: 142px; }
+.timer-ring { position: relative; width: calc(142px * var(--w-text-scale, 1)); height: calc(142px * var(--w-text-scale, 1)); }
 .timer-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .timer-ring circle { fill: none; stroke-width: 3; }
 .timer-track { stroke: rgba(255, 255, 255, .14); }
@@ -414,8 +417,8 @@ button { color: inherit; }
   text-shadow: 0 2px 10px rgba(0, 0, 0, .3);
 }
 
-.timer-content > span:first-child { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.timer-label { margin-top: 2px; color: rgba(255, 255, 255, .66); font-size: 10px; letter-spacing: .16em; }
+.timer-content > span:first-child { font-size: calc(28px * var(--w-text-scale, 1)); font-weight: 600; font-variant-numeric: tabular-nums; }
+.timer-label { margin-top: 2px; color: rgba(255, 255, 255, .66); font-size: calc(10px * var(--w-text-scale, 1)); letter-spacing: .16em; }
 
 /* A finished session stays visible: the ring fills back up in the accent
    colour and the label says DONE until the next start. */
@@ -748,6 +751,7 @@ button { color: inherit; }
 .wallpaper-card-badges { position: absolute; z-index: 1; top: 8px; right: 8px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: calc(100% - 46px); pointer-events: none; }
 .wallpaper-card-badge { padding: 4px 7px; border-radius: 20px; background: rgba(10, 22, 26, .72); font-size: 10px; }
 .wallpaper-card-badge.is-day { color: #d9f2ff; background: rgba(18, 58, 74, .82); }
+.wallpaper-card-badge.is-night { color: #e9e2ff; background: rgba(58, 44, 96, .82); }
 /* The night half of a pair: a small moon, out of the way of the Default pill. */
 .wallpaper-card-night { position: absolute; z-index: 1; top: 8px; left: 8px; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: rgba(10, 22, 26, .72); color: #e4ecf7; pointer-events: none; }
 .wallpaper-card-night svg { width: 13px; height: 13px; fill: currentColor; }
@@ -1234,8 +1238,8 @@ button { color: inherit; }
   .zen-toggle { right: 18px; }
   .settings-toggle { right: 72px; }
   .center-panel { width: 100%; margin-top: -6vh; }
-  :root { --time-sub-size: clamp(20px, 5.2vw, 30px); }
-  .clock { font-size: calc(clamp(82px, 23.6vw, 129px) * var(--widget-scale, 1)); }
+  :root { --time-sub-base: clamp(20px, 5.2vw, 30px); }
+  .clock { font-size: calc(clamp(82px, 23.6vw, 129px) * var(--widget-scale, 1) * var(--w-text-scale, 1)); }
   .date { margin-top: 12px; }
   .weather { margin-top: 15px; }
   .search { height: 54px; margin-top: 34px; }
@@ -2104,6 +2108,8 @@ button { color: inherit; }
 .theme-editor-clear:disabled { opacity: .32; cursor: default; }
 .theme-editor-hint { margin: 12px 0 0; color: rgba(255, 255, 255, .52); font-size: 11px; line-height: 1.5; }
 .theme-editor-actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 14px; }
+.theme-editor-action-buttons { display: flex; align-items: center; gap: 9px; }
+.performance-apply-row output, .theme-editor-row output[data-apply-button-status] { margin-left: 6px; color: rgba(255, 255, 255, .68); font-variant-numeric: tabular-nums; }
 /* --- Theme previews: a live miniature of the new-tab layout. The markup is
    injected by syncThemePreviews(), which also hands each preview that theme's
    font colour, widget colour and shadow, so customizations show up here. --- */
@@ -3046,6 +3052,476 @@ body.is-zen .scene-caption {
 [data-theme="ios"] .theme-editor-hint { color: rgba(11, 28, 34, .6); }
 [data-theme="ios"] .theme-editor-row output { color: rgba(11, 28, 34, .55); }
 
+/* The Manga theme's lettering is brush work, so the two faces the reference
+writes in ship with the extension rather than relying on an installed font. */
+@font-face { font-family: "Permanent Marker"; src: url("assets/fonts/permanent-marker.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Caveat"; src: url("assets/fonts/caveat.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Caveat Brush"; src: url("assets/fonts/caveat-brush.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+.manga-ink-host { position: relative; }
+/* The hand-drawn edges themselves are sketched by Rough.js over the panel (see
+the Manga ink frames block in app.js), so the CSS box keeps its width but
+paints no border of its own. */
+[data-theme="manga"] .manga-ink { position: absolute; overflow: visible; pointer-events: none; z-index: 3; }
+/* --- theme: Manga — ink on paper: the wallpaper turns monochrome behind a
+   screentone dot pattern, and every surface is a white panel with a 2px ink
+   border, square corners and a hard offset shadow, the way a page is inked. */
+[data-theme="manga"] { color-scheme: light; --white: #111111; --glass: rgba(255, 255, 255, .97); --glass-border: #111111; --accent-rgb: 199, 32, 39; --accent-bright: #a3161d; --accent-ink: #ffffff; --accent-text: #a81a22; --theme-font-color: #111111; --manga-paper: #ffffff; --manga-ink: #111111; --manga-red: #c41f27; --manga-dots: radial-gradient(circle at 1px 1px, rgba(17, 17, 17, .16) 1px, transparent 1.5px); --manga-panel: #ffffff; --manga-hand: "Caveat Brush", "Permanent Marker", "Segoe Print", cursive; --manga-note: "Caveat", "Segoe Print", "Bradley Hand", cursive; --scrim-bg: linear-gradient(180deg, rgba(255, 255, 255, .3), rgba(255, 255, 255, .16) 34%, rgba(255, 255, 255, .32)); font-family: "Yu Gothic", "Hiragino Kaku Gothic ProN", "Meiryo", "Noto Sans JP", "Segoe UI", -apple-system, sans-serif; }
+[data-theme="manga"] .new-tab { background: var(--manga-paper); color: #111111; }
+[data-theme="manga"].manga-dots-off .new-tab { background: var(--manga-paper); }
+[data-theme="manga"] .wallpaper-surface, [data-theme="manga"] #wallpaper-video, [data-theme="manga"] .wallpaper-night-video, [data-theme="manga"] #wallpaper-preview-video, [data-theme="manga"] .wallpaper-preview-inner, [data-theme="manga"] .wallpaper-preview-night { filter: grayscale(1) contrast(1.08) brightness(1.12); }
+[data-theme="manga"].manga-mono-off .wallpaper-surface,
+[data-theme="manga"].manga-mono-off #wallpaper-video,
+[data-theme="manga"].manga-mono-off .wallpaper-night-video,
+[data-theme="manga"].manga-mono-off #wallpaper-preview-video,
+[data-theme="manga"].manga-mono-off .wallpaper-preview-inner,
+[data-theme="manga"].manga-mono-off .wallpaper-preview-night { filter: none; }
+/* Lightly wash wallpapers for the paper look without hiding the image. */
+[data-theme="manga"] .shade { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .4) 42%, rgba(255, 255, 255, .52)); }
+/* Bubbles frame the theme editor mock only; keep the new-tab page clear. */
+[data-theme="manga"] .theme-editor-preview::after { position: absolute; inset: 0; background: url("assets/manga-bubbles.png") center / 100% 100% no-repeat; opacity: .3; content: ""; pointer-events: none; }
+/* The dots sit on their own layer so the wash, the dots and the monochrome
+   filter can each be switched off without touching the other two. */
+[data-theme="manga"] .shade::before { position: absolute; inset: 0; background: radial-gradient(circle, rgba(17, 17, 17, .22) .6px, transparent .9px) 0 0 / 8px 8px; opacity: .14; content: ""; }
+/* Keep the action lines faint and pushed to the page edges, leaving wallpapers
+   and the panel text readable. */
+[data-theme="manga"] .shade::after { position: absolute; inset: 0; background: url("assets/manga-speedlines.png") center / cover no-repeat; opacity: .12; content: ""; pointer-events: none; -webkit-mask-image: radial-gradient(ellipse 52% 40% at 50% 40%, transparent 36%, #000 100%); mask-image: radial-gradient(ellipse 52% 40% at 50% 40%, transparent 36%, #000 100%); }
+[data-theme="manga"].manga-dots-off .shade::before { display: none; }
+[data-theme="manga"].manga-wash-off .shade { background: none; }
+/* The theme cards and the big mock take the same two switches, so the preview
+   always shows what the page is showing. */
+html:not(.manga-mono-off) .theme-preview[data-theme-preview="manga"] { background-color: #8a8a8a; background-blend-mode: luminosity; }
+html:not(.manga-mono-off) .theme-preview[data-theme-preview="manga"] canvas.mini-video,
+html:not(.manga-mono-off) .theme-preview[data-theme-preview="manga"] .mini-night { filter: grayscale(1) contrast(1.14) brightness(1.03); }
+
+/* No Manga panel is a rounded rectangle: each is a white comic slab with cut
+   corners, a heavy ink rule and a hard offset shadow. The #manga-torn-* filters in
+   index.html only wobble the ruled edge by a couple of pixels. */
+[data-theme="manga"] .glass-icon { border: 3px solid transparent; border-radius: 0; background: #fff; color: #111; box-shadow: 4px 4px 0 #111; backdrop-filter: none; -webkit-backdrop-filter: none; transform: skewX(-3deg); }
+[data-theme="manga"] .glass-icon:hover { background: rgba(199, 32, 39, .2); color: #111; transform: translateY(-2px) skewX(-3deg); box-shadow: 4px 4px 0 #111, 7px 8px 0 rgba(199, 32, 39, .6); }
+[data-theme="manga"] .clock { width: min(620px, calc(100vw - 56px)); color: var(--manga-ink); font-family: "Caveat Brush", "Permanent Marker", "Arial Black", sans-serif; font-size: calc(clamp(92px, 11.4vw, 164px) * var(--widget-scale, 1) * var(--w-text-scale, 1)); font-weight: 400; letter-spacing: .01em; transform: rotate(-1.1deg); }
+/* Keep the clock and search panels clean; Rough.js inks their edges directly. */
+[data-theme="manga"] .clock { z-index: 0; }
+[data-theme="manga"] .clock::before { display: none; }
+[data-theme="manga"] .search-wrapper { z-index: 0; }
+[data-theme="manga"] .search-wrapper { width: min(880px, calc(100vw - 36px)); }
+[data-theme="manga"] .search-wrapper::before { display: none; }
+[data-theme="manga"] #clock-text { position: relative; }
+/* The reference stamps the meridiem beside the digits in red brush lettering. */
+[data-theme="manga"] .clock-meridiem { display: inline-block; margin-left: .14em; color: var(--manga-red); font-family: var(--manga-hand); font-size: .4em; font-weight: 700; letter-spacing: 0; opacity: 1; text-transform: uppercase; transform: translateY(-.26em) rotate(-5deg); }
+/* Let the clock panel span its widget width, with the time centered inside. */
+[data-theme="manga"] #clock-text { width: 100%; flex: 1 1 auto; font-size: 1em; padding: .05em .18em .07em; border: 6px solid transparent; border-radius: 0; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; box-shadow: 9px 10px 0 rgba(17, 17, 17, .92); transform: skewY(-1.4deg) rotate(-.3deg); }
+[data-theme="manga"] #clock-text::before { position: absolute; right: 7%; bottom: -7px; width: 76px; height: 7px; background: var(--manga-red); content: ""; pointer-events: none; transform: rotate(-18deg); }
+[data-theme="manga"] .date { position: relative; width: min(560px, calc(100vw - 56px)); margin-top: 8px; padding: 6px 22px 5px; border: 3px solid transparent; border-radius: 0; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; color: var(--manga-ink); font-family: var(--manga-hand); font-size: calc(var(--time-sub-size) * .5); font-weight: 400; letter-spacing: .02em; text-transform: none; text-shadow: none; box-shadow: 6px 6px 0 rgba(17, 17, 17, .9); transform: skewX(-5deg) rotate(-.3deg); }
+[data-theme="manga"] .date::before { position: absolute; top: 50%; left: 10px; width: 7px; height: 7px; background: var(--manga-red); content: ""; transform: translateY(-50%) rotate(45deg); }
+/* Greeting: a torn strip with the red marker stroke the reference draws
+   under the words (an inset band so it sits inside the paper). */
+[data-theme="manga"] .welcome h1 { display: inline-block; padding: .12em .4em .2em; border: 3px solid transparent; border-radius: 0; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; color: #111; font-family: var(--manga-hand); font-size: clamp(42px, 4.6vw, 60px); font-weight: 400; letter-spacing: .01em; text-transform: none; text-shadow: none; box-shadow: 6px 6px 0 rgba(17, 17, 17, .88); transform: skewX(-4deg) rotate(-.3deg); }
+[data-theme="manga"] .welcome p { color: rgba(17, 17, 17, .7); }
+/* The corner buttons are pasted on at a tilt and carry a short red underline,
+the way the reference's sound frame is inked. */
+[data-theme="manga"] .sound-toggle { background-image: linear-gradient(90deg, var(--manga-red), rgba(199, 32, 39, .15)); background-size: 58% 3px; background-position: 14% calc(100% - 5px); background-repeat: no-repeat; transform: rotate(-2.4deg) skewX(-3deg); }
+[data-theme="manga"] .settings-toggle { transform: rotate(1.6deg) skewX(-3deg); }
+[data-theme="manga"] .zen-toggle { transform: rotate(-1.2deg) skewX(-3deg); }
+[data-theme="manga"] .glass-icon > :not(.manga-ink) { position: relative; z-index: 4; }
+[data-theme="manga"] .sound-toggle .sound-on,
+[data-theme="manga"] .sound-toggle .sound-off { display: inline-flex; width: 27px; height: 27px; align-items: center; justify-content: center; }
+[data-theme="manga"] .sound-toggle .sound-off { display: none; }
+[data-theme="manga"] .sound-toggle[aria-pressed="true"] .sound-on { display: none; }
+[data-theme="manga"] .sound-toggle[aria-pressed="true"] .sound-off { display: inline-flex; }
+[data-theme="manga"] .sound-toggle svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme="manga"] .sound-toggle svg circle { fill: currentColor; }
+[data-theme="manga"] .settings-toggle > svg:not(.manga-ink),
+[data-theme="manga"] .zen-toggle > svg:not(.manga-ink) { width: 27px; height: 27px; stroke-width: 2.2; }
+[data-theme="manga"] .weather-icon { position: relative; width: 17px; height: 17px; margin-right: 1px; color: transparent; font-size: 0; }
+[data-theme="manga"] .weather-icon::after { position: absolute; inset: 3px; border-radius: 50%; background: #111; content: ""; }
+/* The quote is the page's speech bubble: torn paper around the words only, so
+   the border never runs through the copy the way the widget's own box would. */
+/* The quote widget's own box is sized for one line, so a centred bubble grew up
+   into the date panel. The bubble hangs from the box's top edge instead and the
+   type is dropped a step, which keeps its ink border clear of the date above
+   and the search bar below without moving either widget. */
+/* The floating weather card is the same slab, and its two forecast cells are
+smaller comic frames inside it, as the reference draws them. */
+[data-theme="manga"] .weather-forecast-card { border: 2px solid #111; border-radius: 0; background-image: var(--manga-dots); background-size: 7px 7px; box-shadow: 3px 3px 0 rgba(17, 17, 17, .85); }
+[data-theme="manga"] .weather-widget-place strong { font-family: var(--manga-hand); }
+[data-theme="manga"] .weather-widget-temp { font-family: "Arial Black", "Yu Gothic", sans-serif; }
+[data-theme="manga"] .weather { align-items: flex-start; gap: 9px; }
+[data-theme="manga"] .weather-copy { position: relative; display: inline-grid; padding: 5px 13px 7px; line-height: 1.1; border: 2.5px solid transparent; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; box-shadow: 4px 5px 0 rgba(17, 17, 17, .85); transform: skewX(-3deg) rotate(.2deg); }
+[data-theme="manga"] .weather-copy::after { position: absolute; z-index: 2; bottom: -7px; left: 22px; width: 11px; height: 11px; border-right: 2px solid #111; border-bottom: 2px solid #111; background: var(--manga-panel); content: ""; transform: skew(8deg) rotate(45deg); }
+[data-theme="manga"] .weather-copy strong { color: #111; font-family: var(--manga-hand); font-size: calc(18px * var(--quote-scale, 1) * var(--w-text-scale, 1)); font-weight: 700; }
+[data-theme="manga"] .weather-copy span { color: rgba(17, 17, 17, .72); font-family: var(--manga-note); font-size: calc(17px * var(--quote-scale, 1) * var(--w-text-scale, 1)); opacity: 1; text-wrap: balance; }
+[data-theme="manga"] .search { position: relative; height: 72px; border: 3.5px solid transparent; border-radius: 0; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; box-shadow: 7px 8px 0 rgba(17, 17, 17, .9); backdrop-filter: none; -webkit-backdrop-filter: none; transform: skewX(-1.6deg); }
+[data-theme="manga"] .search::after { position: absolute; right: 70px; bottom: 1px; width: 56px; height: 6px; background: var(--manga-red); content: ""; pointer-events: none; transform: rotate(-32deg); }
+[data-theme="manga"] .search:focus-within { border-color: var(--manga-ink); box-shadow: 0 0 0 3px rgba(199, 32, 39, .3), 7px 8px 0 rgba(17, 17, 17, .9); }
+[data-theme="manga"] .search input { padding-left: 15px; color: #111; font-family: var(--manga-note); font-size: 21px; }
+/* The reference opens the bar with its own cell: a white box holding the
+magnifier, ruled off from the field by the same ink line as the black end. */
+.search-leading { display: none; }
+[data-theme="manga"] .search-leading { display: grid; flex: 0 0 56px; align-self: stretch; place-items: center; border-right: 3px solid #111; background: linear-gradient(135deg, rgba(196, 31, 39, .1), transparent 58%), var(--manga-dots), #fff; color: var(--manga-red); }
+[data-theme="manga"] .search-leading svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+/* The reference fills the last cell of the bar with ink and reverses the icon. */
+[data-theme="manga"] .search button { width: 66px; flex: 0 0 66px; border-left: 3px solid #111; border-radius: 0; background: #111; color: #fff; }
+[data-theme="manga"] .search button:hover { background: var(--manga-red); color: #fff; }
+[data-theme="manga"] .search button svg { stroke-width: 2.4; }
+[data-theme="manga"] .search input::placeholder { color: rgba(17, 17, 17, .48); }
+[data-theme="manga"] .search input::-webkit-search-cancel-button { filter: none; }
+[data-theme="manga"] .search-suggestions { border: 2px solid #111; border-radius: 0; background: #fff; box-shadow: 5px 5px 0 #111; }
+[data-theme="manga"] .suggestion-item { color: #111; }
+[data-theme="manga"] .suggestion-item svg { stroke: rgba(17, 17, 17, .45); }
+[data-theme="manga"] .suggestion-recent { color: rgba(17, 17, 17, .55); }
+[data-theme="manga"] .suggestion-item:hover, [data-theme="manga"] .suggestion-item.is-selected { background: rgba(17, 17, 17, .08); }
+[data-theme="manga"] .shortcut { position: relative; border: 3px solid transparent; border-radius: 0; background-color: var(--manga-panel); background-image: radial-gradient(120% 100% at 88% 112%, rgba(17, 17, 17, .22), rgba(17, 17, 17, 0) 62%), var(--manga-dots); background-size: auto, 7px 7px; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 5px 6px 0 rgba(17, 17, 17, .9); text-shadow: none; transform: skewX(-2.5deg); }
+[data-theme="manga"] .shortcut::after { position: absolute; right: -2px; bottom: 7px; width: 46px; height: 6px; background: var(--manga-red); content: ""; pointer-events: none; transform: rotate(-42deg); }
+/* Panels are sheared, and no two tiles are pasted at the same angle. */
+[data-theme="manga"] .shortcut:nth-child(1) { transform: rotate(-.5deg) skewX(-5.5deg); }
+[data-theme="manga"] .shortcut:nth-child(2n) { transform: rotate(.6deg) skewX(-3.5deg); }
+[data-theme="manga"] .shortcut:nth-child(3n) { transform: rotate(-.7deg) skewX(5deg); }
+[data-theme="manga"] .shortcut:hover { background-color: var(--manga-panel); transform: translate(-1px, -3px) skewX(-5deg); box-shadow: 8px 9px 0 rgba(199, 32, 39, .85); }
+[data-theme="manga"] .shortcut:nth-child(2n) { background-size: auto, 6px 6px; }
+[data-theme="manga"] .shortcut:nth-child(2n)::after { right: auto; left: -2px; transform: rotate(42deg); }
+/* The brands keep their own ink, the one place the page is not monochrome. */
+[data-theme="manga"] .shortcuts { --shortcut-tile: clamp(112px, 12.2vw, 166px); gap: 10px; }
+[data-theme="manga"] .shortcuts .shortcut-icon { width: calc(var(--shortcut-tile, 112px) * .3); height: calc(var(--shortcut-tile, 112px) * .3); filter: none; }
+[data-theme="manga"] .shortcuts .shortcut-icon.steam { color: #111; }
+[data-theme="manga"] .shortcuts .shortcut > span:last-child { font-family: var(--manga-hand); font-size: clamp(14px, 1.15vw, 17px); font-weight: 700; letter-spacing: .01em; }
+[data-theme="manga"] .focus-widget { right: 2.2%; bottom: 17%; gap: 18px; }
+[data-theme="manga"] .timer-ring { position: relative; width: 100%; height: auto; aspect-ratio: 1; container-type: inline-size; border: 3px solid transparent; border-radius: 50%; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; box-shadow: 7px 7px 0 rgba(17, 17, 17, .9); }
+[data-theme="manga"] .timer-controls { width: 100%; justify-content: center; gap: 4%; }
+/* The red brush arcs the reference sweeps around the ring, one over the top
+left shoulder and one under the bottom right, following the circle. */
+
+[data-theme="manga"] .timer-content { font-family: "Arial Black", "Yu Gothic", sans-serif; }
+[data-theme="manga"] .timer-content > span:first-child { font-size: clamp(28px, 19cqi, 48px); }
+[data-theme="manga"] .timer-track { stroke: rgba(17, 17, 17, .18); }
+[data-theme="manga"] .timer-progress { stroke: #111; }
+[data-theme="manga"] .timer-content { color: #111; text-shadow: none; }
+[data-theme="manga"] .timer-label { color: rgba(17, 17, 17, .62); font-family: var(--manga-note); font-size: 15px; letter-spacing: .14em; }
+[data-theme="manga"] .timer-button { width: 24%; height: auto; aspect-ratio: 1; border: 2.5px solid #111; border-radius: 50%; background: #fff; color: #111; box-shadow: 3px 3px 0 #111; }
+[data-theme="manga"] .timer-button:hover { background: #111; color: #fff; }
+[data-theme="manga"] .reset-button, [data-theme="manga"] .timer-edit-button { width: 19%; height: auto; aspect-ratio: 1; border: 2.5px solid #111; border-radius: 50%; background: #fff; color: #111; }
+[data-theme="manga"] .glass-icon:focus-visible,
+[data-theme="manga"] .shortcut:focus-visible,
+[data-theme="manga"] .timer-button:focus-visible,
+[data-theme="manga"] .reset-button:focus-visible,
+[data-theme="manga"] .timer-edit-button:focus-visible { outline: 3px solid var(--manga-red); outline-offset: 4px; }
+[data-theme="manga"] .search:focus-within { outline: 2px solid var(--manga-red); outline-offset: 3px; }
+[data-theme="manga"] .timer-button,
+[data-theme="manga"] .reset-button,
+[data-theme="manga"] .timer-edit-button,
+[data-theme="manga"] .glass-icon,
+[data-theme="manga"] .shortcut { transition: transform 150ms ease, box-shadow 150ms ease, background-color 150ms ease; }
+[data-theme="manga"] .scene-caption { color: rgba(17, 17, 17, .6); text-shadow: none; }
+[data-theme="manga"] .scene-caption { display: flex; min-height: 58px; align-items: center; gap: 12px; padding: 7px 16px; border: 2px solid #111; background: #fff; box-shadow: 4px 4px 0 #111; color: #111; font-family: var(--manga-hand); font-size: 19px; letter-spacing: 0; transform: skewX(-3deg); }
+[data-theme="manga"] .scene-caption::before { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 2px solid #111; border-radius: 50%; content: "+"; font-family: sans-serif; font-size: 25px; font-weight: 700; }
+[data-theme="manga"] .toast { border: 2px solid #111; border-radius: 0; background: #fff; color: #111; box-shadow: 4px 4px 0 #111; }
+[data-theme="manga"] .app-widget { --w-text: #111111; --w-muted: rgba(17, 17, 17, .64); --w-border: #111111; --w-surface: #ffffff; --w-bg: #ffffff; border: 3px solid transparent; border-radius: 0; background-color: var(--manga-panel); background-image: var(--manga-dots); background-size: 7px 7px; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 6px 6px 0 rgba(17, 17, 17, .9); }
+[data-theme="manga"] .app-widget.is-editing { border-color: rgb(var(--accent-rgb)); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .35), 5px 5px 0 rgba(17, 17, 17, .88); }
+[data-theme="manga"] .wallpaper-dialog { border: 2px solid #111; border-radius: 0; color: #111; box-shadow: 8px 8px 0 #111; }
+[data-theme="manga"] .wallpaper-dialog::backdrop { background: rgba(17, 17, 17, .34); }
+[data-theme="manga"] .settings-sidebar { border-right: 2px solid #111; background: #f2f0ea; }
+[data-theme="manga"] .settings-sidebar-label, [data-theme="manga"] .settings-eyebrow { color: rgba(17, 17, 17, .5); letter-spacing: .2em; text-transform: uppercase; }
+[data-theme="manga"] .settings-nav-item { border-radius: 0; color: rgba(17, 17, 17, .74); }
+[data-theme="manga"] .settings-nav-item.is-active { border-color: #111; background: #111; color: #fff; }
+[data-theme="manga"] input[type="range"] { accent-color: #111; }
+[data-theme="manga"] .widget-setting-item,
+[data-theme="manga"] .option-setting-row,
+[data-theme="manga"] .rotation-setting,
+[data-theme="manga"] .quote-setting,
+[data-theme="manga"] .music-track,
+[data-theme="manga"] .location-weather-setting,
+[data-theme="manga"] .manual-location,
+[data-theme="manga"] .widget-appearance-group,
+[data-theme="manga"] .widget-transparency-group,
+[data-theme="manga"] .theme-choice { border: 1.5px solid #111; border-radius: 0; background: #fff; }
+[data-theme="manga"] .settings-content-header > div > p:last-child,
+[data-theme="manga"] .wallpaper-section-header p,
+[data-theme="manga"] .wallpaper-editor-header p,
+[data-theme="manga"] .widget-setting-copy p,
+[data-theme="manga"] .widget-dropdown-note,
+[data-theme="manga"] .widgets-hint,
+[data-theme="manga"] .rotation-setting p,
+[data-theme="manga"] .location-weather-setting p,
+[data-theme="manga"] .manual-location-copy p,
+[data-theme="manga"] .quote-setting label,
+[data-theme="manga"] .music-loop-control,
+[data-theme="manga"] .wallpaper-group-hint,
+[data-theme="manga"] .theme-choice-desc,
+[data-theme="manga"] .wallpaper-empty,
+[data-theme="manga"] .music-empty-state,
+[data-theme="manga"] .location-current-copy span { color: rgba(17, 17, 17, .62); }
+[data-theme="manga"] .widget-setting-copy strong,
+[data-theme="manga"] .rotation-setting strong,
+[data-theme="manga"] .location-weather-setting strong,
+[data-theme="manga"] .manual-location-copy strong,
+[data-theme="manga"] .option-setting-row > span,
+[data-theme="manga"] .widget-transparency-title,
+[data-theme="manga"] .widget-option-row > span:first-child,
+[data-theme="manga"] .widget-transparency-row,
+[data-theme="manga"] .widget-transparency-row output,
+[data-theme="manga"] .adjustment-control > span,
+[data-theme="manga"] .location-current-copy strong,
+[data-theme="manga"] .wallpaper-group-title,
+[data-theme="manga"] .wallpaper-section-header h3,
+[data-theme="manga"] .settings-content-header h2 { color: rgba(17, 17, 17, .94); }
+[data-theme="manga"] .quote-setting input,
+[data-theme="manga"] .quote-setting select,
+[data-theme="manga"] .widget-text-row input,
+[data-theme="manga"] .widget-transparency-row select,
+[data-theme="manga"] .wallpaper-url-fetch input,
+[data-theme="manga"] .manual-location-fields input,
+[data-theme="manga"] .music-track-name,
+[data-theme="manga"] .wallpaper-name-field,
+[data-theme="manga"] .media-fetch-help-address input,
+[data-theme="manga"] .timer-editor-fields input,
+[data-theme="manga"] .widget-text-row select,
+[data-theme="manga"] .world-clock-editor-row select,
+[data-theme="manga"] .theme-night-theme-select select,
+[data-theme="manga"] .theme-weekday-select,
+[data-theme="manga"] .wallpaper-weekday-select { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .quote-setting input::placeholder,
+[data-theme="manga"] .wallpaper-url-fetch input::placeholder,
+[data-theme="manga"] .manual-location-fields input::placeholder,
+[data-theme="manga"] .widget-text-row input::placeholder { color: rgba(17, 17, 17, .42); }
+[data-theme="manga"] select option { background: #ffffff; color: #111111; }
+[data-theme="manga"] .upload-button,
+[data-theme="manga"] .option-setting-button,
+[data-theme="manga"] .settings-reset-button,
+[data-theme="manga"] .wallpaper-action.secondary,
+[data-theme="manga"] .dialog-close,
+[data-theme="manga"] .rotate-button,
+[data-theme="manga"] .widget-setting-triangle,
+[data-theme="manga"] .widget-reset-button,
+[data-theme="manga"] .rotation-item-remove { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .upload-button:hover,
+[data-theme="manga"] .option-setting-button:hover,
+[data-theme="manga"] .settings-reset-button:hover,
+[data-theme="manga"] .dialog-close:hover,
+[data-theme="manga"] .rotate-button:hover { border-color: #111; background: #111; color: #fff; }
+[data-theme="manga"] .wallpaper-action.primary,
+[data-theme="manga"] .timer-editor > button,
+[data-theme="manga"] .widget-edit-popup-actions .is-primary,
+[data-theme="manga"] .widget-segmented .option-setting-button.is-active { border: 1.5px solid #111; border-radius: 0; background: #111; color: #fff; }
+[data-theme="manga"] .toggle-switch input { border: 2px solid #111; background: #fff; }
+[data-theme="manga"] .toggle-switch input::before { background: #111; box-shadow: none; }
+[data-theme="manga"] .toggle-switch input:checked { background: #111; }
+[data-theme="manga"] .toggle-switch input:checked::before { background: #fff; }
+[data-theme="manga"] .widget-photo-picker,
+[data-theme="manga"] .delete-confirm,
+[data-theme="manga"] .media-fetch-help-card,
+[data-theme="manga"] .wallpaper-context-menu,
+[data-theme="manga"] .widget-edit-popup,
+[data-theme="manga"] .widget-context-menu,
+[data-theme="manga"] .widget-edit-bar,
+[data-theme="manga"] .rotation-picker,
+[data-theme="manga"] .wallpaper-editor, [data-theme="manga"] .theme-editor,
+[data-theme="manga"] .timer-editor { border: 2px solid #111; border-radius: 0; background: #fbfaf7; color: #111; box-shadow: 6px 6px 0 #111; }
+[data-theme="manga"] .widget-edit-bar button,
+[data-theme="manga"] .widget-context-menu button,
+[data-theme="manga"] .wallpaper-context-menu button,
+[data-theme="manga"] .widget-photo-picker-sources button,
+[data-theme="manga"] .widget-edit-popup-actions button { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .widget-edit-bar button:hover,
+[data-theme="manga"] .widget-context-menu button:hover,
+[data-theme="manga"] .wallpaper-context-menu button:hover,
+[data-theme="manga"] .widget-photo-picker-sources button:hover,
+[data-theme="manga"] .widget-edit-popup-actions button:hover { background: rgba(17, 17, 17, .1); }
+[data-theme="manga"] .widget-edit-bar .widget-edit-done { background: #111; color: #fff; }
+[data-theme="manga"] .widget-photo-picker::backdrop { background: rgba(17, 17, 17, .32); }
+[data-theme="manga"] .delete-confirm p,
+[data-theme="manga"] .media-fetch-help-card > p,
+[data-theme="manga"] .reset-delete-option { color: rgba(17, 17, 17, .7); }
+[data-theme="manga"] .wallpaper-notice,
+[data-theme="manga"] .manual-location-status { color: #7a3d00; }
+[data-theme="manga"] .theme-choice:hover { border-color: #111; box-shadow: 3px 3px 0 #111; }
+[data-theme="manga"] .theme-choice.is-active { border-color: #111; box-shadow: inset 0 0 0 2px #111; }
+[data-theme="manga"] .theme-choice-check { color: #111; }
+[data-theme="manga"] .theme-choice { border-width: 2px; }
+[data-theme="manga"] .theme-choice-desc { color: rgba(17, 17, 17, .7); }
+/* The card's icon buttons shipped as white-on-glass, which disappears on a
+   paper card: give them ink outlines and fill the icon in on hover. */
+[data-theme="manga"] .theme-choice-action { border: 2px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .theme-choice-action svg { stroke-width: 2; }
+[data-theme="manga"] .theme-choice-action:hover { border-color: #111; background: #111; color: #fff; }
+[data-theme="manga"] .theme-choice-action:disabled { opacity: .55; }
+[data-theme="manga"] .theme-choice-action:disabled:hover { border-color: #111; background: #fff; color: #111; }
+[data-theme="manga"] .theme-choice-day { border: 1.5px solid #111; border-radius: 0; background: #111; color: #fff; }
+[data-theme="manga"] .neon-swatch-add { border: 1.5px dashed #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .neon-swatch-add:hover:not(:disabled) { border-color: #111; border-style: solid; background: #111; color: #fff; }
+[data-theme="manga"] .neon-swatch-add:disabled { opacity: .5; }
+[data-theme="manga"] .neon-swatch-item { border-radius: 0; box-shadow: 0 0 0 2px #111; }
+/* Widget and editor internals that hardcode light text rather than using the
+   widget variables. */
+[data-theme="manga"] .notes-label { color: rgba(17, 17, 17, .55); }
+[data-theme="manga"] .notes-input,
+[data-theme="manga"] .notes-input::placeholder { color: rgba(17, 17, 17, .62); }
+[data-theme="manga"] .timer-editor-fields label,
+[data-theme="manga"] .rotation-item-name,
+[data-theme="manga"] .shortcut-custom-empty,
+[data-theme="manga"] .shortcut-custom-status { color: rgba(17, 17, 17, .66); }
+[data-theme="manga"] .shortcut-custom-field,
+[data-theme="manga"] .shortcut-custom-remove { color: rgba(17, 17, 17, .8); }
+[data-theme="manga"] .shortcut-custom-field select { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .manual-location-fields input::placeholder { color: rgba(17, 17, 17, .42); }
+[data-theme="manga"] .widget-media-list .widget-setting-item { border-color: #111; background: #fff; }
+[data-theme="manga"] .rotation-option:hover { background: rgba(17, 17, 17, .08); }
+[data-theme="manga"] .wallpaper-weekday-select option:disabled { color: rgba(17, 17, 17, .4); }
+[data-theme="manga"] .timer-editor > .timer-editor-cancel { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .timer-editor > .timer-editor-cancel:hover { background: #111; color: #fff; }
+[data-theme="manga"] .dialog-close,
+[data-theme="manga"] .settings-close { border-radius: 0; }
+/* The night-theme block writes its own light copy, which disappears on paper. */
+[data-theme="manga"] .theme-night-theme { border: 1.5px solid #111; border-radius: 0; background: #fff; }
+[data-theme="manga"] .theme-night-theme-head strong { color: #111; }
+[data-theme="manga"] .theme-night-theme-head p { color: rgba(17, 17, 17, .64); }
+[data-theme="manga"] .theme-night-theme-select > span { color: rgba(17, 17, 17, .84); }
+@media (min-width: 701px) {
+  [data-theme="manga"] .center-panel { width: min(900px, calc(100vw - 36px)); }
+  [data-theme="manga"] .weather { margin-top: 16px; }
+  [data-theme="manga"] .search-wrapper { margin-top: 28px; }
+  [data-theme="manga"] .shortcuts { margin-top: 20px; }
+}
+@media (max-width: 700px) {
+  [data-theme="manga"] .center-panel { width: 100%; }
+  [data-theme="manga"] .clock { width: min(100%, calc(100vw - 36px)); font-size: calc(clamp(82px, 23.6vw, 129px) * var(--widget-scale, 1) * var(--w-text-scale, 1)); }
+  [data-theme="manga"] #clock-text { flex: 1 1 auto; }
+  [data-theme="manga"] .date { width: min(100%, calc(100vw - 36px)); max-width: calc(100vw - 24px) !important; margin-top: 10px; }
+  [data-theme="manga"] .search-wrapper { width: 100%; max-width: calc(100vw - 24px) !important; margin-top: 24px; }
+  [data-theme="manga"] .search { height: 58px; }
+  [data-theme="manga"] .shortcuts { --shortcut-tile: clamp(62px, 17vw, 78px) !important; max-width: calc(100vw - 24px) !important; gap: 8px; }
+  [data-theme="manga"] .shortcuts .shortcut { flex: 1 1 0; min-width: 0; }
+  [data-theme="manga"] .shortcuts .shortcut > span:last-child { font-size: clamp(12px, 3.3vw, 14px); }
+  [data-theme="manga"] .focus-widget { top: auto !important; right: 8px !important; bottom: 12px !important; gap: 5px; transform: scale(.62) !important; transform-origin: right bottom; }
+  [data-theme="manga"] .timer-ring { width: 100%; height: auto; }
+  [data-theme="manga"] .welcome h1 { font-size: calc(32px * var(--greeting-scale, 1)); }
+  [data-theme="manga"] .scene-caption { display: none; }
+}
+
+/* The card previews are small, so the ink is drawn at miniature scale. */
+.theme-preview[data-theme-preview="manga"] .mini-shade { background: linear-gradient(180deg, rgba(255, 255, 255, .66), rgba(255, 255, 255, .4) 34%, rgba(255, 255, 255, .76)); }
+.theme-preview[data-theme-preview="manga"] .mini-shade::before { position: absolute; inset: 0; background: url("assets/manga-dots.png") 0 0 / 44px auto repeat; opacity: .7; content: ""; }
+html.manga-dots-off .theme-preview[data-theme-preview="manga"] .mini-shade::before { display: none; }
+html.manga-wash-off .theme-preview[data-theme-preview="manga"] .mini-shade { background: none; }
+html.manga-wash-off .theme-preview[data-theme-preview="manga"] .mini-shade::before { opacity: .5; }
+.theme-preview[data-theme-preview="manga"] .mini-clock { border-top: 2px solid #111; border-bottom: 2px solid #111; background: #fff; color: #111; font-family: "Arial Black", "Yu Gothic", sans-serif; font-weight: 900; letter-spacing: -.03em; text-shadow: none; }
+[data-theme-preview="manga"]:not(#theme-editor-preview) .mini-date { color: #111; opacity: .72; }
+.theme-preview[data-theme-preview="manga"] .mini-date { letter-spacing: .18em; text-transform: uppercase; }
+/* The miniatures and the big mock carry the new tab's own tile dressing:
+   a thick ink border and a hard offset shadow, so the quick access reads the
+   same in both places. */
+.theme-preview[data-theme-preview="manga"] .mini-search { border: 2px solid #111; border-radius: 0; background: #fff; box-shadow: 2px 2px 0 rgba(17, 17, 17, .9); }
+/* On a 112px card the search hint is a bar; in the big customise mock it is
+   real text, so it must keep the ink colour instead of a black block. */
+[data-theme-preview="manga"]:not(#theme-editor-preview) .mini-search i { background: #111; opacity: .85; }
+.theme-preview[data-theme-preview="manga"] .mini-tiles i { border: 1.5px solid #111; border-radius: 0; background: #fff; box-shadow: 1.5px 1.5px 0 #111; }
+.theme-preview[data-theme-preview="manga"] .mini-tiles .shortcut-icon { filter: none; }
+.theme-preview[data-theme-preview="manga"] .mini-widget { border: 2px solid #111; border-radius: 0; background: #fff; box-shadow: 2px 2px 0 #111; }
+.theme-preview[data-theme-preview="manga"] .mini-timer { border-color: rgba(17, 17, 17, .35); border-top-color: #111; }
+.theme-preview[data-theme-preview="manga"] .mini-greeting { font-family: "Segoe UI", "Yu Gothic", sans-serif; }
+[data-theme-preview="manga"]:not(#theme-editor-preview) .mini-greeting { text-shadow: 0 1px 2px rgba(255, 255, 255, .9); }
+
+/* --- Manga: the editor's own controls, so its rows read as inked paper
+   instead of the dark-theme labels they ship with. --- */
+[data-theme="manga"] .theme-editor-head h4 { color: #111; font-family: "Arial Black", "Yu Gothic", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+[data-theme="manga"] .theme-editor-head p,
+[data-theme="manga"] .theme-editor-hint { color: rgba(17, 17, 17, .64); }
+[data-theme="manga"] .theme-editor-row { border: 1.5px solid #111; border-radius: 0; background: #fff; }
+[data-theme="manga"] .theme-editor-row > span,
+[data-theme="manga"] .wallpaper-night-blend-head > span,
+[data-theme="manga"] .wallpaper-night-split-row > span,
+[data-theme="manga"] .rotation-value { color: #111; }
+[data-theme="manga"] .theme-editor-row output { color: rgba(17, 17, 17, .58); }
+[data-theme="manga"] .theme-editor-control input[type="color"] { border: 1.5px solid #111; border-radius: 0; background: #fff; }
+[data-theme="manga"] .theme-editor-clear { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .theme-editor-clear:hover:not(:disabled) { background: #111; color: #fff; }
+[data-theme="manga"] .theme-editor-preview { border: 2px solid #111; border-radius: 0; box-shadow: 4px 4px 0 #111; }
+[data-theme="manga"] .wallpaper-night-note { color: rgba(17, 17, 17, .62); }
+[data-theme="manga"] .wallpaper-action { border: 1.5px solid #111; border-radius: 0; color: #111; }
+[data-theme="manga"] .wallpaper-action.primary { border-color: #111; background: #111; color: #fff; }
+[data-theme="manga"] .wallpaper-action.danger { border-color: #111; background: #fff; color: #111; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+[data-theme="manga"] .settings-content-header h2 { border-bottom: 3px solid #111; padding-bottom: 9px; text-transform: uppercase; letter-spacing: .06em; }
+[data-theme="manga"] .wallpaper-section-header h3 { text-transform: uppercase; letter-spacing: .08em; }
+[data-theme="manga"] input[type="range"] { -webkit-appearance: none; appearance: none; height: 16px; background: transparent; cursor: pointer; }
+[data-theme="manga"] input[type="range"]::-webkit-slider-runnable-track { height: 8px; border: 2px solid #111; background: #fff; }
+[data-theme="manga"] input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 2px solid #111; border-radius: 0; background: #111; }
+[data-theme="manga"] input[type="range"]::-moz-range-track { height: 6px; border: 2px solid #111; background: #fff; }
+[data-theme="manga"] input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #111; border-radius: 0; background: #111; }
+/* The remaining settings pages (Widgets, Performance, Shortcuts, Backup,
+   About) write their own light text on the dark glass, so the ink is spelled
+   out for them too. */
+[data-theme="manga"] .widget-text-row,
+[data-theme="manga"] .widget-option-row > span:first-child,
+[data-theme="manga"] .performance-tier-copy,
+[data-theme="manga"] .performance-tier.is-active .performance-tier-copy,
+[data-theme="manga"] .performance-suggestion,
+[data-theme="manga"] .performance-adjustment,
+[data-theme="manga"] .performance-pause-note,
+[data-theme="manga"] .performance-footnote,
+[data-theme="manga"] .widget-layout-presets-head p,
+[data-theme="manga"] .widget-layout-preset-copy span,
+[data-theme="manga"] .widget-layout-preset-empty,
+[data-theme="manga"] .widget-photo-picker-group-title,
+[data-theme="manga"] .backup-option,
+[data-theme="manga"] .backup-option em,
+[data-theme="manga"] .backup-media-cost,
+[data-theme="manga"] .backup-folder-copy,
+[data-theme="manga"] .backup-folder-status,
+[data-theme="manga"] .backup-last,
+[data-theme="manga"] .backup-summary,
+[data-theme="manga"] .backup-status,
+[data-theme="manga"] .backup-undo-text em,
+[data-theme="manga"] .about-version,
+[data-theme="manga"] .about-site-url,
+[data-theme="manga"] .shortcut-row,
+[data-theme="manga"] .shortcut-action,
+[data-theme="manga"] .shortcut-or,
+[data-theme="manga"] .shortcut-custom-copy,
+[data-theme="manga"] .settings-widget-empty { color: rgba(17, 17, 17, .64); }
+[data-theme="manga"] .widget-setting-copy strong,
+[data-theme="manga"] .widget-layout-presets-head strong,
+[data-theme="manga"] .widget-layout-preset-copy strong,
+[data-theme="manga"] .performance-suggestion strong,
+[data-theme="manga"] .backup-option strong,
+[data-theme="manga"] .backup-folder h4,
+[data-theme="manga"] .backup-folder-copy strong,
+[data-theme="manga"] .backup-undo-text strong,
+[data-theme="manga"] .shortcut-custom h4,
+[data-theme="manga"] .settings-widget-result { color: #111; }
+[data-theme="manga"] .backup-folder,
+[data-theme="manga"] .backup-summary,
+[data-theme="manga"] .backup-undo,
+[data-theme="manga"] .performance-tier,
+[data-theme="manga"] .performance-suggestion,
+[data-theme="manga"] .performance-adjustment,
+[data-theme="manga"] .widget-layout-presets,
+[data-theme="manga"] .widget-layout-preset-row,
+[data-theme="manga"] .widget-photo-picker-item,
+[data-theme="manga"] .shortcut-sheet,
+[data-theme="manga"] .settings-widget-results,
+[data-theme="manga"] .backup-undo { border: 1.5px solid #111; border-radius: 0; background: #fff; }
+[data-theme="manga"] .performance-suggestion { border-style: dashed; }
+[data-theme="manga"] .backup-folder-button { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .settings-widget-find input { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .settings-widget-find input::placeholder { color: rgba(17, 17, 17, .45); }
+[data-theme="manga"] .settings-widget-find-icon { stroke: rgba(17, 17, 17, .5); }
+[data-theme="manga"] .settings-widget-find-clear { border-radius: 0; background: rgba(17, 17, 17, .08); color: #111; }
+[data-theme="manga"] .settings-widget-find-clear:hover { background: rgba(17, 17, 17, .16); }
+[data-theme="manga"] .settings-widget-result span { color: rgba(17, 17, 17, .6); }
+[data-theme="manga"] .settings-widget-result:hover,
+[data-theme="manga"] .settings-widget-result.is-active { background: rgba(17, 17, 17, .1); }
+[data-theme="manga"] .widget-layout-preset-save input { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .widget-layout-presets { border-style: dashed; }
+[data-theme="manga"] .performance-tier.is-active { border-color: #111; background: rgba(17, 17, 17, .07); box-shadow: inset 0 0 0 2px #111; }
+[data-theme="manga"] .performance-tier.is-suggested::after { border: 1.5px solid #111; border-radius: 0; background: #111; color: #fff; }
+[data-theme="manga"] .performance-tier-change { color: #111; }
+[data-theme="manga"] .shortcut-keys kbd { border: 1.5px solid #111; border-radius: 0; background: #fff; color: #111; }
+[data-theme="manga"] .shortcut-row + .shortcut-row { border-top: 1.5px solid #111; }
+[data-theme="manga"] .backup-option input { accent-color: #111; }
+[data-theme="manga"] .backup-media-confirm { border: 1.5px solid #111; border-radius: 0; background: rgba(17, 17, 17, .06); }
+[data-theme="manga"] .backup-media-confirm p,
+[data-theme="manga"] .backup-media-cost.is-warning,
+[data-theme="manga"] .backup-folder-status.is-error,
+[data-theme="manga"] .backup-status.is-error { color: #6b1a1a; }
+
 /* --- theme: iOS Glass — liquid glass over the wallpaper: clear panes, deep
    blur, pill shapes and a hairline highlight along every top edge. --- */
 [data-theme="ios-glass"] { color-scheme: dark; --glass-tint: 255, 255, 255; --glass-blur: 26px; --white: #f2f7ff; --glass: rgba(255, 255, 255, .12); --glass-border: rgba(255, 255, 255, .26); --accent-rgb: 10, 132, 255; --accent-bright: #64b5ff; --accent-ink: #ffffff; --accent-text: #8ecbff; --theme-font-color: #f2f7ff; --scrim-bg: linear-gradient(180deg, rgba(6, 12, 20, .34), rgba(6, 12, 20, .06) 30%, rgba(4, 8, 14, .58)); }
@@ -3463,6 +3939,9 @@ body.is-zen .scene-caption {
 .theme-editor-preview {
   height: 330px;
   min-height: 330px;
+  /* A size container so the mock can react to the panel it sits in: the tile
+     row has to stay inside the stage at every window width. */
+  container-type: inline-size;
   border-radius: 14px;
   border-color: rgba(255, 255, 255, .18);
   pointer-events: none;
@@ -3472,20 +3951,37 @@ body.is-zen .scene-caption {
 .theme-editor-preview.theme-preview[data-theme-preview] .mini-date { top: 110px; font-size: 11px; letter-spacing: .12em; }
 .theme-editor-preview.theme-preview[data-theme-preview] .mini-search { top: 140px; left: 9%; right: 9%; height: 42px; padding: 0 16px; }
 .theme-editor-preview .mini-search i { width: auto; height: auto; margin: 0; background: none; font-style: normal; font-size: 12.5px; font-weight: 500; letter-spacing: .01em; color: var(--mini-text, #fff); opacity: .6; }
-.theme-editor-preview.theme-preview[data-theme-preview] .mini-tiles { top: 186px; gap: 12px; }
+.theme-editor-preview.theme-preview[data-theme-preview] .mini-tiles { top: 186px; gap: 12px; padding: 0 18px; }
+/* The row mirrors the bar, which can hold up to eight links. Rather than
+   spilling past the stage on a narrow panel, the tiles share the width: they
+   stay one row, capped at 70px each and shrinking together below that. */
 .theme-editor-preview.theme-preview[data-theme-preview] .mini-tiles i {
   display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 70px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  width: 66px;
-  height: 58px;
+  gap: 8px;
+  height: 64px;
 }
-.theme-editor-preview .mock-tile-icon { display: flex; width: 22px; height: 22px; align-items: center; justify-content: center; }
-.theme-editor-preview .mock-tile-icon .shortcut-icon { width: 22px; height: 22px; border-radius: 6px; font-size: 12px; }
-.theme-editor-preview .mock-tile-icon .shortcut-icon svg { width: 13px; height: 13px; }
-.theme-editor-preview .mock-tile-label { font-size: 10px; font-weight: 600; letter-spacing: .01em; color: var(--mini-text, #fff); opacity: .92; }
+.theme-editor-preview .mock-tile-icon { display: flex; width: 24px; height: 24px; align-items: center; justify-content: center; }
+.theme-editor-preview .mock-tile-icon .shortcut-icon { width: 24px; height: 24px; border-radius: 6px; font-size: 13px; }
+.theme-editor-preview .mock-tile-icon .shortcut-icon svg { width: 15px; height: 15px; }
+.theme-editor-preview .mock-tile-label { display: -webkit-box; width: 100%; max-width: 64px; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 11px; font-weight: 600; letter-spacing: .01em; line-height: 1.15; text-align: center; color: var(--mini-text, #fff); opacity: .92; }
+/* Narrow panels shrink the tiles, so the marks and labels step down with them
+   instead of turning into clipped slivers. */
+@container (max-width: 430px) {
+  .theme-editor-preview .mock-tile-icon { width: 20px; height: 20px; }
+  .theme-editor-preview .mock-tile-icon .shortcut-icon { width: 20px; height: 20px; font-size: 11px; }
+  .theme-editor-preview .mock-tile-icon .shortcut-icon svg { width: 13px; height: 13px; }
+  .theme-editor-preview .mock-tile-label { font-size: 9px; }
+}
+@container (max-width: 350px) {
+  .theme-editor-preview .mock-tile-label { display: none; }
+  .theme-editor-preview.theme-preview[data-theme-preview] .mini-tiles { gap: 8px; }
+}
 .theme-editor-preview.theme-preview[data-theme-preview] .mini-widget { top: 18px; right: 18px; width: 112px; gap: 4px; padding: 10px 12px; }
 .theme-editor-preview .mini-widget b { font-size: 20px; }
 .theme-editor-preview .mini-widget em { font-size: 9px; }
@@ -3849,7 +4345,9 @@ body.is-zen .scene-caption {
 .theme-reorder svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
 .theme-reorder:hover, .theme-reorder:focus-visible { border-color: rgba(255, 255, 255, .45); background: rgba(40, 70, 77, .95); color: #ffffff; }
 .theme-reorder:active { cursor: grabbing; }
-.theme-choice.is-dragging { z-index: 1000; box-shadow: 0 18px 42px rgba(0, 0, 0, .5); will-change: transform; }
+/* No transition while held: the inline transform follows the pointer every
+   frame, and the 160ms transform transition made the card trail behind it. */
+.theme-choice.is-dragging { z-index: 1000; box-shadow: 0 18px 42px rgba(0, 0, 0, .5); will-change: transform; transition: none; }
 .theme-choice-placeholder { border: 1px dashed rgba(255, 255, 255, .5); border-radius: 14px; background: rgba(255, 255, 255, .07); }
 .theme-choice-grid.is-reordering { user-select: none; }
 .theme-choice-grid.is-reordering > .theme-choice { pointer-events: none; }
@@ -4572,7 +5070,7 @@ html.perf-no-glow *::after { box-shadow: none !important; }
 .command-palette-empty { margin: 4px 2px; padding: 12px; font-size: 12.5px; color: var(--popup-muted, rgba(255, 255, 255, .5)); }
 
 /* ---------- Day / night wallpaper pair ---------- */
-.wallpaper-night { opacity: 0; transition: opacity 1.4s ease; }
+.wallpaper-night { opacity: 0; transition: opacity 1.4s ease, clip-path 1.1s linear; }
 .wallpaper-night.is-night { opacity: 1; }
 .wallpaper-night-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* A video night half: the same geometry the night surface gets, so it lines up
@@ -4585,7 +5083,7 @@ html.perf-no-glow *::after { box-shadow: none !important; }
   transform-origin: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.4s ease;
+  transition: opacity 1.4s ease, clip-path 1.1s linear;
 }
 /* Chrome paints the popup list with the option's own background, so the rows
    need both colours spelled out — inheriting white text made them vanish on
@@ -4600,13 +5098,15 @@ html.perf-no-glow *::after { box-shadow: none !important; }
 .wallpaper-night-hour-range input { width: 86px; padding: 5px 4px; border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; background: rgba(255, 255, 255, .08); color: inherit; font: inherit; font-size: 12px; color-scheme: dark; }
 [data-theme="ios"] .wallpaper-night-hour-range input { color-scheme: light; }
 .wallpaper-night-note { margin: 0; font-size: 11.5px; line-height: 1.5; color: rgba(255, 255, 255, .5); }
+/* Live apply's switch, one row like the other adjustment rows. */
+.wallpaper-apply-toggle { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; color: rgba(255, 255, 255, .6); }
 /* The night share of a blended pair: a clipped copy of the night image over the
    day image. The clip edge is what moves as the afternoon turns into night. */
 .wallpaper-night.is-blended { opacity: 1; transition: opacity 1.4s ease, clip-path 1.1s linear; }
 .wallpaper-night-video.is-night { opacity: 1; }
 .wallpaper-night-video.is-blended { opacity: 1; transition: opacity 1.4s ease, clip-path 1.1s linear; }
-.wallpaper-preview-night { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; pointer-events: none; transition: clip-path 1.1s linear; }
-.wallpaper-preview-night-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: clip-path 1.1s linear; }
+.wallpaper-preview-night { position: absolute; inset: 0; background-size: cover; background-position: center; background-repeat: no-repeat; pointer-events: none; transition: clip-path 1.1s linear, opacity .5s ease; }
+.wallpaper-preview-night-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; transition: clip-path 1.1s linear, opacity .5s ease; }
 
 /* The live day/night split in library cards and theme cards: a clipped still
    of the night half, moved by the clock like the page is. */
@@ -4715,3 +5215,786 @@ html.perf-animations .theme-card:hover { transform: translate3d(0, -3px, 0); }
   html.perf-animations .rotation-item,
   html.perf-animations #wallpaper-dialog [id$="-library"]:not([hidden]) { animation: none; }
 }
+
+/* --- theme: Anime — neon cel shading: a deep indigo page, dark panels with a
+   pink-to-cyan gradient rim and a soft glow, italic display type, and no paper
+   textures. The search field is Sakuga VFX's <sakuga-input>, so every key
+   kicks up dust; the focus timer's Set button is <sakuga-button>. The motion
+   wiring lives in the Anime impacts block in app.js. --- */
+[data-theme="anime"] {
+  color-scheme: dark;
+  --white: #eaf2ff;
+  --glass: rgba(13, 18, 44, .8);
+  --glass-border: rgba(138, 176, 255, .28);
+  --accent-rgb: 255, 61, 139;
+  --accent-bright: #ff74ac;
+  --accent-ink: #120a1c;
+  --accent-text: #8ff0ff;
+  --theme-font-color: #eaf2ff;
+  --anime-ink: #eaf2ff;
+  --anime-panel: rgba(13, 18, 44, .84);
+  --anime-pink: #ff3d8b;
+  --anime-cyan: #59e3ff;
+  --anime-violet: #8b5cff;
+  --scrim-bg: linear-gradient(180deg, rgba(6, 9, 24, .42), rgba(6, 9, 24, .2) 40%, rgba(6, 9, 24, .55));
+  font-family: "Segoe UI", "Hiragino Kaku Gothic ProN", "Yu Gothic", -apple-system, sans-serif;
+}
+[data-theme="anime"] .new-tab { background: radial-gradient(120% 90% at 50% 0%, #17204a 0%, #0a0d22 55%, #05060f 100%); color: var(--anime-ink); }
+[data-theme="anime"] .wallpaper-surface,
+[data-theme="anime"] #wallpaper-video,
+[data-theme="anime"] .wallpaper-night-video,
+[data-theme="anime"] #wallpaper-preview-video,
+[data-theme="anime"] .wallpaper-preview-inner,
+[data-theme="anime"] .wallpaper-preview-night { filter: saturate(1.08) contrast(1.04) brightness(.92); }
+[data-theme="anime"] .shade { background: linear-gradient(180deg, rgba(8, 11, 28, .5), rgba(8, 11, 28, .28) 42%, rgba(8, 11, 28, .72)), repeating-linear-gradient(116deg, rgba(255, 255, 255, .045) 0 1.5px, transparent 1.5px 30px); }
+[data-theme="anime"] .shade::before { position: absolute; inset: 0; background: radial-gradient(42% 32% at 22% 18%, rgba(255, 61, 139, .18), transparent 70%), radial-gradient(40% 34% at 80% 8%, rgba(89, 227, 255, .16), transparent 72%); content: ""; }
+
+/* Every panel carries the same two-tone light: a pink hairline inside, a cyan
+   ring outside, then a soft bloom. Painted with shadows rather than a clipped
+   gradient so the pane and its text never smear at the edges. */
+[data-theme="anime"] #clock-text,
+[data-theme="anime"] .search,
+[data-theme="anime"] .shortcut,
+[data-theme="anime"] .weather-copy,
+[data-theme="anime"] .timer-ring,
+[data-theme="anime"] .app-widget {
+  border: 0;
+  background: var(--anime-panel);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 61, 139, .62), 0 0 0 1px rgba(89, 227, 255, .38), 0 0 30px rgba(89, 227, 255, .16), 0 18px 44px rgba(3, 5, 14, .55);
+}
+[data-theme="anime"] .glass-icon {
+  border: 0;
+  border-radius: 50%;
+  background: rgba(13, 18, 44, .8);
+  color: var(--anime-ink);
+  box-shadow: inset 0 0 0 1px rgba(255, 61, 139, .5), 0 0 0 1px rgba(89, 227, 255, .3), 0 0 22px rgba(89, 227, 255, .18), 0 12px 28px rgba(3, 5, 14, .45);
+}
+
+/* The clock is a lit sign: italic, white and glowing, no plate behind it. */
+[data-theme="anime"] .clock { width: min(660px, calc(100vw - 56px)); color: #ffffff; font-family: "Segoe UI", "Arial Black", sans-serif; font-size: calc(clamp(88px, 10.6vw, 150px) * var(--widget-scale, 1) * var(--w-text-scale, 1)); font-style: italic; font-weight: 900; letter-spacing: -.045em; text-shadow: 0 0 26px rgba(89, 227, 255, .5), 0 0 70px rgba(255, 61, 139, .28); }
+[data-theme="anime"] #clock-text { width: 100%; flex: 1 1 auto; padding: .05em .18em .12em; border-radius: 26px; }
+[data-theme="anime"] .clock-meridiem { display: inline-block; margin-left: .1em; color: var(--anime-cyan); font-size: .34em; font-style: normal; letter-spacing: .06em; text-shadow: 0 0 18px rgba(89, 227, 255, .8); transform: translateY(-.3em); }
+
+/* The date is a line of tracking, not a pill. */
+[data-theme="anime"] .date { padding: 2px 6px 2px 18px; border: 0; background: none; box-shadow: none; color: #9fdcff; font-size: calc(var(--time-sub-size) * .44); font-weight: 700; letter-spacing: .3em; text-transform: uppercase; text-shadow: 0 0 14px rgba(89, 227, 255, .45); }
+[data-theme="anime"] .date::before { position: absolute; top: 50%; left: 0; width: 7px; height: 7px; border-radius: 50%; background: var(--anime-pink); content: ""; transform: translateY(-50%); box-shadow: 0 0 12px var(--anime-pink); }
+
+[data-theme="anime"] .weather { align-items: center; gap: 10px; }
+[data-theme="anime"] .weather-icon { color: var(--anime-cyan); }
+[data-theme="anime"] .weather-copy { padding: 6px 18px; border-radius: 999px; box-shadow: 0 0 26px rgba(89, 227, 255, .14), 0 14px 30px rgba(3, 5, 14, .4); }
+[data-theme="anime"] .weather-copy strong { color: #ffffff; font-weight: 700; }
+[data-theme="anime"] .weather-copy span { color: rgba(214, 230, 255, .72); }
+
+/* Search: a dark pill with a circular gradient submit key. */
+[data-theme="anime"] .search { height: 66px; border-radius: 999px; overflow: hidden; transition: box-shadow .25s ease; }
+[data-theme="anime"] .search:focus-within { box-shadow: 0 0 0 1px rgba(89, 227, 255, .6), 0 0 42px rgba(89, 227, 255, .32), 0 18px 44px rgba(3, 5, 14, .55); }
+[data-theme="anime"] .search button { width: 52px; flex: 0 0 52px; margin: 7px; border: 0; border-radius: 50%; background: linear-gradient(135deg, var(--anime-pink), var(--anime-violet) 66%, var(--anime-cyan)); color: #080b1c; box-shadow: 0 0 18px rgba(255, 61, 139, .45); }
+[data-theme="anime"] .search button:hover { filter: brightness(1.12); }
+[data-theme="anime"] .search button svg { stroke-width: 2.6; }
+[data-theme="anime"] .search-suggestions { border: 1px solid rgba(138, 176, 255, .35); background: rgba(10, 14, 34, .97); box-shadow: 0 20px 50px rgba(0, 0, 0, .55); }
+[data-theme="anime"] .suggestion-item { color: var(--anime-ink); }
+[data-theme="anime"] .suggestion-item svg { stroke: rgba(214, 230, 255, .45); }
+[data-theme="anime"] .suggestion-recent { color: rgba(214, 230, 255, .55); }
+[data-theme="anime"] .suggestion-item:hover,
+[data-theme="anime"] .suggestion-item.is-selected { background: rgba(89, 227, 255, .12); }
+
+/* The Sakuga field is the visible one on this theme; the page's own input
+   still holds the value and the suggestion history. */
+.sakuga-search { display: none; }
+[data-theme="anime"] .sakuga-search { display: block; flex: 1 1 auto; min-width: 0; --sk-input-width: 100%; --sk-bw: 0px; --sk-r: 0px; --sk-sh: none; --sk-card: transparent; --sk-ink: #eaf2ff; --sk-dim: rgba(214, 230, 255, .48); }
+[data-theme="anime"] .sakuga-search::part(input) { width: 100%; padding: 0 6px 0 22px; border: 0; outline: none; background: transparent; box-shadow: none; color: #eaf2ff; font: 600 18px/1.2 "Segoe UI", "Hiragino Kaku Gothic ProN", sans-serif; caret-color: var(--anime-cyan); }
+[data-theme="anime"] .search > #search-input { position: absolute; width: 1px; height: 1px; padding: 0; opacity: 0; pointer-events: none; }
+
+/* Quick links: dark glass cards; hover lifts and lights the rim. */
+[data-theme="anime"] .shortcut { border-radius: 20px; text-shadow: none; transition: transform .25s cubic-bezier(.2, .9, .3, 1.3), box-shadow .25s ease; }
+[data-theme="anime"] .shortcut:hover { transform: translateY(-5px); box-shadow: 0 0 0 1px rgba(255, 61, 139, .55), 0 0 36px rgba(255, 61, 139, .32), 0 20px 40px rgba(3, 5, 14, .6); }
+[data-theme="anime"] .shortcuts .shortcut-icon { filter: none; }
+[data-theme="anime"] .shortcuts .shortcut > span:last-child { color: #eaf2ff; font-weight: 600; letter-spacing: .02em; }
+
+/* Greeting: luminous italic type, no plate. */
+[data-theme="anime"] .welcome h1 { color: transparent; background: linear-gradient(100deg, #ffffff 8%, #b9ecff 46%, #ffb3d2 88%); -webkit-background-clip: text; background-clip: text; font-size: clamp(42px, 5.2vw, 72px); font-style: italic; font-weight: 900; letter-spacing: -.02em; text-transform: none; text-shadow: none; filter: drop-shadow(0 0 22px rgba(89, 227, 255, .35)); }
+[data-theme="anime"] .welcome p { color: rgba(214, 230, 255, .7); }
+
+[data-theme="anime"] .glass-icon:hover { color: var(--anime-cyan); transform: translateY(-2px); box-shadow: 0 0 28px rgba(89, 227, 255, .35), 0 16px 30px rgba(3, 5, 14, .5); }
+[data-theme="anime"] .glass-icon[aria-pressed="true"] { color: var(--anime-pink); }
+
+/* Focus timer: a dark dial lit at the rim, cyan progress. */
+[data-theme="anime"] .timer-ring { border-radius: 50%; box-shadow: 0 0 34px rgba(255, 61, 139, .26), inset 0 0 30px rgba(89, 227, 255, .12), 0 18px 44px rgba(3, 5, 14, .55); }
+[data-theme="anime"] .timer-track { stroke: rgba(214, 230, 255, .16); }
+[data-theme="anime"] .timer-progress { stroke: var(--anime-cyan); filter: drop-shadow(0 0 6px rgba(89, 227, 255, .8)); }
+[data-theme="anime"] .timer-content { color: #ffffff; font-style: italic; font-weight: 800; text-shadow: 0 0 18px rgba(89, 227, 255, .45); }
+[data-theme="anime"] .timer-label { color: rgba(214, 230, 255, .6); letter-spacing: .22em; }
+[data-theme="anime"] .timer-button,
+[data-theme="anime"] .reset-button,
+[data-theme="anime"] .timer-edit-button { border: 1.5px solid rgba(138, 176, 255, .35); border-radius: 50%; background: rgba(13, 18, 44, .78); color: #eaf2ff; box-shadow: 0 0 18px rgba(89, 227, 255, .14); }
+[data-theme="anime"] .timer-button:hover,
+[data-theme="anime"] .reset-button:hover,
+[data-theme="anime"] .timer-edit-button:hover { color: var(--anime-cyan); box-shadow: 0 0 26px rgba(89, 227, 255, .42); }
+[data-theme="anime"] .timer-editor > .timer-editor-cancel { border: 1px solid rgba(138, 176, 255, .35); background: rgba(13, 18, 44, .8); color: var(--anime-ink); }
+
+/* The duration form's submit is a Sakuga impact button on this theme. */
+.timer-editor-sakuga { display: none; }
+[data-theme="anime"] .timer-editor > .timer-editor-submit { display: none; }
+[data-theme="anime"] .timer-editor > .timer-editor-sakuga { display: inline-block; --sk-card: linear-gradient(120deg, #ff3d8b, #8b5cff); --sk-ink: #120a1c; --sk-bw: 0px; --sk-r: 12px; --sk-btn-line: transparent; --sk-alt-line: transparent; --sk-btn-sh: 0 0 26px rgba(255, 61, 139, .45); --sk-alt-sh: 0 0 26px rgba(255, 61, 139, .45); --sk-acc: #59e3ff; }
+/* Widgets, dialogs and the settings panels. */
+[data-theme="anime"] .app-widget { --w-text: #eaf2ff; --w-muted: rgba(214, 230, 255, .66); --w-border: rgba(138, 176, 255, .3); --w-surface: rgba(13, 18, 44, .75); --w-bg: #0d1230; border-radius: 18px; }
+[data-theme="anime"] .app-widget.is-editing { box-shadow: 0 0 0 2px rgba(89, 227, 255, .5), 0 0 34px rgba(89, 227, 255, .3); }
+[data-theme="anime"] .wallpaper-dialog { border: 1.5px solid rgba(138, 176, 255, .3); border-radius: 22px; background: #0b0f26; color: var(--anime-ink); box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 60px rgba(89, 227, 255, .12); }
+[data-theme="anime"] .wallpaper-dialog::backdrop { background: rgba(4, 6, 16, .6); backdrop-filter: blur(6px); }
+[data-theme="anime"] .settings-sidebar { border-right: 1px solid rgba(138, 176, 255, .16); background: #080b1e; }
+[data-theme="anime"] .settings-sidebar-label,
+[data-theme="anime"] .settings-eyebrow { color: rgba(214, 230, 255, .5); letter-spacing: .2em; text-transform: uppercase; }
+[data-theme="anime"] .settings-nav-item { border-radius: 10px; color: rgba(214, 230, 255, .72); }
+[data-theme="anime"] .settings-nav-item.is-active { background: linear-gradient(120deg, rgba(255, 61, 139, .9), rgba(139, 92, 255, .9)); color: #fff; }
+[data-theme="anime"] .settings-content-header h2,
+[data-theme="anime"] .wallpaper-section-header h3,
+[data-theme="anime"] .theme-editor-head h4 { color: #ffffff; }
+[data-theme="anime"] .settings-content-header p,
+[data-theme="anime"] .wallpaper-section-header p,
+[data-theme="anime"] .rotation-setting-copy p,
+[data-theme="anime"] .widget-setting-copy p,
+[data-theme="anime"] .wallpaper-empty,
+[data-theme="anime"] .theme-editor-head p,
+[data-theme="anime"] .theme-editor-hint { color: rgba(214, 230, 255, .6); }
+[data-theme="anime"] .rotation-setting-copy strong,
+[data-theme="anime"] .widget-setting-copy strong { color: #ffffff; }
+[data-theme="anime"] .theme-choice { border-color: rgba(138, 176, 255, .22); background: rgba(16, 22, 50, .8); }
+[data-theme="anime"] .theme-choice-name { color: #eaf2ff; }
+[data-theme="anime"] .theme-choice-desc { color: rgba(214, 230, 255, .62); }
+[data-theme="anime"] .theme-choice-action { border: 1.5px solid rgba(138, 176, 255, .35); border-radius: 8px; background: rgba(13, 18, 44, .8); color: #eaf2ff; }
+[data-theme="anime"] .theme-choice-action:hover { border-color: var(--anime-cyan); color: var(--anime-cyan); }
+[data-theme="anime"] .theme-choice-action:disabled { opacity: .5; }
+[data-theme="anime"] .theme-choice-action:disabled:hover { border-color: rgba(138, 176, 255, .35); color: #eaf2ff; }
+[data-theme="anime"] .theme-editor { background: #0b0f26; }
+[data-theme="anime"] .theme-editor-row { border: 1px solid rgba(138, 176, 255, .22); border-radius: 10px; background: rgba(16, 22, 50, .7); }
+[data-theme="anime"] .theme-editor-row > span,
+[data-theme="anime"] .rotation-value { color: #eaf2ff; }
+[data-theme="anime"] .theme-editor-row output { color: rgba(214, 230, 255, .6); }
+[data-theme="anime"] .theme-editor-preview { border: 1.5px solid rgba(138, 176, 255, .3); border-radius: 14px; box-shadow: 0 0 30px rgba(89, 227, 255, .18); }
+[data-theme="anime"] .theme-editor-clear { border: 1px solid rgba(138, 176, 255, .3); border-radius: 8px; background: rgba(13, 18, 44, .8); color: #eaf2ff; }
+[data-theme="anime"] .theme-editor-clear:hover:not(:disabled) { border-color: var(--anime-cyan); color: var(--anime-cyan); }
+[data-theme="anime"] .wallpaper-action { border: 1px solid rgba(138, 176, 255, .32); border-radius: 9px; color: #eaf2ff; }
+[data-theme="anime"] .wallpaper-action.primary { border-color: transparent; background: linear-gradient(120deg, var(--anime-pink), var(--anime-violet)); color: #fff; }
+[data-theme="anime"] .wallpaper-action.secondary { background: rgba(13, 18, 44, .7); }
+[data-theme="anime"] .dialog-close,
+[data-theme="anime"] .settings-close { border-radius: 9px; }
+[data-theme="anime"] .notes-label { color: rgba(214, 230, 255, .55); }
+[data-theme="anime"] .notes-input,
+[data-theme="anime"] .notes-input::placeholder { color: rgba(214, 230, 255, .64); }
+[data-theme="anime"] input[type="range"] { accent-color: var(--anime-cyan); }
+[data-theme="anime"] .toast { border: 1px solid rgba(89, 227, 255, .4); border-radius: 10px; background: rgba(9, 12, 30, .95); color: #eaf2ff; box-shadow: 0 0 28px rgba(89, 227, 255, .2); }
+[data-theme="anime"] .scene-caption { color: rgba(214, 230, 255, .55); text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+[data-theme="anime"] .glass-icon:focus-visible,
+[data-theme="anime"] .shortcut:focus-visible,
+[data-theme="anime"] .timer-button:focus-visible,
+[data-theme="anime"] .reset-button:focus-visible,
+[data-theme="anime"] .timer-edit-button:focus-visible,
+[data-theme="anime"] .search:focus-within { outline: 2px solid var(--anime-cyan); outline-offset: 4px; }
+
+/* The picker card's miniature wears the same night lights. */
+.theme-preview[data-theme-preview="anime"] .mini-shade { background: linear-gradient(180deg, rgba(10, 14, 34, .55), rgba(10, 14, 34, .32) 42%, rgba(10, 14, 34, .78)); }
+.theme-preview[data-theme-preview="anime"] .mini-clock { border: 1.5px solid rgba(89, 227, 255, .6); border-radius: 7px; background: rgba(13, 18, 44, .92); color: #ffffff; font-style: italic; font-weight: 900; letter-spacing: -.04em; text-shadow: 0 0 8px rgba(89, 227, 255, .6); box-shadow: 0 0 12px rgba(255, 61, 139, .35); }
+[data-theme-preview="anime"]:not(#theme-editor-preview) .mini-date { color: #9fdcff; opacity: .9; }
+.theme-preview[data-theme-preview="anime"] .mini-date { letter-spacing: .2em; text-transform: uppercase; }
+.theme-preview[data-theme-preview="anime"] .mini-search { border: 1.5px solid rgba(255, 61, 139, .65); border-radius: 999px; background: rgba(13, 18, 44, .92); box-shadow: 0 0 10px rgba(255, 61, 139, .3); }
+[data-theme-preview="anime"]:not(#theme-editor-preview) .mini-search i { background: #dbe9ff; opacity: .55; }
+.theme-preview[data-theme-preview="anime"] .mini-tiles i { border: 1px solid rgba(138, 176, 255, .4); border-radius: 6px; background: rgba(16, 22, 50, .85); }
+.theme-preview[data-theme-preview="anime"] .mini-tiles .shortcut-icon { filter: none; }
+.theme-preview[data-theme-preview="anime"] .mini-widget { border: 1px solid rgba(138, 176, 255, .32); border-radius: 7px; background: rgba(13, 18, 44, .88); }
+.theme-preview[data-theme-preview="anime"] .mini-timer { border-color: rgba(89, 227, 255, .35); border-top-color: #59e3ff; }
+[data-theme-preview="anime"]:not(#theme-editor-preview) .mini-greeting { color: #eaf2ff; font-style: italic; text-shadow: 0 0 6px rgba(89, 227, 255, .55); }
+
+/* Narrow windows. The widgets keep their desktop positions, so each panel is
+   capped to the viewport and the timer is pinned into the bottom-right corner,
+   clear of the quick links above it. */
+@media (max-width: 700px) {
+  [data-theme="anime"] .clock { width: min(100%, calc(100vw - 36px)); font-size: calc(clamp(72px, 20vw, 116px) * var(--widget-scale, 1) * var(--w-text-scale, 1)); }
+  [data-theme="anime"] #clock-text { flex: 1 1 auto; }
+  [data-theme="anime"] .date { width: min(100%, calc(100vw - 36px)); max-width: calc(100vw - 24px) !important; margin-top: 10px; }
+  [data-theme="anime"] .search-wrapper { width: 100%; max-width: calc(100vw - 24px) !important; margin-top: 22px; }
+  [data-theme="anime"] .search { height: 56px; }
+  [data-theme="anime"] .sakuga-search::part(input) { padding: 0 6px 0 16px; font-size: 16px; }
+  [data-theme="anime"] .search button { width: 42px; flex: 0 0 42px; margin: 6px; }
+  [data-theme="anime"] .shortcuts { --shortcut-tile: clamp(60px, 16.4vw, 78px) !important; max-width: calc(100vw - 24px) !important; gap: 8px; }
+  [data-theme="anime"] .shortcuts .shortcut { flex: 1 1 0; min-width: 0; }
+  [data-theme="anime"] .shortcuts .shortcut > span:last-child { font-size: clamp(11px, 3.1vw, 13px); }
+  [data-theme="anime"] .focus-widget { top: auto !important; right: 10px !important; bottom: 10px !important; gap: 5px; transform: scale(.62) !important; transform-origin: right bottom; }
+  [data-theme="anime"] .timer-ring { width: 100%; height: auto; }
+  [data-theme="anime"] .welcome h1 { max-width: calc(100vw - 148px); font-size: calc(24px * var(--greeting-scale, 1)); }
+  [data-theme="anime"] .scene-caption { display: none; }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  /* The widget's position and transform are written inline, so both need the
+     override. Scaled from its left bottom, it clears the quick links above and
+     still sits fully inside the window. */
+  [data-theme="anime"] .focus-widget { top: auto !important; right: 10px !important; bottom: 30px !important; transform: scale(.62) !important; transform-origin: left bottom !important; }
+  [data-theme="anime"] .scene-caption { display: none; }
+}
+/* --- Anime: the surfaces behind Settings and the optional widgets --------
+   Same night palette as the new tab: an indigo fill, a pink hairline inside,
+   a cyan ring outside, and a soft bloom. Popups read the shared --popup-*
+   variables, so every picker, dropdown and the command palette inherit the
+   theme from these seven values instead of a rule each. */
+[data-theme="anime"] {
+  --popup-bg: #0b0f26;
+  --popup-bg-soft: rgba(13, 18, 44, .96);
+  --popup-border: rgba(138, 176, 255, .3);
+  --popup-text: #eaf2ff;
+  --popup-muted: rgba(214, 230, 255, .55);
+  --popup-soft-border: rgba(138, 176, 255, .22);
+  --popup-veil: rgba(4, 6, 16, .62);
+}
+[data-theme="anime"] .widget-photo-picker,
+[data-theme="anime"] .command-palette { border: 1.5px solid rgba(138, 176, 255, .3); border-radius: 18px; background: #0b0f26; box-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 0 50px rgba(89, 227, 255, .12); }
+[data-theme="anime"] .widget-photo-picker::backdrop,
+[data-theme="anime"] .command-palette::backdrop { background: rgba(4, 6, 16, .62); backdrop-filter: blur(6px); }
+[data-theme="anime"] .command-palette-input { border-bottom-color: rgba(138, 176, 255, .18); color: #eaf2ff; }
+[data-theme="anime"] .command-palette-item.is-active { border-color: rgba(89, 227, 255, .45); background: rgba(89, 227, 255, .12); }
+[data-theme="anime"] .command-palette-kind { border-color: rgba(138, 176, 255, .3); color: rgba(214, 230, 255, .6); }
+
+/* Wallpaper cards: a lit rim around the thumbnail, neon badges, and a cyan
+   edge on hover instead of the default white one. */
+[data-theme="anime"] .wallpaper-card { border-radius: 14px; background: #0d1230; box-shadow: inset 0 0 0 1px rgba(255, 61, 139, .45), 0 0 0 1px rgba(89, 227, 255, .22), 0 10px 24px rgba(3, 5, 14, .45); }
+[data-theme="anime"] .wallpaper-card-preview { border-color: transparent; background-color: #0d1230; }
+[data-theme="anime"] .wallpaper-card:hover .wallpaper-card-preview { border-color: rgba(89, 227, 255, .75); }
+[data-theme="anime"] .wallpaper-card-preview::before { background: linear-gradient(transparent 22%, rgba(5, 8, 20, .82)); }
+[data-theme="anime"] .wallpaper-card-label { color: #eaf2ff; }
+[data-theme="anime"] .wallpaper-card-label small { color: rgba(214, 230, 255, .68); }
+[data-theme="anime"] .wallpaper-card-badge { background: rgba(255, 61, 139, .26); color: #ffd9e8; }
+[data-theme="anime"] .wallpaper-card-badge.is-day { background: rgba(89, 227, 255, .22); color: #d6f7ff; }
+[data-theme="anime"] .wallpaper-card-badge.is-night { background: rgba(139, 92, 255, .32); color: #e7dcff; }
+[data-theme="anime"] .wallpaper-card-night,
+[data-theme="anime"] .wallpaper-reorder { border: 1px solid rgba(138, 176, 255, .4); border-radius: 9px; background: rgba(9, 12, 30, .82); color: #eaf2ff; }
+[data-theme="anime"] .wallpaper-reorder:hover,
+[data-theme="anime"] .wallpaper-reorder:focus-visible { background: rgba(89, 227, 255, .16); }
+[data-theme="anime"] .wallpaper-card-placeholder { border: 1px dashed rgba(138, 176, 255, .45); border-radius: 14px; background: rgba(89, 227, 255, .06); }
+[data-theme="anime"] .wallpaper-card.is-dragging { box-shadow: 0 0 0 1px rgba(89, 227, 255, .55), 0 18px 42px rgba(0, 0, 0, .6); }
+[data-theme="anime"] .wallpaper-card:focus-visible { outline: 2px solid var(--anime-cyan); outline-offset: 3px; }
+[data-theme="anime"] .rotation-item { border-color: rgba(138, 176, 255, .24); border-radius: 14px; background: #0d1230; }
+
+/* Settings rows and panels: one pane treatment for every grouped block. */
+[data-theme="anime"] .option-setting-row,
+[data-theme="anime"] .widget-setting-item,
+[data-theme="anime"] .widget-transparency-group,
+[data-theme="anime"] .widget-layout-presets,
+[data-theme="anime"] .rotation-setting,
+[data-theme="anime"] .performance-tier,
+[data-theme="anime"] .performance-feature { border: 1px solid rgba(138, 176, 255, .2); border-radius: 12px; background: rgba(16, 22, 50, .62); }
+[data-theme="anime"] .option-setting-row > span,
+[data-theme="anime"] .widget-transparency-title,
+[data-theme="anime"] .widget-layout-presets-head strong,
+[data-theme="anime"] .performance-tier-name,
+[data-theme="anime"] .performance-feature-copy strong { color: #ffffff; }
+[data-theme="anime"] .performance-tier:hover,
+[data-theme="anime"] .widget-setting-item:hover { border-color: rgba(89, 227, 255, .42); }
+[data-theme="anime"] .performance-tier.is-active { border-color: rgba(255, 61, 139, .62); background: linear-gradient(120deg, rgba(255, 61, 139, .18), rgba(139, 92, 255, .16)); box-shadow: 0 0 22px rgba(255, 61, 139, .18); }
+[data-theme="anime"] .performance-tier.is-suggested::after { border-color: rgba(89, 227, 255, .5); background: rgba(89, 227, 255, .16); color: #bff2ff; }
+[data-theme="anime"] .performance-tier-copy,
+[data-theme="anime"] .performance-tier.is-active .performance-tier-copy,
+[data-theme="anime"] .performance-feature-copy p,
+[data-theme="anime"] .performance-suggestion,
+[data-theme="anime"] .performance-adjustment,
+[data-theme="anime"] .performance-pause-note,
+[data-theme="anime"] .performance-footnote,
+[data-theme="anime"] .performance-lock-note { color: rgba(214, 230, 255, .62); }
+[data-theme="anime"] .performance-suggestion { border-color: rgba(138, 176, 255, .24); background: rgba(89, 227, 255, .05); }
+[data-theme="anime"] .performance-adjustment { border: 1px dashed rgba(138, 176, 255, .3); background: rgba(89, 227, 255, .04); }
+[data-theme="anime"] .performance-feature-group > h4 { color: rgba(214, 230, 255, .45); }
+[data-theme="anime"] .performance-cost { border-color: rgba(138, 176, 255, .3); color: rgba(214, 230, 255, .6); }
+[data-theme="anime"] .performance-tier-change { color: #8ff0ff; }
+[data-theme="anime"] .optional-widget-row,
+[data-theme="anime"] .widget-setting-copy p,
+[data-theme="anime"] .widget-layout-presets-head p,
+[data-theme="anime"] .widgets-hint { color: rgba(214, 230, 255, .6); }
+[data-theme="anime"] .widget-setting-triangle { border-color: rgba(138, 176, 255, .3); background: rgba(13, 18, 44, .8); color: #eaf2ff; }
+[data-theme="anime"] .widget-setting-triangle:hover { background: rgba(89, 227, 255, .18); }
+[data-theme="anime"] .widget-setting-item.is-open .widget-setting-triangle { background: rgba(255, 61, 139, .24); color: #ffd9e8; }
+
+/* Text fields, selects and their open lists across Settings and the pickers. */
+[data-theme="anime"] .wallpaper-dialog input[type="text"],
+[data-theme="anime"] .wallpaper-dialog input[type="number"],
+[data-theme="anime"] .wallpaper-dialog select,
+[data-theme="anime"] .quote-setting input,
+[data-theme="anime"] .quote-setting select,
+[data-theme="anime"] .quote-custom-text,
+[data-theme="anime"] .quote-custom-author,
+[data-theme="anime"] .widget-text-row input,
+[data-theme="anime"] .widget-text-row select,
+[data-theme="anime"] .world-clock-editor-row select,
+[data-theme="anime"] .widget-layout-preset-save input,
+[data-theme="anime"] .widget-transparency-row select,
+[data-theme="anime"] .wallpaper-night-split-row select,
+[data-theme="anime"] .wallpaper-night-hour-range input,
+[data-theme="anime"] .location-weather-setting input { border: 1px solid rgba(138, 176, 255, .28); border-radius: 9px; background: rgba(9, 12, 30, .8); color: #eaf2ff; }
+[data-theme="anime"] .wallpaper-dialog input::placeholder,
+[data-theme="anime"] .quote-custom-text::placeholder,
+[data-theme="anime"] .quote-custom-author::placeholder,
+[data-theme="anime"] .widget-layout-preset-save input::placeholder { color: rgba(214, 230, 255, .42); }
+[data-theme="anime"] .wallpaper-dialog input:focus,
+[data-theme="anime"] .wallpaper-dialog select:focus,
+[data-theme="anime"] .world-clock-editor-row select:focus,
+[data-theme="anime"] .quote-setting input:focus,
+[data-theme="anime"] .quote-setting select:focus { outline: 2px solid rgba(89, 227, 255, .7); outline-offset: 1px; }
+[data-theme="anime"] select option { background: #0b0f26; color: #eaf2ff; }
+
+/* Buttons in the settings: quiet indigo at rest, cyan on hover, and the
+   gradient reserved for the chosen segment and the primary action. */
+[data-theme="anime"] .option-setting-button,
+[data-theme="anime"] .upload-button,
+[data-theme="anime"] .settings-reset-button,
+[data-theme="anime"] .widget-photo-picker-sources button { border: 1px solid rgba(138, 176, 255, .3); border-radius: 9px; background: rgba(13, 18, 44, .8); color: #eaf2ff; }
+[data-theme="anime"] .option-setting-button:hover,
+[data-theme="anime"] .upload-button:hover,
+[data-theme="anime"] .settings-reset-button:hover,
+[data-theme="anime"] .widget-photo-picker-sources button:hover { border-color: rgba(89, 227, 255, .55); background: rgba(89, 227, 255, .14); color: #dff9ff; }
+[data-theme="anime"] .widget-segmented .option-setting-button.is-active { border-color: transparent; background: linear-gradient(120deg, var(--anime-pink), var(--anime-violet)); color: #fff; box-shadow: 0 0 18px rgba(255, 61, 139, .3); }
+[data-theme="anime"] .option-setting-button.is-danger { border-color: rgba(255, 61, 139, .5); color: #ffb3cf; }
+[data-theme="anime"] .option-setting-button.is-danger:hover { background: rgba(255, 61, 139, .18); color: #ffd9e8; }
+
+/* Switches: indigo track, off-white knob, a pink-to-violet fill when on. */
+[data-theme="anime"] .toggle-switch input { border-color: rgba(138, 176, 255, .35); background: rgba(9, 12, 30, .85); }
+[data-theme="anime"] .toggle-switch input::before { background: rgba(214, 230, 255, .75); }
+[data-theme="anime"] .toggle-switch input:checked { border-color: rgba(255, 61, 139, .75); background: linear-gradient(120deg, rgba(255, 61, 139, .85), rgba(139, 92, 255, .8)); box-shadow: 0 0 14px rgba(255, 61, 139, .4); }
+[data-theme="anime"] .toggle-switch input:checked::before { background: #ffffff; }
+[data-theme="anime"] .toggle-switch input:focus-visible { outline: 2px solid var(--anime-cyan); outline-offset: 3px; }
+
+/* To-do: a hairline between tasks, a pink add key and a quiet completed line. */
+[data-theme="anime"] .todo-title,
+[data-theme="anime"] .todo-count,
+[data-theme="anime"] .countdown-title,
+[data-theme="anime"] .world-clock-city { color: rgba(214, 230, 255, .62); }
+[data-theme="anime"] .todo-item { border-bottom: 1px solid rgba(138, 176, 255, .12); }
+[data-theme="anime"] .todo-item:last-child { border-bottom: 0; }
+[data-theme="anime"] .todo-text { color: #eaf2ff; }
+[data-theme="anime"] .todo-item.is-done .todo-text { color: rgba(214, 230, 255, .45); }
+[data-theme="anime"] .todo-check { accent-color: var(--anime-pink); }
+[data-theme="anime"] .todo-remove { color: rgba(214, 230, 255, .5); }
+[data-theme="anime"] .todo-remove:hover { color: var(--anime-pink); }
+[data-theme="anime"] .todo-add input { border-color: rgba(138, 176, 255, .28); background: rgba(9, 12, 30, .75); }
+[data-theme="anime"] .todo-add button { border-color: rgba(255, 61, 139, .45); border-radius: 9px; background: rgba(255, 61, 139, .16); color: #ffd9e8; }
+[data-theme="anime"] .todo-add button:hover { background: rgba(255, 61, 139, .3); box-shadow: 0 0 18px rgba(255, 61, 139, .35); }
+[data-theme="anime"] .todo-empty { color: rgba(214, 230, 255, .48); }
+
+/* Countdown and world clock: the clock's italic display face, lit in cyan. */
+[data-theme="anime"] .countdown-title { letter-spacing: .18em; }
+[data-theme="anime"] .countdown-days { color: #ffffff; font-style: italic; font-weight: 800; letter-spacing: -.02em; text-shadow: 0 0 18px rgba(89, 227, 255, .45); }
+[data-theme="anime"] .countdown-caption { color: rgba(214, 230, 255, .55); }
+[data-theme="anime"] .world-clock-row + .world-clock-row { border-top: 1px solid rgba(138, 176, 255, .12); padding-top: 7px; }
+[data-theme="anime"] .world-clock-time { color: #ffffff; font-style: italic; font-weight: 700; text-shadow: 0 0 14px rgba(89, 227, 255, .35); }
+
+/* The quote sits in the weather pill on the new tab: a white line over a
+   muted one, with a trace of cyan on the title. */
+[data-theme="anime"] #quote-title { color: #ffffff; text-shadow: 0 0 18px rgba(89, 227, 255, .35); }
+[data-theme="anime"] #quote-subtitle { color: rgba(214, 230, 255, .7); }
+/* --- Anime, daylight palette ----------------------------------------------
+   The same theme under a pale sky: white panes with ink outlines and hard
+   offset shadows (cel shading rather than neon bloom), ink type, and the pink
+   and cyan kept as the two accents. Switched on from the Anime theme editor
+   and stored per device; the night palette is untouched when it is off. */
+[data-theme="anime"].anime-day {
+  color-scheme: light;
+  --white: #101a33;
+  --glass: rgba(255, 255, 255, .86);
+  --glass-border: rgba(16, 26, 51, .2);
+  --accent-rgb: 255, 47, 125;
+  --accent-bright: #e0256c;
+  --accent-ink: #ffffff;
+  --accent-text: #0b6b83;
+  --theme-font-color: #101a33;
+  --anime-ink: #101a33;
+  --anime-panel: rgba(255, 255, 255, .9);
+  --anime-pink: #ff2f7d;
+  --anime-cyan: #0fa7c8;
+  --anime-violet: #6b4bff;
+  --scrim-bg: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .22) 40%, rgba(198, 228, 248, .58));
+  --popup-bg: #f7fbff;
+  --popup-bg-soft: rgba(247, 251, 255, .97);
+  --popup-border: rgba(16, 26, 51, .22);
+  --popup-text: #101a33;
+  --popup-muted: rgba(16, 26, 51, .55);
+  --popup-soft-border: rgba(16, 26, 51, .16);
+  --popup-veil: rgba(176, 204, 228, .5);
+}
+[data-theme="anime"].anime-day .new-tab { background: radial-gradient(120% 90% at 50% 0%, #f4fcff 0%, #ddefff 55%, #bfe0f8 100%); color: var(--anime-ink); }
+[data-theme="anime"].anime-day .shade { background: linear-gradient(180deg, rgba(255, 255, 255, .46), rgba(255, 255, 255, .18) 42%, rgba(198, 228, 248, .58)), repeating-linear-gradient(116deg, rgba(16, 26, 51, .045) 0 1.5px, transparent 1.5px 30px); }
+[data-theme="anime"].anime-day .shade::before { background: radial-gradient(42% 32% at 22% 18%, rgba(255, 47, 125, .13), transparent 70%), radial-gradient(40% 34% at 80% 8%, rgba(15, 167, 200, .14), transparent 72%); }
+
+/* Panes: white fill, a two-pixel ink outline and a hard offset, the way a cel
+   is inked. No bloom — on a bright page the outline does the work. */
+[data-theme="anime"].anime-day #clock-text,
+[data-theme="anime"].anime-day .search,
+[data-theme="anime"].anime-day .shortcut,
+[data-theme="anime"].anime-day .weather-copy,
+[data-theme="anime"].anime-day .timer-ring,
+[data-theme="anime"].anime-day .app-widget {
+  border: 0;
+  background: var(--anime-panel);
+  box-shadow: inset 0 0 0 2px rgba(16, 26, 51, .8), 0 0 0 1px rgba(15, 167, 200, .32), 5px 6px 0 rgba(16, 26, 51, .16), 0 16px 32px rgba(46, 78, 112, .16);
+}
+[data-theme="anime"].anime-day .glass-icon { border: 0; background: rgba(255, 255, 255, .9); color: var(--anime-ink); box-shadow: inset 0 0 0 2px rgba(16, 26, 51, .7), 3px 4px 0 rgba(16, 26, 51, .16), 0 12px 24px rgba(46, 78, 112, .14); }
+
+[data-theme="anime"].anime-day .clock { color: #101a33; text-shadow: 0 2px 0 rgba(255, 255, 255, .85), 0 12px 26px rgba(46, 78, 112, .25); }
+[data-theme="anime"].anime-day .clock-meridiem { color: var(--anime-cyan); text-shadow: 0 2px 0 rgba(255, 255, 255, .8); }
+[data-theme="anime"].anime-day .date { color: #0b6b83; text-shadow: 0 1px 0 rgba(255, 255, 255, .8); }
+[data-theme="anime"].anime-day .date::before { background: var(--anime-pink); box-shadow: none; }
+[data-theme="anime"].anime-day .weather-icon { color: var(--anime-cyan); }
+[data-theme="anime"].anime-day .weather-copy { box-shadow: inset 0 0 0 2px rgba(16, 26, 51, .8), 4px 5px 0 rgba(16, 26, 51, .14); }
+[data-theme="anime"].anime-day .weather-copy strong { color: #101a33; }
+[data-theme="anime"].anime-day .weather-copy span { color: rgba(16, 26, 51, .68); }
+
+[data-theme="anime"].anime-day .search { border-radius: 999px; }
+[data-theme="anime"].anime-day .search:focus-within { box-shadow: inset 0 0 0 2px #101a33, 0 0 0 1px rgba(15, 167, 200, .5), 5px 6px 0 rgba(16, 26, 51, .18), 0 0 0 4px rgba(15, 167, 200, .18); }
+[data-theme="anime"].anime-day .search > #search-input { color: #101a33; }
+[data-theme="anime"].anime-day .search > #search-input::placeholder { color: rgba(16, 26, 51, .45); }
+[data-theme="anime"].anime-day .sakuga-search { --sk-ink: #101a33; --sk-dim: rgba(16, 26, 51, .48); }
+[data-theme="anime"].anime-day .sakuga-search::part(input) { color: #101a33; caret-color: var(--anime-pink); }
+[data-theme="anime"].anime-day .sakuga-search::part(input)::placeholder { color: rgba(16, 26, 51, .45); }
+[data-theme="anime"].anime-day .search button { color: #ffffff; box-shadow: 0 0 0 1.5px rgba(16, 26, 51, .8), 3px 4px 0 rgba(16, 26, 51, .2); }
+[data-theme="anime"].anime-day .search-suggestions { border: 1.5px solid rgba(16, 26, 51, .7); border-radius: 14px; background: #f7fbff; box-shadow: 5px 6px 0 rgba(16, 26, 51, .14), 0 18px 40px rgba(46, 78, 112, .18); }
+[data-theme="anime"].anime-day .suggestion-item { color: #101a33; }
+[data-theme="anime"].anime-day .suggestion-item svg { stroke: rgba(16, 26, 51, .45); }
+[data-theme="anime"].anime-day .suggestion-recent { color: rgba(16, 26, 51, .55); }
+[data-theme="anime"].anime-day .suggestion-item:hover,
+[data-theme="anime"].anime-day .suggestion-item.is-selected { background: rgba(15, 167, 200, .14); }
+
+[data-theme="anime"].anime-day .shortcut { border-radius: 18px; transition: transform .22s cubic-bezier(.2, .9, .3, 1.3), box-shadow .22s ease; }
+[data-theme="anime"].anime-day .shortcut:hover { transform: translateY(-4px); box-shadow: inset 0 0 0 2px #101a33, 0 0 0 1px rgba(255, 47, 125, .5), 5px 7px 0 rgba(16, 26, 51, .18); }
+[data-theme="anime"].anime-day .shortcuts .shortcut > span:last-child { color: #101a33; }
+[data-theme="anime"].anime-day .shortcuts .shortcut-icon { filter: none; }
+
+[data-theme="anime"].anime-day .welcome h1 { background: linear-gradient(100deg, #101a33 6%, #0b6b83 48%, #c01b60 92%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 2px 0 rgba(255, 255, 255, .8)); }
+[data-theme="anime"].anime-day .welcome p { color: rgba(16, 26, 51, .68); }
+
+[data-theme="anime"].anime-day .glass-icon:hover { color: #0b6b83; box-shadow: inset 0 0 0 2px #0b6b83, 3px 4px 0 rgba(16, 26, 51, .18); }
+[data-theme="anime"].anime-day .glass-icon[aria-pressed="true"] { color: var(--anime-pink); }
+
+[data-theme="anime"].anime-day .timer-ring { box-shadow: inset 0 0 0 2px rgba(16, 26, 51, .8), 5px 6px 0 rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .timer-track { stroke: rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .timer-progress { stroke: #0b93b4; filter: none; }
+[data-theme="anime"].anime-day .timer-content { color: #101a33; text-shadow: 0 2px 0 rgba(255, 255, 255, .8); }
+[data-theme="anime"].anime-day .timer-label { color: rgba(16, 26, 51, .6); }
+[data-theme="anime"].anime-day .timer-button,
+[data-theme="anime"].anime-day .reset-button,
+[data-theme="anime"].anime-day .timer-edit-button { border: 1.5px solid rgba(16, 26, 51, .7); background: rgba(255, 255, 255, .92); color: #101a33; box-shadow: 2px 3px 0 rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .timer-button:hover,
+[data-theme="anime"].anime-day .reset-button:hover,
+[data-theme="anime"].anime-day .timer-edit-button:hover { color: #0b6b83; border-color: #0b6b83; box-shadow: 2px 3px 0 rgba(11, 107, 131, .25); }
+[data-theme="anime"].anime-day .timer-editor { border: 1.5px solid rgba(16, 26, 51, .7); border-radius: 14px; background: #f7fbff; color: #101a33; box-shadow: 4px 5px 0 rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .timer-editor > .timer-editor-cancel { border: 1.5px solid rgba(16, 26, 51, .5); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day #timer-minutes,
+[data-theme="anime"].anime-day #timer-seconds { border: 1.5px solid rgba(16, 26, 51, .4); border-radius: 8px; background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .timer-editor > .timer-editor-sakuga { --sk-ink: #ffffff; }
+
+/* Widgets: ink type on white cards; the shared --w-* variables carry most of
+   the page, and the explicit colours from the night block are lifted here. */
+[data-theme="anime"].anime-day .app-widget { --w-text: #101a33; --w-muted: rgba(16, 26, 51, .62); --w-border: rgba(16, 26, 51, .22); --w-surface: rgba(255, 255, 255, .86); --w-bg: #ffffff; }
+[data-theme="anime"].anime-day .app-widget.is-editing { box-shadow: inset 0 0 0 2px #0b6b83, 0 0 0 4px rgba(15, 167, 200, .28), 5px 6px 0 rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .todo-title,
+[data-theme="anime"].anime-day .todo-count,
+[data-theme="anime"].anime-day .countdown-title,
+[data-theme="anime"].anime-day .world-clock-city { color: rgba(16, 26, 51, .62); }
+[data-theme="anime"].anime-day .todo-text { color: #101a33; }
+[data-theme="anime"].anime-day .todo-item { border-bottom-color: rgba(16, 26, 51, .12); }
+[data-theme="anime"].anime-day .todo-item.is-done .todo-text { color: rgba(16, 26, 51, .45); }
+[data-theme="anime"].anime-day .todo-check { accent-color: var(--anime-pink); }
+[data-theme="anime"].anime-day .todo-remove { color: rgba(16, 26, 51, .5); }
+[data-theme="anime"].anime-day .todo-remove:hover { color: var(--anime-pink); }
+[data-theme="anime"].anime-day .todo-add input { border: 1.5px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .todo-add input::placeholder { color: rgba(16, 26, 51, .42); }
+[data-theme="anime"].anime-day .todo-add button { border: 1.5px solid rgba(255, 47, 125, .6); background: rgba(255, 47, 125, .12); color: #c01b60; }
+[data-theme="anime"].anime-day .todo-add button:hover { background: rgba(255, 47, 125, .22); box-shadow: 2px 3px 0 rgba(16, 26, 51, .14); }
+[data-theme="anime"].anime-day .todo-empty { color: rgba(16, 26, 51, .48); }
+[data-theme="anime"].anime-day .countdown-days { color: #101a33; text-shadow: 0 2px 0 rgba(255, 255, 255, .85); }
+[data-theme="anime"].anime-day .countdown-caption { color: rgba(16, 26, 51, .55); }
+[data-theme="anime"].anime-day .world-clock-row + .world-clock-row { border-top-color: rgba(16, 26, 51, .12); }
+[data-theme="anime"].anime-day .world-clock-time { color: #101a33; text-shadow: 0 2px 0 rgba(255, 255, 255, .8); }
+[data-theme="anime"].anime-day #quote-title { color: #101a33; text-shadow: none; }
+[data-theme="anime"].anime-day #quote-subtitle { color: rgba(16, 26, 51, .68); }
+
+/* Settings: white sheets, ink outlines, the same pink-to-violet for what is
+   chosen. The dialog keeps its size and only changes paint. */
+[data-theme="anime"].anime-day .wallpaper-dialog { border: 1.5px solid rgba(16, 26, 51, .55); border-radius: 20px; background: #f7fbff; color: #101a33; box-shadow: 8px 10px 0 rgba(16, 26, 51, .14), 0 30px 70px rgba(46, 78, 112, .24); }
+[data-theme="anime"].anime-day .wallpaper-dialog::backdrop { background: rgba(196, 220, 240, .55); }
+[data-theme="anime"].anime-day .settings-sidebar { border-right: 1px solid rgba(16, 26, 51, .16); background: #e9f4ff; }
+[data-theme="anime"].anime-day .settings-sidebar-label,
+[data-theme="anime"].anime-day .settings-eyebrow { color: rgba(16, 26, 51, .5); }
+[data-theme="anime"].anime-day .settings-nav-item { color: rgba(16, 26, 51, .72); }
+[data-theme="anime"].anime-day .settings-nav-item:hover { background: rgba(15, 167, 200, .12); color: #0b6b83; }
+[data-theme="anime"].anime-day .settings-nav-item.is-active { background: linear-gradient(120deg, var(--anime-pink), var(--anime-violet)); color: #fff; }
+[data-theme="anime"].anime-day .settings-content-header h2,
+[data-theme="anime"].anime-day .wallpaper-section-header h3,
+[data-theme="anime"].anime-day .theme-editor-head h4,
+[data-theme="anime"].anime-day .theme-editor-row > span,
+[data-theme="anime"].anime-day .rotation-setting-copy strong,
+[data-theme="anime"].anime-day .widget-setting-copy strong,
+[data-theme="anime"].anime-day .rotation-value { color: #101a33; }
+[data-theme="anime"].anime-day .settings-content-header p,
+[data-theme="anime"].anime-day .wallpaper-section-header p,
+[data-theme="anime"].anime-day .rotation-setting-copy p,
+[data-theme="anime"].anime-day .widget-setting-copy p,
+[data-theme="anime"].anime-day .wallpaper-empty,
+[data-theme="anime"].anime-day .theme-editor-head p,
+[data-theme="anime"].anime-day .theme-editor-hint,
+[data-theme="anime"].anime-day .theme-editor-row output,
+[data-theme="anime"].anime-day .widgets-hint,
+[data-theme="anime"].anime-day .widget-layout-presets-head p { color: rgba(16, 26, 51, .6); }
+[data-theme="anime"].anime-day .theme-choice { border-color: rgba(16, 26, 51, .18); background: #ffffff; }
+[data-theme="anime"].anime-day .theme-choice-name { color: #101a33; }
+[data-theme="anime"].anime-day .theme-choice-desc { color: rgba(16, 26, 51, .62); }
+[data-theme="anime"].anime-day .theme-choice-action { border: 1.5px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .theme-choice-action:hover { border-color: #0b6b83; color: #0b6b83; }
+[data-theme="anime"].anime-day .theme-editor { background: #ffffff; }
+[data-theme="anime"].anime-day .theme-editor-row { border: 1px solid rgba(16, 26, 51, .18); background: #f7fbff; }
+[data-theme="anime"].anime-day .theme-editor-preview { border: 1.5px solid rgba(16, 26, 51, .4); box-shadow: 4px 5px 0 rgba(16, 26, 51, .14); }
+[data-theme="anime"].anime-day .theme-editor-clear { border: 1px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .theme-editor-clear:hover:not(:disabled) { border-color: #0b6b83; color: #0b6b83; }
+[data-theme="anime"].anime-day .dialog-close,
+[data-theme="anime"].anime-day .settings-reset-button,
+[data-theme="anime"].anime-day .upload-button { border: 1px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .dialog-close:hover,
+[data-theme="anime"].anime-day .settings-reset-button:hover,
+[data-theme="anime"].anime-day .upload-button:hover { border-color: #0b6b83; color: #0b6b83; background: rgba(15, 167, 200, .1); }
+[data-theme="anime"].anime-day .option-setting-row,
+[data-theme="anime"].anime-day .widget-setting-item,
+[data-theme="anime"].anime-day .widget-transparency-group,
+[data-theme="anime"].anime-day .widget-layout-presets,
+[data-theme="anime"].anime-day .rotation-setting,
+[data-theme="anime"].anime-day .performance-tier,
+[data-theme="anime"].anime-day .performance-feature { border: 1px solid rgba(16, 26, 51, .18); background: #ffffff; }
+[data-theme="anime"].anime-day .option-setting-row > span,
+[data-theme="anime"].anime-day .widget-transparency-title,
+[data-theme="anime"].anime-day .widget-layout-presets-head strong,
+[data-theme="anime"].anime-day .performance-tier-name,
+[data-theme="anime"].anime-day .performance-feature-copy strong { color: #101a33; }
+[data-theme="anime"].anime-day .performance-tier:hover,
+[data-theme="anime"].anime-day .widget-setting-item:hover { border-color: rgba(15, 167, 200, .55); }
+[data-theme="anime"].anime-day .performance-tier.is-active { border-color: rgba(255, 47, 125, .6); background: linear-gradient(120deg, rgba(255, 47, 125, .12), rgba(107, 75, 255, .1)); box-shadow: inset 0 0 0 1px rgba(255, 47, 125, .25); }
+[data-theme="anime"].anime-day .performance-tier.is-suggested::after { border-color: rgba(15, 167, 200, .5); background: rgba(15, 167, 200, .14); color: #0b6b83; }
+[data-theme="anime"].anime-day .performance-tier-copy,
+[data-theme="anime"].anime-day .performance-tier.is-active .performance-tier-copy,
+[data-theme="anime"].anime-day .performance-feature-copy p,
+[data-theme="anime"].anime-day .performance-suggestion,
+[data-theme="anime"].anime-day .performance-adjustment,
+[data-theme="anime"].anime-day .performance-pause-note,
+[data-theme="anime"].anime-day .performance-footnote,
+[data-theme="anime"].anime-day .performance-lock-note { color: rgba(16, 26, 51, .64); }
+[data-theme="anime"].anime-day .performance-suggestion { border-color: rgba(16, 26, 51, .16); background: #f2f9ff; }
+[data-theme="anime"].anime-day .performance-adjustment { border: 1px dashed rgba(16, 26, 51, .26); background: rgba(15, 167, 200, .06); }
+[data-theme="anime"].anime-day .performance-feature-group > h4 { color: rgba(16, 26, 51, .48); }
+[data-theme="anime"].anime-day .performance-cost { border-color: rgba(16, 26, 51, .22); color: rgba(16, 26, 51, .6); }
+[data-theme="anime"].anime-day .performance-tier-change { color: #0b6b83; }
+[data-theme="anime"].anime-day .widget-setting-triangle { border-color: rgba(16, 26, 51, .26); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .widget-setting-triangle:hover { background: rgba(15, 167, 200, .12); }
+[data-theme="anime"].anime-day .widget-setting-item.is-open .widget-setting-triangle { background: rgba(255, 47, 125, .14); color: #c01b60; }
+[data-theme="anime"].anime-day .wallpaper-dialog input[type="text"],
+[data-theme="anime"].anime-day .wallpaper-dialog input[type="number"],
+[data-theme="anime"].anime-day .wallpaper-dialog select,
+[data-theme="anime"].anime-day .quote-setting input,
+[data-theme="anime"].anime-day .quote-setting select,
+[data-theme="anime"].anime-day .quote-custom-text,
+[data-theme="anime"].anime-day .quote-custom-author,
+[data-theme="anime"].anime-day .widget-text-row input,
+[data-theme="anime"].anime-day .widget-text-row select,
+[data-theme="anime"].anime-day .world-clock-editor-row select,
+[data-theme="anime"].anime-day .widget-layout-preset-save input,
+[data-theme="anime"].anime-day .widget-transparency-row select,
+[data-theme="anime"].anime-day .wallpaper-night-split-row select,
+[data-theme="anime"].anime-day .wallpaper-night-hour-range input { border: 1px solid rgba(16, 26, 51, .28); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .wallpaper-dialog input::placeholder,
+[data-theme="anime"].anime-day .quote-custom-text::placeholder,
+[data-theme="anime"].anime-day .quote-custom-author::placeholder,
+[data-theme="anime"].anime-day .widget-layout-preset-save input::placeholder { color: rgba(16, 26, 51, .4); }
+[data-theme="anime"].anime-day .wallpaper-dialog input:focus,
+[data-theme="anime"].anime-day .wallpaper-dialog select:focus { outline: 2px solid rgba(15, 167, 200, .7); outline-offset: 1px; }
+[data-theme="anime"].anime-day select option { background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .option-setting-button,
+[data-theme="anime"].anime-day .widget-photo-picker-sources button { border: 1px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .option-setting-button:hover,
+[data-theme="anime"].anime-day .widget-photo-picker-sources button:hover { border-color: #0b6b83; background: rgba(15, 167, 200, .1); color: #0b6b83; }
+[data-theme="anime"].anime-day .widget-segmented .option-setting-button.is-active { border-color: transparent; background: linear-gradient(120deg, var(--anime-pink), var(--anime-violet)); color: #fff; box-shadow: none; }
+[data-theme="anime"].anime-day .option-setting-button.is-danger { border-color: rgba(255, 47, 125, .5); color: #c01b60; }
+[data-theme="anime"].anime-day .option-setting-button.is-danger:hover { background: rgba(255, 47, 125, .12); }
+[data-theme="anime"].anime-day .toggle-switch input { border-color: rgba(16, 26, 51, .34); background: #dbeafe; }
+[data-theme="anime"].anime-day .toggle-switch input::before { background: #ffffff; box-shadow: 0 1px 2px rgba(16, 26, 51, .25); }
+[data-theme="anime"].anime-day .toggle-switch input:checked { border-color: rgba(255, 47, 125, .7); background: linear-gradient(120deg, rgba(255, 47, 125, .9), rgba(107, 75, 255, .85)); box-shadow: 0 0 0 3px rgba(255, 47, 125, .16); }
+[data-theme="anime"].anime-day .toggle-switch input:checked::before { background: #ffffff; }
+[data-theme="anime"].anime-day .toggle-switch input:focus-visible { outline: 2px solid #0b6b83; outline-offset: 3px; }
+
+[data-theme="anime"].anime-day .wallpaper-card { background: #ffffff; box-shadow: inset 0 0 0 2px rgba(16, 26, 51, .55), 3px 4px 0 rgba(16, 26, 51, .14); }
+[data-theme="anime"].anime-day .wallpaper-card:hover .wallpaper-card-preview { border-color: rgba(15, 167, 200, .8); }
+[data-theme="anime"].anime-day .wallpaper-card-preview::before { background: linear-gradient(transparent 22%, rgba(10, 26, 45, .78)); }
+[data-theme="anime"].anime-day .wallpaper-card-badge { background: rgba(255, 47, 125, .85); color: #ffffff; }
+[data-theme="anime"].anime-day .wallpaper-card-badge.is-day { background: rgba(15, 167, 200, .88); color: #ffffff; }
+[data-theme="anime"].anime-day .wallpaper-card-badge.is-night { background: rgba(107, 75, 255, .88); color: #ffffff; }
+[data-theme="anime"].anime-day .wallpaper-card-night,
+[data-theme="anime"].anime-day .wallpaper-reorder { border: 1px solid rgba(255, 255, 255, .55); background: rgba(10, 26, 45, .6); color: #ffffff; }
+[data-theme="anime"].anime-day .wallpaper-card-placeholder { border: 1px dashed rgba(16, 26, 51, .4); background: rgba(15, 167, 200, .06); }
+[data-theme="anime"].anime-day .wallpaper-card.is-dragging { box-shadow: 0 0 0 2px #101a33, 6px 8px 0 rgba(16, 26, 51, .18); }
+[data-theme="anime"].anime-day .rotation-item { border-color: rgba(16, 26, 51, .2); background: #ffffff; }
+
+[data-theme="anime"].anime-day .widget-photo-picker,
+[data-theme="anime"].anime-day .command-palette { border: 1.5px solid rgba(16, 26, 51, .5); border-radius: 18px; background: #f7fbff; color: #101a33; box-shadow: 8px 10px 0 rgba(16, 26, 51, .14), 0 30px 70px rgba(46, 78, 112, .24); }
+[data-theme="anime"].anime-day .command-palette-input { border-bottom-color: rgba(16, 26, 51, .16); color: #101a33; }
+[data-theme="anime"].anime-day .command-palette-item.is-active { border-color: rgba(15, 167, 200, .5); background: rgba(15, 167, 200, .12); }
+[data-theme="anime"].anime-day .command-palette-kind { border-color: rgba(16, 26, 51, .24); color: rgba(16, 26, 51, .58); }
+[data-theme="anime"].anime-day .toast { border: 1.5px solid rgba(16, 26, 51, .55); border-radius: 10px; background: #ffffff; color: #101a33; box-shadow: 4px 5px 0 rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .scene-caption { color: rgba(16, 26, 51, .62); text-shadow: 0 1px 0 rgba(255, 255, 255, .7); }
+[data-theme="anime"].anime-day .glass-icon:focus-visible,
+[data-theme="anime"].anime-day .shortcut:focus-visible,
+[data-theme="anime"].anime-day .timer-button:focus-visible,
+[data-theme="anime"].anime-day .reset-button:focus-visible,
+[data-theme="anime"].anime-day .timer-edit-button:focus-visible,
+[data-theme="anime"].anime-day .search:focus-within { outline-color: #0b6b83; }
+
+/* The picker cards' miniatures wear daylight too, so the two palettes are
+   recognisable before either is chosen. */
+.theme-preview.anime-day { --mini-text: #101a33; }
+.theme-preview.anime-day .mini-clock { background: transparent; color: #101a33; text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 4px 12px rgba(255, 255, 255, .7); box-shadow: none; }
+.theme-preview.anime-day .mini-date { color: #0b6b83; }
+.theme-preview.anime-day .mini-search { border-color: rgba(16, 26, 51, .6); background: rgba(255, 255, 255, .95); box-shadow: 2px 3px 0 rgba(16, 26, 51, .16); }
+.theme-preview.anime-day .mini-tiles i { border-color: rgba(16, 26, 51, .25); background: #ffffff; }
+.theme-preview.anime-day .mini-widget { border-color: rgba(16, 26, 51, .4); background: rgba(255, 255, 255, .92); }
+.theme-preview.anime-day .mini-shade { background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .22) 42%, rgba(198, 228, 248, .6)); }
+[data-theme="anime"].anime-day .settings-widget-find-icon { stroke: rgba(16, 26, 51, .5); }
+[data-theme="anime"].anime-day .settings-widget-find-clear { background: rgba(16, 26, 51, .08); color: #101a33; }
+[data-theme="anime"].anime-day .settings-widget-find-clear:hover { background: rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .settings-widget-results { border-color: rgba(16, 26, 51, .18); background: #f7fbff; box-shadow: 4px 5px 0 rgba(16, 26, 51, .12); }
+[data-theme="anime"].anime-day .settings-widget-result { color: #101a33; }
+[data-theme="anime"].anime-day .settings-widget-result span { color: rgba(16, 26, 51, .58); }
+[data-theme="anime"].anime-day .wallpaper-section-header span,
+[data-theme="anime"].anime-day .wallpaper-section-header strong,
+[data-theme="anime"].anime-day .wallpaper-section-header h3 { color: #101a33; }
+[data-theme="anime"].anime-day .wallpaper-section-header span[class] { color: rgba(16, 26, 51, .62); }
+[data-theme="anime"].anime-day .about-version { border: 1px solid rgba(16, 26, 51, .2); background: rgba(16, 26, 51, .06); color: rgba(16, 26, 51, .6); }
+.theme-preview.anime-day .mini-search,
+.theme-preview.anime-day .mock-tile-label,
+.theme-preview.anime-day .mock-tile-icon,
+.theme-preview.anime-day .mini-widget { color: #101a33; }
+[data-theme="anime"].anime-day .wallpaper-group-title,
+[data-theme="anime"].anime-day .wallpaper-group-title strong { color: #101a33; }
+[data-theme="anime"].anime-day .wallpaper-group-title span,
+[data-theme="anime"].anime-day .wallpaper-group-title small,
+[data-theme="anime"].anime-day .wallpaper-group-note { color: rgba(16, 26, 51, .55); }
+[data-theme="anime"].anime-day .wallpaper-dialog,
+[data-theme="anime"].anime-day input[type="range"],
+[data-theme="anime"].anime-day select { color-scheme: light; }
+[data-theme="anime"].anime-day .performance-suggestion strong { color: #101a33; }
+[data-theme="anime"].anime-day input[type="range"] { -webkit-appearance: none; appearance: none; height: 14px; background: transparent; cursor: pointer; }
+[data-theme="anime"].anime-day input[type="range"]::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: rgba(16, 26, 51, .22); }
+[data-theme="anime"].anime-day input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px; border: 2px solid #101a33; border-radius: 50%; background: #0fa7c8; }
+[data-theme="anime"].anime-day input[type="range"]::-moz-range-track { height: 6px; border-radius: 999px; background: rgba(16, 26, 51, .22); }
+[data-theme="anime"].anime-day input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #101a33; border-radius: 50%; background: #0fa7c8; }
+[data-theme="anime"].anime-day .adjustment-control > span { color: #101a33; }
+[data-theme="anime"].anime-day .adjustment-control output { color: rgba(16, 26, 51, .6); }
+[data-theme="anime"].anime-day .widget-transparency-row span,
+[data-theme="anime"].anime-day .widget-transparency-row output { color: rgba(16, 26, 51, .72); }
+/* --- Anime daylight, the remaining settings tabs -------------------------- */
+[data-theme="anime"].anime-day .wallpaper-action.secondary,
+[data-theme="anime"].anime-day .backup-folder-button { border: 1.5px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .wallpaper-action.secondary:hover,
+[data-theme="anime"].anime-day .backup-folder-button:hover { border-color: #0b6b83; background: rgba(15, 167, 200, .1); color: #0b6b83; }
+[data-theme="anime"].anime-day .music-loop-control,
+[data-theme="anime"].anime-day .music-loop-control span,
+[data-theme="anime"].anime-day .music-track-name,
+[data-theme="anime"].anime-day .quote-setting label,
+[data-theme="anime"].anime-day .quote-setting output,
+[data-theme="anime"].anime-day .quote-custom h4,
+[data-theme="anime"].anime-day .shortcut-custom h4,
+[data-theme="anime"].anime-day .backup-folder h4,
+[data-theme="anime"].anime-day .backup-option strong,
+[data-theme="anime"].anime-day .backup-folder-copy strong { color: #101a33; }
+[data-theme="anime"].anime-day .music-track { border-color: rgba(16, 26, 51, .24); background: #ffffff; }
+[data-theme="anime"].anime-day .music-track.is-default { border-color: rgba(255, 47, 125, .45); }
+[data-theme="anime"].anime-day .music-track-badge { border-color: rgba(15, 167, 200, .5); background: rgba(15, 167, 200, .14); color: #0b6b83; }
+[data-theme="anime"].anime-day .quote-custom p,
+[data-theme="anime"].anime-day .quote-custom-empty,
+[data-theme="anime"].anime-day .quote-custom-copy p,
+[data-theme="anime"].anime-day .shortcut-custom-copy,
+[data-theme="anime"].anime-day .shortcut-custom-status,
+[data-theme="anime"].anime-day .shortcut-action-picker-label,
+[data-theme="anime"].anime-day .backup-option em,
+[data-theme="anime"].anime-day .backup-folder-status,
+[data-theme="anime"].anime-day .backup-last,
+[data-theme="anime"].anime-day .backup-summary,
+[data-theme="anime"].anime-day .backup-media-cost,
+[data-theme="anime"].anime-day .manual-location-status { color: rgba(16, 26, 51, .62); }
+[data-theme="anime"].anime-day .quote-custom-row { border: 1px solid rgba(16, 26, 51, .16); background: #ffffff; }
+[data-theme="anime"].anime-day .location-weather-setting strong,
+[data-theme="anime"].anime-day .manual-location-copy strong,
+[data-theme="anime"].anime-day .location-current-copy strong { color: #101a33; }
+[data-theme="anime"].anime-day .location-weather-setting p,
+[data-theme="anime"].anime-day .manual-location-copy p,
+[data-theme="anime"].anime-day .location-current-copy span { color: rgba(16, 26, 51, .62); }
+[data-theme="anime"].anime-day .manual-location-result { border-color: rgba(16, 26, 51, .16); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .manual-location-result:hover { background: rgba(15, 167, 200, .12); }
+[data-theme="anime"].anime-day .shortcut-custom-row { border-color: rgba(16, 26, 51, .18); background: #ffffff; }
+[data-theme="anime"].anime-day .shortcut-custom-edit,
+[data-theme="anime"].anime-day .shortcut-custom-remove { border-color: rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .shortcut-custom-edit:hover,
+[data-theme="anime"].anime-day .shortcut-custom-remove:hover { border-color: #0b6b83; color: #0b6b83; }
+[data-theme="anime"].anime-day .shortcut-action-select { border: 1px solid rgba(16, 26, 51, .3); background: #ffffff; color: #101a33; }
+[data-theme="anime"].anime-day .shortcut-action-menu { border: 1px solid rgba(16, 26, 51, .22); background: #ffffff; box-shadow: 4px 5px 0 rgba(16, 26, 51, .12); }
+[data-theme="anime"].anime-day .shortcut-action-menu button,
+[data-theme="anime"].anime-day .shortcut-action-menu [role="option"] { color: #101a33; }
+[data-theme="anime"].anime-day .shortcut-action-menu button:hover,
+[data-theme="anime"].anime-day .shortcut-action-menu [role="option"]:hover { background: rgba(15, 167, 200, .12); }
+[data-theme="anime"].anime-day .about-site-url { border: 1px solid rgba(16, 26, 51, .22); background: rgba(16, 26, 51, .06); color: rgba(16, 26, 51, .68); }
+[data-theme="anime"].anime-day .backup-folder { border-color: rgba(255, 47, 125, .26); }
+[data-theme="anime"].anime-day .backup-folder-copy { color: rgba(16, 26, 51, .66); }
+
+/* --- Anime inside the settings panel --------------------------------------
+   The dialog arrives with the theme's own spring, the chosen tab sheens like
+   the page's accents, and the rows lift a little under the pointer. The paint
+   differs by palette; the motion is the same in both. */
+@keyframes anime-panel-arrive {
+  from { opacity: 0; transform: translateY(12px) scale(.988); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes anime-active-sheen {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="anime"] .wallpaper-dialog[open] { animation: anime-panel-arrive .32s cubic-bezier(.2, .9, .3, 1.12) both; }
+  [data-theme="anime"] .settings-nav-item { transition: transform .18s cubic-bezier(.2, .9, .3, 1.2), background-color .18s ease, color .18s ease; }
+  [data-theme="anime"] .settings-nav-item.is-active { background-size: 180% 100%; animation: anime-active-sheen 5.5s ease-in-out infinite alternate; }
+  [data-theme="anime"] .widget-setting-item,
+  [data-theme="anime"] .option-setting-row,
+  [data-theme="anime"] .performance-tier,
+  [data-theme="anime"] .theme-choice,
+  [data-theme="anime"] .rotation-item,
+  [data-theme="anime"] .music-track,
+  [data-theme="anime"] .backup-option { transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background-color .18s ease; }
+}
+/* The lift is a pointer effect: a touch tap should not leave a row raised. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  [data-theme="anime"] .widget-setting-item:hover,
+  [data-theme="anime"] .option-setting-row:hover,
+  [data-theme="anime"] .performance-tier:hover,
+  [data-theme="anime"] .theme-choice:hover,
+  [data-theme="anime"] .rotation-item:hover,
+  [data-theme="anime"] .music-track:hover { transform: translateY(-3px); }
+  [data-theme="anime"] .wallpaper-dialog .upload-button:hover,
+  [data-theme="anime"] .wallpaper-dialog .settings-reset-button:hover,
+  [data-theme="anime"] .wallpaper-dialog .dialog-close:hover { transform: translateY(-1px); }
+  [data-theme="anime"] .wallpaper-dialog .upload-button:active,
+  [data-theme="anime"] .wallpaper-dialog .settings-reset-button:active,
+  [data-theme="anime"] .wallpaper-dialog .dialog-close:active { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="anime"] .wallpaper-dialog[open] { animation: none; }
+}
+[data-theme="anime"] .widget-setting-item:hover,
+[data-theme="anime"] .option-setting-row:hover,
+[data-theme="anime"] .theme-choice:hover,
+[data-theme="anime"] .rotation-item:hover,
+[data-theme="anime"] .music-track:hover { box-shadow: 0 0 0 1px rgba(89, 227, 255, .26), 0 0 22px rgba(89, 227, 255, .14); }
+[data-theme="anime"].anime-day .widget-setting-item:hover,
+[data-theme="anime"].anime-day .option-setting-row:hover,
+[data-theme="anime"].anime-day .theme-choice:hover,
+[data-theme="anime"].anime-day .rotation-item:hover,
+[data-theme="anime"].anime-day .music-track:hover { box-shadow: inset 0 0 0 1px rgba(16, 26, 51, .38), 4px 6px 0 rgba(16, 26, 51, .16); }
+[data-theme="anime"].anime-day .settings-nav-item.is-active { background-size: 180% 100%; }
+[data-theme="anime"].anime-day .music-track-badge { width: fit-content; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; letter-spacing: .04em; }
+[data-theme="anime"].anime-day .music-track.is-default { background: #fffafc; }
+[data-theme="anime"].anime-day .settings-widget-find input::placeholder { color: rgba(16, 26, 51, .5); }

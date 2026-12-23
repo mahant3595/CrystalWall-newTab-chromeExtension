@@ -9,6 +9,25 @@
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
+    <!-- Ink-edge filters for the Manga theme. A panel is a straight comic slab,
+         so these only wobble its ruled edge the way a brush pen would: a couple
+         of pixels, never enough to read as torn paper. -->
+    <svg class="manga-filters" width="0" height="0" aria-hidden="true" focusable="false">
+      <defs>
+        <filter id="manga-torn-lg" x="-14%" y="-16%" width="128%" height="132%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.021 0.034" numOctaves="2" seed="4" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <filter id="manga-torn-md" x="-14%" y="-16%" width="128%" height="132%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.03 0.045" numOctaves="2" seed="11" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <filter id="manga-torn-sm" x="-16%" y="-18%" width="132%" height="136%" color-interpolation-filters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.06 0.08" numOctaves="2" seed="23" result="noise"/>
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+      </defs>
+    </svg>
     <main class="new-tab">
       <div class="scene" aria-hidden="true">
         <div class="wallpaper-surface" id="wallpaper-surface"></div>
@@ -23,8 +42,8 @@
       <div class="scrim" aria-hidden="true"></div>
 
       <button class="sound-toggle glass-icon" type="button" aria-pressed="false" aria-label="Toggle ambient sound" title="Toggle ambient sound">
-        <span class="sound-on" aria-hidden="true">♫</span>
-        <span class="sound-off" aria-hidden="true">♪</span>
+        <span class="sound-on" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+        <span class="sound-off" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="m18 5 5 5m0-5-5 5"/></svg></span>
       </button>
       <button class="zen-toggle glass-icon" id="zen-toggle" type="button" aria-label="Enter Zen view" title="Enter Zen view" aria-pressed="false">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 12S6.2 5.6 12 5.6 21.4 12 21.4 12 17.8 18.4 12 18.4 2.6 12 2.6 12Z"/><circle cx="12" cy="12" r="3.1"/></svg>
@@ -48,6 +67,13 @@
         <div class="search-wrapper">
           <form class="search" id="search-form" role="search">
             <label class="visually-hidden" for="search-input">Search the web</label>
+            <span class="search-leading" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4"/></svg>
+            </span>
+            <!-- Sakuga VFX text field: the visible search box on the Anime
+                 theme. It mirrors into #search-input, which keeps holding the
+                 value for suggestions, history and the submit handler. -->
+            <sakuga-input class="sakuga-search" type="search" placeholder="What are you looking for?" label="Search the web" autocomplete="off"></sakuga-input>
             <input id="search-input" name="q" type="search" placeholder="What are you looking for?" autocomplete="off" spellcheck="false">
             <button type="submit" aria-label="Search Google">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.4 4.4"/></svg>
@@ -113,7 +139,8 @@
             <label>Minutes<input id="timer-minutes" type="number" min="0" max="999" step="1" value="25" required></label>
             <label>Seconds<input id="timer-seconds" type="number" min="0" max="59" step="1" value="0" required></label>
           </div>
-          <button type="submit">Set timer</button>
+          <button class="timer-editor-submit" type="submit">Set timer</button>
+          <sakuga-button class="timer-editor-sakuga" type="submit" variant="secondary">Set timer</sakuga-button>
           <button class="timer-editor-cancel" id="timer-editor-cancel" type="button">Cancel</button>
         </form>
       </section>
@@ -637,6 +664,23 @@
                       <input id="weather-bar-widget-color" type="color" value="#ffffff" data-widget-color="weather-bar" aria-label="Weather card colour">
                       <button class="option-setting-button" type="button" data-widget-color-reset="weather-bar">Reset</button>
                     </div>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="weather-bar-text-color" type="color" value="#ffffff" data-widget-text-color="weather-bar" aria-label="Weather card font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="weather-bar">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="weather-bar-text-outline" min="0" max="100" step="5" value="0" data-widget-text-outline="weather-bar">
+                    <output id="weather-bar-text-outline-value" for="weather-bar-text-outline">0%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="weather-bar">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="weather-bar-text-halo" min="0" max="100" step="5" value="0" data-widget-text-halo="weather-bar">
+                    <output id="weather-bar-text-halo-value" for="weather-bar-text-halo">0%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="weather-bar">Reset</button>
+                  </div>
                   <label class="widget-text-row" for="weather-bar-font-select">
                     <span>Font style</span>
                     <select id="weather-bar-font-select" data-widget-font="weather-bar"></select>
@@ -711,6 +755,11 @@
                     <span>Font style</span>
                     <select id="clock-font-select" data-widget-font="clock"></select>
                   </label>
+                  <label class="widget-transparency-row" for="clock-text-size">
+                    <span>Text size</span>
+                    <input type="range" id="clock-text-size" min="60" max="180" step="5" value="100" data-widget-text-size="clock">
+                    <output id="clock-text-size-value" for="clock-text-size">100%</output>
+                  </label>
                   <div class="widget-option-row">
                     <span>Toggle time format</span>
                     <button type="button" class="option-setting-button" id="time-format-widget-toggle">24h</button>
@@ -763,6 +812,11 @@
                     <span>Font style</span>
                     <select id="date-font-select" data-widget-font="date"></select>
                   </label>
+                  <label class="widget-transparency-row" for="date-text-size">
+                    <span>Text size</span>
+                    <input type="range" id="date-text-size" min="60" max="180" step="5" value="100" data-widget-text-size="date">
+                    <output id="date-text-size-value" for="date-text-size">100%</output>
+                  </label>
                   <div class="widget-option-row">
                     <span>Show weekday</span>
                     <button type="button" class="option-setting-button" id="date-weekday-toggle">On</button>
@@ -814,6 +868,11 @@
                   <label class="widget-text-row" for="weather-note-font-select">
                     <span>Font style</span>
                     <select id="weather-note-font-select" data-widget-font="weather-note"></select>
+                  </label>
+                  <label class="widget-transparency-row" for="weather-note-text-size">
+                    <span>Text size</span>
+                    <input type="range" id="weather-note-text-size" min="60" max="180" step="5" value="100" data-widget-text-size="weather-note">
+                    <output id="weather-note-text-size-value" for="weather-note-text-size">100%</output>
                   </label>
                   <p class="widget-dropdown-note">Position, size and background reset to default with the symbol below.</p>
                 </div>
@@ -1040,6 +1099,11 @@
                     <span>Font style</span>
                     <select id="focus-timer-font-select" data-widget-font="focus-timer"></select>
                   </label>
+                  <label class="widget-transparency-row" for="focus-timer-text-size">
+                    <span>Text size</span>
+                    <input type="range" id="focus-timer-text-size" min="60" max="180" step="5" value="100" data-widget-text-size="focus-timer">
+                    <output id="focus-timer-text-size-value" for="focus-timer-text-size">100%</output>
+                  </label>
                   <div class="widget-option-row">
                     <span>Focus length</span>
                     <span class="widget-segmented" role="group" aria-label="Focus length in minutes">
@@ -1179,6 +1243,23 @@
                     <input id="notes-widget-color" type="color" value="#ffffff" data-widget-color="notes" aria-label="Notes colour">
                     <button class="option-setting-button" type="button" data-widget-color-reset="notes">Reset</button>
                   </div>
+                  <div class="widget-transparency-row widget-text-color-row">
+                    <span>Font colour</span>
+                    <input id="notes-text-color" type="color" value="#ffffff" data-widget-text-color="notes" aria-label="Notes font colour">
+                    <button class="option-setting-button" type="button" data-widget-text-color-reset="notes">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Outline</span>
+                    <input type="range" id="notes-text-outline" min="0" max="100" step="5" value="0" data-widget-text-outline="notes">
+                    <output id="notes-text-outline-value" for="notes-text-outline">0%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-outline-reset="notes">Reset</button>
+                  </div>
+                  <div class="widget-transparency-row widget-text-outline-row">
+                    <span>Halo</span>
+                    <input type="range" id="notes-text-halo" min="0" max="100" step="5" value="0" data-widget-text-halo="notes">
+                    <output id="notes-text-halo-value" for="notes-text-halo">0%</output>
+                    <button class="option-setting-button" type="button" data-widget-text-halo-reset="notes">Reset</button>
+                  </div>
                   <label class="widget-text-row" for="notes-font-select">
                     <span>Font style</span>
                     <select id="notes-font-select" data-widget-font="notes"></select>
@@ -1208,6 +1289,23 @@
                   <span>Date</span>
                   <input type="date" id="countdown-date">
                 </label>
+                <div class="widget-transparency-row widget-text-color-row">
+                  <span>Font colour</span>
+                  <input id="countdown-text-color" type="color" value="#ffffff" data-widget-text-color="countdown" aria-label="Countdown font colour">
+                  <button class="option-setting-button" type="button" data-widget-text-color-reset="countdown">Reset</button>
+                </div>
+                <div class="widget-transparency-row widget-text-outline-row">
+                  <span>Outline</span>
+                  <input type="range" id="countdown-text-outline" min="0" max="100" step="5" value="0" data-widget-text-outline="countdown">
+                  <output id="countdown-text-outline-value" for="countdown-text-outline">0%</output>
+                  <button class="option-setting-button" type="button" data-widget-text-outline-reset="countdown">Reset</button>
+                </div>
+                <div class="widget-transparency-row widget-text-outline-row">
+                  <span>Halo</span>
+                  <input type="range" id="countdown-text-halo" min="0" max="100" step="5" value="0" data-widget-text-halo="countdown">
+                  <output id="countdown-text-halo-value" for="countdown-text-halo">0%</output>
+                  <button class="option-setting-button" type="button" data-widget-text-halo-reset="countdown">Reset</button>
+                </div>
                 <label class="widget-text-row" for="countdown-font-select">
                   <span>Font style</span>
                   <select id="countdown-font-select" data-widget-font="countdown"></select>
@@ -1236,6 +1334,23 @@
                     <input type="checkbox" role="switch" id="todo-reset-toggle" aria-label="Untick every task at the start of each day">
                   </label>
                 </div>
+                <div class="widget-transparency-row widget-text-color-row">
+                  <span>Font colour</span>
+                  <input id="todo-text-color" type="color" value="#ffffff" data-widget-text-color="todo" aria-label="To-do list font colour">
+                  <button class="option-setting-button" type="button" data-widget-text-color-reset="todo">Reset</button>
+                </div>
+                <div class="widget-transparency-row widget-text-outline-row">
+                  <span>Outline</span>
+                  <input type="range" id="todo-text-outline" min="0" max="100" step="5" value="0" data-widget-text-outline="todo">
+                  <output id="todo-text-outline-value" for="todo-text-outline">0%</output>
+                  <button class="option-setting-button" type="button" data-widget-text-outline-reset="todo">Reset</button>
+                </div>
+                <div class="widget-transparency-row widget-text-outline-row">
+                  <span>Halo</span>
+                  <input type="range" id="todo-text-halo" min="0" max="100" step="5" value="0" data-widget-text-halo="todo">
+                  <output id="todo-text-halo-value" for="todo-text-halo">0%</output>
+                  <button class="option-setting-button" type="button" data-widget-text-halo-reset="todo">Reset</button>
+                </div>
                 <label class="widget-text-row" for="todo-font-select">
                   <span>Font style</span>
                   <select id="todo-font-select" data-widget-font="todo"></select>
@@ -1261,6 +1376,23 @@
               <div class="widget-setting-dropdown" data-widget-dropdown="world-clock" hidden>
                 <div class="world-clock-editor" id="world-clock-cities"></div>
                 <button class="option-setting-button" id="world-clock-add" type="button">Add a city</button>
+                <div class="widget-transparency-row widget-text-color-row">
+                  <span>Font colour</span>
+                  <input id="world-clock-text-color" type="color" value="#ffffff" data-widget-text-color="world-clock" aria-label="World clock font colour">
+                  <button class="option-setting-button" type="button" data-widget-text-color-reset="world-clock">Reset</button>
+                </div>
+                <div class="widget-transparency-row widget-text-outline-row">
+                  <span>Outline</span>
+                  <input type="range" id="world-clock-text-outline" min="0" max="100" step="5" value="0" data-widget-text-outline="world-clock">
+                  <output id="world-clock-text-outline-value" for="world-clock-text-outline">0%</output>
+                  <button class="option-setting-button" type="button" data-widget-text-outline-reset="world-clock">Reset</button>
+                </div>
+                <div class="widget-transparency-row widget-text-outline-row">
+                  <span>Halo</span>
+                  <input type="range" id="world-clock-text-halo" min="0" max="100" step="5" value="0" data-widget-text-halo="world-clock">
+                  <output id="world-clock-text-halo-value" for="world-clock-text-halo">0%</output>
+                  <button class="option-setting-button" type="button" data-widget-text-halo-reset="world-clock">Reset</button>
+                </div>
                 <label class="widget-text-row" for="world-clock-font-select">
                   <span>Font style</span>
                   <select id="world-clock-font-select" data-widget-font="world-clock"></select>
@@ -1335,6 +1467,15 @@
             <p class="performance-suggestion" id="performance-suggestion" role="status" aria-live="polite"></p>
 
             <p class="performance-adjustment" id="performance-adjustment" hidden></p>
+
+            <div class="option-setting-row performance-pause-row performance-apply-row" id="performance-live-apply-row" data-apply-button-row hidden>
+              <span>Apply button <output id="performance-live-apply-status" data-apply-button-status>Off</output>
+                <small class="performance-pause-note">The wallpaper and theme editors follow this level: at Low and Balanced they always wait for Apply, while High and Very high save each change as you make it. Turn this on to keep an Apply button there too. Shown only on High and Very high.</small>
+              </span>
+              <label class="toggle-switch" for="performance-live-apply">
+                <input id="performance-live-apply" type="checkbox" role="switch" data-apply-button aria-label="Show Apply in the wallpaper and theme editors">
+              </label>
+            </div>
 
             <div class="option-setting-row performance-pause-row">
               <span>Pause media when not needed
@@ -1706,6 +1847,30 @@
                   <button class="theme-choice-action" type="button" data-theme-reset="glassmorphism" title="Reset Glassmorphism theme" aria-label="Reset Glassmorphism theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
                 </div>
               </div>
+
+              <div class="theme-choice" data-theme-card="manga">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="manga">
+                  <span class="theme-preview" data-theme-preview="manga" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Manga</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Ink on paper: screentone and speed-line art, torn white panels, a pink accent.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="manga" title="Customize Manga theme" aria-label="Customize Manga theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="manga" title="Reset Manga theme" aria-label="Reset Manga theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
+
+              <div class="theme-choice" data-theme-card="anime">
+                <button class="theme-choice-select" type="button" role="radio" aria-checked="false" data-theme-choice="anime">
+                  <span class="theme-preview" data-theme-preview="anime" aria-hidden="true"></span>
+                  <span class="theme-choice-name"><span>Anime</span><span class="theme-choice-check" aria-hidden="true">&#10003;</span></span>
+                  <span class="theme-choice-desc">Neon cel shading, glowing rims and Sakuga animations on the search field and timer.</span>
+                </button>
+                <div class="theme-choice-actions">
+                  <button class="theme-choice-action" type="button" data-theme-edit="anime" title="Customize Anime theme" aria-label="Customize Anime theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z"/></svg></button>
+                  <button class="theme-choice-action" type="button" data-theme-reset="anime" title="Reset Anime theme" aria-label="Reset Anime theme customizations" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4L3 10"/><path d="M3 5v5h5M4 13a8 8 0 0 0 14.8 4L21 14"/><path d="M21 19v-5h-5"/></svg></button>
+                </div>
+              </div>
               </div>
             </details>
 
@@ -1784,6 +1949,38 @@
                   <select id="theme-weekday" class="theme-weekday-select" aria-label="Apply this theme every week on a chosen day"></select>
                 </div>
               </div>
+              <div class="theme-editor-row" id="theme-editor-manga-mono-row" hidden>
+                <span>Monochrome wallpaper<output id="theme-editor-manga-mono-value">On</output></span>
+                <div class="theme-editor-control">
+                  <label class="toggle-switch" for="theme-editor-manga-mono">
+                    <input id="theme-editor-manga-mono" type="checkbox" role="switch" checked aria-label="Show the wallpaper in black and white">
+                  </label>
+                </div>
+              </div>
+              <div class="theme-editor-row" id="theme-editor-manga-dots-row" hidden>
+                <span>Screentone dots<output id="theme-editor-manga-dots-value">On</output></span>
+                <div class="theme-editor-control">
+                  <label class="toggle-switch" for="theme-editor-manga-dots">
+                    <input id="theme-editor-manga-dots" type="checkbox" role="switch" checked aria-label="Draw the manga screentone dot pattern">
+                  </label>
+                </div>
+              </div>
+              <div class="theme-editor-row" id="theme-editor-manga-wash-row" hidden>
+                <span>Paper wash<output id="theme-editor-manga-wash-value">On</output></span>
+                <div class="theme-editor-control">
+                  <label class="toggle-switch" for="theme-editor-manga-wash">
+                    <input id="theme-editor-manga-wash" type="checkbox" role="switch" checked aria-label="Lay the pale paper wash over the wallpaper">
+                  </label>
+                </div>
+              </div>
+              <div class="theme-editor-row" id="theme-editor-anime-day-row" hidden>
+                <span>Daylight palette<output id="theme-editor-anime-day-value">Off</output></span>
+                <div class="theme-editor-control">
+                  <label class="toggle-switch" for="theme-editor-anime-day">
+                    <input id="theme-editor-anime-day" type="checkbox" role="switch" aria-label="Use the bright daylight palette for the Anime theme">
+                  </label>
+                </div>
+              </div>
               <div class="theme-editor-row" id="theme-editor-neon-row" hidden>
                 <span>Neon colour<output id="theme-editor-neon-value">#00D9FF</output></span>
                 <div class="theme-editor-control">
@@ -1857,9 +2054,21 @@
                 <input id="theme-editor-scrim-strength" type="range" min="0" max="100" step="5" value="100" aria-label="Theme scrim strength">
               </div>
             </label>
+            <div class="theme-editor-row" id="theme-live-apply-row" data-apply-button-row hidden>
+              <span>Apply button<output id="theme-live-apply-status" data-apply-button-status>Off</output></span>
+              <div class="theme-editor-control">
+                <label class="toggle-switch" for="theme-live-apply">
+                  <input id="theme-live-apply" type="checkbox" role="switch" data-apply-button aria-label="Show Apply so theme changes wait for a press">
+                </label>
+              </div>
+            </div>
             <p class="theme-editor-hint">Each theme keeps its own colours, shadow, scrim, widget transparency and blur. The reset icon on a card clears that theme's customizations.</p>
             <footer class="theme-editor-actions">
               <button class="wallpaper-action secondary" id="theme-editor-defaults" type="button">Use theme defaults</button>
+              <div class="theme-editor-action-buttons">
+                <button class="wallpaper-action secondary" id="theme-editor-apply" type="button">Apply</button>
+                <button class="wallpaper-action primary" id="theme-editor-done" type="button">Done</button>
+              </div>
             </footer>
           </section>
 
@@ -1945,6 +2154,15 @@
                 </div>
                 <p class="wallpaper-night-note" id="wallpaper-night-note" hidden>Blending needs the High or Very high performance level — at Balanced your night image still swaps in after sunset.</p>
               </div>
+              <div class="adjustment-control" id="wallpaper-live-apply-row" data-apply-button-row hidden>
+                <span>Apply button <output id="wallpaper-live-apply-status" data-apply-button-status>Off</output></span>
+                <div class="wallpaper-apply-toggle">
+                  <span>Show Apply so changes wait for a press</span>
+                  <label class="toggle-switch" for="wallpaper-live-apply">
+                    <input id="wallpaper-live-apply" type="checkbox" role="switch" data-apply-button aria-label="Show the Apply button instead of applying changes as they are made">
+                  </label>
+                </div>
+              </div>
             </div>
             <footer class="wallpaper-editor-actions">
               <button class="wallpaper-action danger" id="wallpaper-delete" type="button">Delete</button>
@@ -2026,6 +2244,9 @@
       <div class="command-palette-results" id="command-palette-results" role="listbox" aria-label="Results"></div>
       <p class="command-palette-hint">↑ ↓ to move · Enter to open · Esc to close</p>
     </dialog>
+    <script src="assets/rough.js"></script>
+    <script src="assets/sakuga/input.js"></script>
+    <script src="assets/sakuga/button.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
